@@ -1,0 +1,176 @@
+{
+ "title": "Pharmacology of Local Anesthetics",
+ "intro": "Choose one answer for each question, then press Submit.",
+ "questions": [
+  {
+   "stem": "A 32-year-old man is booked for a minor hand procedure under local infiltration. His brother had prolonged apnea (no breathing) after succinylcholine during a previous operation, and the family doctor suspects an inherited enzyme problem. The patient himself has never had general anesthesia. Which local anesthetic carries a relative contraindication in this patient?",
+   "options": [
+    "Lidocaine",
+    "Chloroprocaine",
+    "Bupivacaine",
+    "Ropivacaine"
+   ],
+   "answer": 1,
+   "why": "Chloroprocaine is an ester local anesthetic. Esters are hydrolyzed in the plasma by the enzyme pseudocholinesterase. A confirmed or strongly suspected history of atypical pseudocholinesterase, in the patient or in the biological family, is a relative contraindication to ester local anesthetics.",
+   "wrong": {
+    "0": "Wrong: lidocaine is an amide. Amides are broken down mainly in the liver, so pseudocholinesterase does not limit their metabolism.",
+    "2": "Wrong: bupivacaine is an amide metabolized almost entirely in the liver, so atypical pseudocholinesterase does not affect it.",
+    "3": "Wrong: ropivacaine is an amide metabolized in the liver. It is not an ester."
+   },
+   "teaching": "Family history of prolonged apnea after succinylcholine means atypical pseudocholinesterase until proven otherwise. Avoid ester local anesthetics (relative contraindication) and use an amide instead."
+  },
+  {
+   "stem": "A 26-year-old woman receives a large dose of prilocaine for a regional block. Thirty minutes later she looks blue around the lips. Her peripheral oxygen saturation (SpO2) reads 84% and does not improve with 100% oxygen. Her arterial blood looks chocolate brown, and she has no lung disease. Which substance is responsible for this problem?",
+   "options": [
+    "Para-aminobenzoic acid (PABA)",
+    "Monoethylglycinexylidide",
+    "Orthotoluidine",
+    "Diethylamine alcohol"
+   ],
+   "answer": 2,
+   "why": "Orthotoluidine is a primary metabolite of prilocaine. Prilocaine itself does not cause methemoglobinemia, but orthotoluidine converts hemoglobin to methemoglobin. High doses of prilocaine, or of the topical anesthetic benzocaine, can produce clinical methemoglobinemia.",
+   "wrong": {
+    "0": "Wrong: para-aminobenzoic acid (PABA) is the metabolite of ester local anesthetics such as procaine. It is linked to rare allergic reactions, not to methemoglobinemia.",
+    "1": "Wrong: monoethylglycinexylidide is a lidocaine metabolite, thought to be responsible for the occasional sedative effect of lidocaine.",
+    "3": "Wrong: diethylamine alcohol is a breakdown product of procaine hydrolysis. It is not linked to methemoglobinemia."
+   },
+   "teaching": "Cyanosis with a low SpO2 that does not respond to oxygen, after prilocaine or benzocaine, is methemoglobinemia. The culprit is the metabolite orthotoluidine."
+  },
+  {
+   "stem": "A 68-year-old man with cirrhosis and severe heart failure (American Society of Anesthesiologists [ASA] physical status class 4) needs a nerve block with lidocaine. His blood pressure is low and his liver blood flow is reduced. The resident asks why this patient is at higher risk of local anesthetic toxicity than a healthy patient. What is the best explanation?",
+   "options": [
+    "Reduced plasma pseudocholinesterase activity",
+    "Reduced hepatic biotransformation of the amide drug, which raises its blood level",
+    "Increased urinary excretion of the unchanged drug",
+    "Faster distribution of the drug to skeletal muscle"
+   ],
+   "answer": 1,
+   "why": "Amide local anesthetics are metabolized mainly in the liver. Poor liver function or reduced hepatic blood flow (for example hypotension, heart failure or cirrhosis) slows biotransformation. The half-life becomes longer, the blood level rises and the risk of toxicity increases. ASA class 4 or 5 liver dysfunction or heart failure is a relative contraindication to amide local anesthetics.",
+   "wrong": {
+    "0": "Wrong: pseudocholinesterase hydrolyzes ester local anesthetics, not amides like lidocaine.",
+    "2": "Wrong: less than 3% of lidocaine is excreted unchanged in urine, and increased excretion would lower the blood level, not raise it.",
+    "3": "Wrong: distribution to tissue lowers the blood level. Distribution is slower, not faster, in medically compromised patients such as those with heart failure."
+   },
+   "teaching": "Amides depend on the liver. In liver disease or low hepatic blood flow, use the smallest effective dose, because the blood level and half-life rise."
+  },
+  {
+   "stem": "A 45-year-old man receives an intercostal block with 400 mg of plain lidocaine. Within minutes he complains of numbness of the tongue and around the mouth, ringing in the ears (tinnitus), and slurred speech, and his face begins to twitch. His blood pressure and heart rate are still normal. If the lidocaine blood level keeps rising, what is the most likely next event?",
+   "options": [
+    "Sudden cardiovascular collapse with no other warning",
+    "Bronchospasm",
+    "Generalized tonic-clonic seizure",
+    "Malignant hyperthermia"
+   ],
+   "answer": 2,
+   "why": "The central nervous system (CNS) is much more sensitive than the cardiovascular system. Preconvulsive signs (circumoral numbness, tinnitus, slurred speech, twitching) are followed by a generalized tonic-clonic convulsion at higher blood levels (for lidocaine, about 7.5 micrograms/mL or more). With still higher levels, CNS depression and respiratory arrest follow.",
+   "wrong": {
+    "0": "Wrong: cardiovascular effects appear only at much higher blood levels than the CNS signs. Cardiovascular collapse comes late, not first.",
+    "1": "Wrong: at non-overdose levels local anesthetics relax bronchial smooth muscle. Respiratory problems at toxic levels come from CNS depression.",
+    "3": "Wrong: amide local anesthetics have not been shown to trigger malignant hyperthermia, and it does not follow this sequence."
+   },
+   "teaching": "Perioral numbness, tinnitus, slurred speech and twitching are warning signs of a rising blood level. Stop injecting, support the airway and be ready for a seizure."
+  },
+  {
+   "stem": "A 55-year-old man is sedated with an opioid and a benzodiazepine for a hernia repair under local infiltration. He breathes slowly and his arterial partial pressure of carbon dioxide (PaCO2) is 80 mmHg with a pH of 7.20. After a normal infiltration dose of lidocaine he has a seizure. Why did a usual dose cause a seizure in this patient?",
+   "options": [
+    "Hypercarbia and acidosis lower the local anesthetic dose needed to cause convulsions",
+    "Hypocarbia raises the seizure threshold, so the drug stayed active longer",
+    "Acidosis speeds up the liver metabolism of lidocaine",
+    "Sedatives block the anticonvulsant action of lidocaine"
+   ],
+   "answer": 0,
+   "why": "The dose of local anesthetic needed to cause a seizure falls when the arterial carbon dioxide (CO2) level rises or the pH falls. Seizure duration is also inversely related to the PaCO2, meaning hypercarbia prolongs seizures. Increased cerebral blood flow and cerebral metabolism during the seizure add to a progressive metabolic acidosis that keeps the threshold low.",
+   "wrong": {
+    "1": "Wrong: this is the wrong direction. This patient has high carbon dioxide (hypercarbia), not low (hypocarbia).",
+    "2": "Wrong: the chapter does not link acidosis to faster metabolism, and the problem here is a lowered seizure threshold, not drug clearance.",
+    "3": "Wrong: opioids and similar sedatives potentiate the CNS-depressant actions of local anesthetics. The mechanism here is hypercarbia and acidosis."
+   },
+   "teaching": "Keep the airway open and ventilation adequate. Hypercarbia and acidosis lower the seizure threshold, and the airway management is also what ends the seizure."
+  },
+  {
+   "stem": "A 30-year-old woman has a generalized seizure within seconds of an accidental intravascular injection of bupivacaine during a nerve block. A student asks how a drug that blocks sodium channels and depresses excitable membranes can cause cortical excitation and convulsions. What is the accepted explanation?",
+   "options": [
+    "Local anesthetics selectively block inhibitory pathways in the cerebral cortex, so facilitatory (excitatory) pathways act unopposed",
+    "Local anesthetics first block facilitatory pathways, which releases inhibition",
+    "Local anesthetics directly stimulate facilitatory cortical neurons",
+    "Local anesthetics block inhibitory and facilitatory pathways equally at all blood levels"
+   ],
+   "answer": 0,
+   "why": "At preconvulsive levels the local anesthetic depresses inhibitory neurons more than facilitatory ones, tipping the balance toward excitation (tremor, agitation). At convulsive levels inhibition is completely depressed and excitatory activity is unopposed, causing tonic-clonic seizures. At still higher levels both pathways are depressed, giving generalized CNS depression.",
+   "wrong": {
+    "1": "Wrong: the sequence is the reverse. The inhibitory pathways are blocked first.",
+    "2": "Wrong: the drug does not stimulate neurons. It depresses them, and the excitation is a result of removing inhibition.",
+    "3": "Wrong: equal block of both pathways occurs only at very high blood levels, where it produces generalized CNS depression, not seizures."
+   },
+   "teaching": "Local anesthetic seizures are a paradox. The drug depresses inhibitory cortical pathways first, so excitation appears. At very high levels everything is depressed."
+  },
+  {
+   "stem": "A 40-year-old man with a history of chronic cocaine use presents with a destroyed nasal septum. The ear, nose and throat (ENT) surgeon plans nasal surgery and asks which local anesthetic naturally produces vasoconstriction, and why. Which answer is correct?",
+   "options": [
+    "Lidocaine, because it stimulates alpha receptors on vessels",
+    "Procaine, because it is the most potent vasoconstrictor of the ester group",
+    "Cocaine, because it blocks reuptake of norepinephrine into tissue binding sites",
+    "Bupivacaine, because it constricts all vascular beds"
+   ],
+   "answer": 2,
+   "why": "Cocaine is the only local anesthetic that consistently causes vasoconstriction. After an initial brief vasodilation, it blocks the uptake of catecholamines (especially norepinephrine) into tissue binding sites. The excess free norepinephrine causes intense, prolonged vasoconstriction, which with chronic use can destroy nasal mucosa and midline cartilage.",
+   "wrong": {
+    "0": "Wrong: lidocaine is a vasodilator and does not block norepinephrine reuptake.",
+    "1": "Wrong: procaine is the most potent vasodilator among local anesthetics, not a vasoconstrictor. It is sometimes used to relieve arteriospasm after accidental intra-arterial injection.",
+    "3": "Wrong: bupivacaine produces vasodilation. Ropivacaine produces cutaneous vasoconstriction, but bupivacaine does not."
+   },
+   "teaching": "Cocaine is the only local anesthetic that consistently constricts vessels, by blocking norepinephrine reuptake. All other injectable agents dilate vessels, which increases absorption."
+  },
+  {
+   "stem": "A surgeon plans to infiltrate a large area with 400 mg of lidocaine and asks whether to add epinephrine 1:200,000. In the table of peak plasma levels, plain lidocaine infiltration gives about 2.0 micrograms/mL. What is the effect of adding epinephrine?",
+   "options": [
+    "It speeds absorption and doubles the peak plasma level",
+    "It has no effect on the peak plasma level",
+    "It slows absorption and lowers the peak plasma level (about 1.0 micrograms/mL)",
+    "It lowers the peak plasma level only after intravenous injection"
+   ],
+   "answer": 2,
+   "why": "Local anesthetics are vasodilators, which increases absorption into the blood and shortens duration of action. Epinephrine, a vasopressor, reduces local blood flow, slows absorption, lowers the peak plasma level (here about 2.0 down to 1.0 micrograms/mL) and prolongs the block. This reduces the risk of local anesthetic systemic toxicity (LAST).",
+   "wrong": {
+    "0": "Wrong: this is the opposite of the effect. Epinephrine decreases absorption.",
+    "1": "Wrong: the table shows a clear fall in peak level with epinephrine, for example 2.0 to 1.0 micrograms/mL with lidocaine infiltration.",
+    "3": "Wrong: an intravenous injection bypasses the tissue, so a vasopressor at the site does not help. The benefit applies to injection into tissue."
+   },
+   "teaching": "Vasodilation speeds absorption and raises blood levels. A vasopressor such as epinephrine slows uptake, lowers the peak level and lengthens the block."
+  },
+  {
+   "stem": "A 62-year-old man with witnessed pulseless ventricular tachycardia (VT) remains in a shockable rhythm after cardiopulmonary resuscitation (CPR), defibrillation and a vasopressor. Amiodarone is not available. The team decides to use lidocaine as an alternative. Which initial intravenous dose is appropriate?",
+   "options": [
+    "0.1 mg/kg",
+    "1.0 to 1.5 mg/kg",
+    "5 mg/kg",
+    "10 mg/kg"
+   ],
+   "answer": 1,
+   "why": "Lidocaine may be considered as an alternative to amiodarone for ventricular fibrillation or pulseless VT that does not respond to CPR, defibrillation and vasopressor. The dose is 1.0 to 1.5 mg/kg (about 50 to 100 mg) intravenously, which can be repeated every 3 to 5 minutes, then followed by an infusion of 1 to 4 mg/min if needed. The antidysrhythmic blood level is about 1.8 to 6 micrograms/mL, and signs of overdose appear above about 6 micrograms/mL.",
+   "wrong": {
+    "0": "Wrong: this dose is far too low and would not reach the antidysrhythmic blood level.",
+    "2": "Wrong: this is several times the recommended dose and risks a toxic blood level with seizures.",
+    "3": "Wrong: this is far above the recommended dose and would likely cause seizures and cardiovascular depression."
+   },
+   "teaching": "Lidocaine 1.0 to 1.5 mg/kg intravenously is the antidysrhythmic dose. The therapeutic window is narrow, because levels above about 6 micrograms/mL cause toxicity."
+  },
+  {
+   "stem": "A 22-year-old woman with a family history of malignant hyperthermia (MH) is scheduled for a knee arthroscopy under a femoral nerve block. She is MH-susceptible, and the nurse has removed all amide local anesthetics from the room, believing they are absolutely contraindicated. What is the current evidence?",
+   "options": [
+    "Amide local anesthetics are absolutely contraindicated in MH-susceptible patients",
+    "Only lidocaine is safe, and all other amides trigger MH",
+    "Ester local anesthetics are the only safe choice in MH",
+    "No documented cases support amide local anesthetics triggering MH, so they are not considered contraindicated"
+   ],
+   "answer": 3,
+   "why": "Until the late 1990s amide local anesthetics were thought to trigger malignant hyperthermia and were considered absolutely contraindicated. After reviewing recent research, the Malignant Hyperthermia Association of the United States (MHAUS) concluded that no documented cases in the medical or dental literature over about 40 years support the idea that amides trigger MH.",
+   "wrong": {
+    "0": "Wrong: this was the old teaching. It is no longer supported by the evidence.",
+    "1": "Wrong: there is no evidence that any amide triggers MH, and lidocaine is not singled out.",
+    "2": "Wrong: esters are not shown to be safer, and the concern with them is the pseudocholinesterase pathway, not MH."
+   },
+   "teaching": "Amide local anesthetics were once thought to trigger malignant hyperthermia. Current evidence shows no documented triggering, so they are not contraindicated."
+  }
+ ]
+}

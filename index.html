@@ -55,6 +55,9 @@ video.v{width:100%;border-radius:10px;margin:8px 0;background:#000}
 #zoom button{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:21;border:0;border-radius:999px;background:#fff;font-size:20px;width:40px;height:40px}
 mark{background:#fff0a8}
 .loading{color:var(--mut);font-size:14px;padding:8px 0}
+.refbar{display:flex;align-items:center;justify-content:center;gap:8px;background:#e9f1f5;color:var(--mut);font-size:13px;padding:6px 12px calc(6px);padding-top:calc(6px + env(safe-area-inset-top))}
+.refbar button{background:none;border:0;padding:4px;color:var(--teal);display:inline-flex;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.refbar svg{width:18px;height:18px}
 /* home */
 .home{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:4px}
 .tile{aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;font:inherit;color:var(--ink);cursor:pointer;text-align:center}
@@ -128,6 +131,7 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 <footer class="foot">Copyright @Doha’s anesthesiology 12/2026</footer>
 </div>
 <div id="app" style="display:none">
+<div class="refbar"><span>To get the latest updates, always refresh the website.</span><button type="button" aria-label="Refresh" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button></div>
 <header>
   <div class="brand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1 id="t">Doha's anesthesiology</h1></div>
   <small id="u"></small>
@@ -254,7 +258,7 @@ var L='ABCD';
 function isTopics(s){ return /topic/i.test(s.id+' '+s.title); }
 function allItems(s){ return isTopics(s) ? (STATIC.topics||[]).concat(s.items||[]) : (s.items||[]).concat(STATIC[s.id]||[]); }
 function loadStatic(){
-  var files=['mcq-iv-anesthetics.json','mcq-inhaled-anesthetics.json','mcq-opioid-agonists-antagonists.json','topic-ventilator-graphics.json'];
+  var files=['mcq-iv-anesthetics.json','mcq-inhaled-anesthetics.json','mcq-opioid-agonists-antagonists.json','mcq-local-anesthetics.json','topic-ventilator-graphics.json'];
   return Promise.all(files.map(function(f){
     return fetch(f,{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null});
   })).then(function(res){
@@ -507,3 +511,4 @@ if('serviceWorker' in navigator){
 </script>
 </body>
 </html>
+
