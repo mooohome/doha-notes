@@ -1,0 +1,176 @@
+{
+ "title": "Opioid Agonists and Antagonists",
+ "intro": "Choose one answer for each question, then press Submit.",
+ "questions": [
+  {
+   "stem": "A 34-year-old woman had a cesarean delivery under epidural anesthesia with morphine for postoperative pain, and she also received intravenous (IV) opioid boluses on the ward. Eight hours after the epidural dose she is drowsy, with a respiratory rate of 7 breaths per minute and a falling oxygen saturation. Which mechanism best explains this delayed depression of ventilation?",
+   "options": [
+    "Systemic absorption of morphine from the epidural space within the first minutes after injection",
+    "Cephalad movement of morphine in the cerebrospinal fluid (CSF) to opioid receptors in the ventral medulla",
+    "Histamine release from mast cells causing bronchospasm",
+    "Sympathetic nervous system denervation from the epidural block"
+   ],
+   "answer": 1,
+   "why": "Morphine has low lipid solubility, so it stays in the CSF and is carried upward by bulk CSF flow. Delayed depression of ventilation occurs more than 2 hours after the neuraxial dose, characteristically 6 to 12 hours after epidural or intrathecal morphine, when the drug reaches opioid receptors in the ventral medulla. Concomitant IV opioids or sedatives increase the risk.",
+   "wrong": {
+    "0": "Wrong: early depression of ventilation (within 2 hours) is explained by systemic absorption of lipid-soluble opioids such as fentanyl and sufentanil. This patient is 8 hours out, and early depression after intrathecal morphine is unlikely.",
+    "2": "Wrong: neuraxial opioid effects are receptor mediated and are not due to histamine release.",
+    "3": "Wrong: neuraxial opioids, unlike local anesthetics, do not cause sympathetic nervous system denervation."
+   },
+   "teaching": "Delayed respiratory depression after neuraxial morphine appears 6 to 12 hours later because of cephalad CSF spread. Monitor the patient for this period, especially if other opioids or sedatives are given."
+  },
+  {
+   "stem": "A 41-year-old man in the recovery room has just had a spinal anesthetic with an added opioid for a knee procedure. He complains of intense itching of his face, neck and upper chest, but there is no rash, wheeze or fall in blood pressure. Which statement about this problem is correct?",
+   "options": [
+    "It is caused by histamine release, so an antihistamine acts by blocking the cause",
+    "It is the least common side effect of neuraxial opioids",
+    "It is likely due to cephalad migration of the opioid in the cerebrospinal fluid (CSF) and its action on opioid receptors in the trigeminal nucleus",
+    "It cannot be treated with an opioid antagonist because that would only worsen it"
+   ],
+   "answer": 2,
+   "why": "Pruritus is the most common side effect of neuraxial opioids, often localized to the face, neck and upper thorax. It is not due to histamine release. It is likely due to cephalad migration of the opioid in the CSF and its interaction with opioid receptors in the trigeminal nucleus. An opioid antagonist such as naloxone is effective in relieving it.",
+   "wrong": {
+    "0": "Wrong: neuraxial opioid pruritus is not due to histamine release. Antihistamines may help, but probably through their sedative effect.",
+    "1": "Wrong: pruritus is the most common, not the least common, side effect of neuraxial opioids.",
+    "3": "Wrong: an opioid antagonist such as naloxone is effective in relieving opioid-induced pruritus."
+   },
+   "teaching": "Pruritus is the most common neuraxial opioid side effect. It is not histamine mediated, and naloxone relieves it."
+  },
+  {
+   "stem": "A 67-year-old man with end-stage renal failure receives small doses of morphine after abdominal surgery. Despite the small doses, he becomes very drowsy and his breathing is slow and shallow. His liver function is normal. What is the best explanation?",
+   "options": [
+    "Reduced hepatic blood flow that decreases morphine clearance",
+    "Accumulation of morphine glucuronide metabolites because of impaired renal elimination",
+    "Conversion of morphine to normeperidine",
+    "Hydrolysis of morphine by plasma esterases being slowed"
+   ],
+   "answer": 1,
+   "why": "Morphine is mainly conjugated with glucuronic acid, producing morphine-3-glucuronide (inactive) and a smaller amount of morphine-6-glucuronide, which produces analgesia and depression of ventilation through its agonist action on opioid receptors. In renal failure the elimination of these glucuronides is impaired, so metabolites accumulate and cause unexpected ventilatory depression even with small doses.",
+   "wrong": {
+    "0": "Wrong: the problem here is the kidney, not the liver. Renal metabolism contributes to morphine clearance, and clearance is not reduced even in hepatic cirrhosis.",
+    "2": "Wrong: normeperidine is a metabolite of meperidine, not of morphine.",
+    "3": "Wrong: esterase hydrolysis is the pathway for remifentanil, not for morphine."
+   },
+   "teaching": "In renal failure, morphine-6-glucuronide builds up and causes prolonged analgesia and respiratory depression. Use morphine with great caution in these patients."
+  },
+  {
+   "stem": "A 52-year-old man is given morphine for postoperative pain. Soon afterwards he has severe epigastric pain radiating to the chest that he fears is angina, but his electrocardiogram (ECG) is normal. Opioid-induced biliary spasm is suspected. Which treatment would relieve the spasm without antagonizing the analgesia?",
+   "options": [
+    "Naloxone",
+    "Glucagon 2 mg IV",
+    "Higher doses of morphine",
+    "An antihistamine"
+   ],
+   "answer": 1,
+   "why": "Opioids cause spasm of biliary smooth muscle (including the sphincter of Oddi), raising intrabiliary pressure and causing epigastric distress or biliary colic that may be confused with angina. Glucagon 2 mg IV reverses opioid-induced biliary spasm and, unlike naloxone, does not antagonize the analgesic effect. Nitroglycerin also relieves pain from biliary spasm or myocardial ischemia.",
+   "wrong": {
+    "0": "Wrong: naloxone would reverse the biliary spasm but would also antagonize the analgesia, so the patient would be left in pain.",
+    "2": "Wrong: more morphine would increase the spasm.",
+    "3": "Wrong: antihistamines do not treat biliary spasm, which is a direct opioid effect on smooth muscle."
+   },
+   "teaching": "Opioid biliary spasm can mimic angina. Glucagon reverses it without removing analgesia. Naloxone does remove analgesia."
+  },
+  {
+   "stem": "A 29-year-old woman is receiving meperidine by repeated doses for pain after a long operation, and she has kidney impairment. She develops muscle twitching (myoclonus) followed by a seizure. Her pupils are large and her heart rate is higher than before. Which statement best explains these findings?",
+   "options": [
+    "Accumulation of normeperidine, which stimulates the central nervous system (CNS), together with meperidine's mild atropine-like effects",
+    "Accumulation of morphine-3-glucuronide, which is a potent CNS stimulant",
+    "Excess histamine release from meperidine",
+    "A pure kappa receptor withdrawal reaction"
+   ],
+   "answer": 0,
+   "why": "About 90% of meperidine is metabolized by demethylation to normeperidine and hydrolysis to meperidinic acid. Normeperidine produces CNS stimulation (myoclonus, seizures), and delirium and seizures presumably reflect its accumulation. Meperidine is structurally similar to atropine and has mild atropine-like effects, so it may increase heart rate and cause mydriasis rather than the miosis seen with morphine.",
+   "wrong": {
+    "1": "Wrong: morphine-3-glucuronide is pharmacologically inactive, and this patient is receiving meperidine, not morphine.",
+    "2": "Wrong: histamine release would cause flushing and hypotension and does not explain seizures, large pupils or a faster heart rate.",
+    "3": "Wrong: this is not a withdrawal reaction. The findings fit a toxic metabolite plus atropine-like effects."
+   },
+   "teaching": "Meperidine's toxic metabolite normeperidine causes CNS excitation and seizures. Meperidine also tends to raise heart rate and dilate pupils, unlike morphine."
+  },
+  {
+   "stem": "A 45-year-old man needs a brief but very stimulating procedure, and the anesthesiologist wants an opioid whose peak effect in the brain appears within about 90 seconds to blunt the response to tracheal intubation. Compared with fentanyl, which feature of alfentanil explains its rapid onset?",
+   "options": [
+    "A very high lipid solubility, much greater than that of fentanyl",
+    "A low pKa, so that nearly 90% of the drug is nonionized at physiologic pH and readily crosses the blood-brain barrier",
+    "A very large volume of distribution",
+    "Complete metabolism by plasma esterases"
+   ],
+   "answer": 1,
+   "why": "Alfentanil has a low pKa, so nearly 90% of the drug is nonionized at physiologic pH. The nonionized fraction readily crosses the blood-brain barrier, giving an effect-site equilibration time of about 1.4 minutes, compared with 6.8 minutes for fentanyl and 6.2 minutes for sufentanil. It is therefore useful for acute but transient stimulation such as laryngoscopy and intubation, or a retrobulbar block. Alfentanil 15 micrograms per kilogram (ug/kg) IV about 90 seconds before laryngoscopy blunts the blood pressure and heart rate response.",
+   "wrong": {
+    "0": "Wrong: the rapid onset is explained by the nonionized fraction, not by greater lipid solubility. Fentanyl is the more lipid soluble drug and it has a slower equilibration time.",
+    "2": "Wrong: alfentanil has a small volume of distribution, which equilibrates rapidly.",
+    "3": "Wrong: esterase hydrolysis is the pathway for remifentanil. Alfentanil is metabolized in the liver, with variability linked to CYP3A activity."
+   },
+   "teaching": "Alfentanil acts fast because about 90% is nonionized at body pH. Time its dose about 90 seconds before a brief, intense stimulus."
+  },
+  {
+   "stem": "A 58-year-old woman is having a long operation with a remifentanil infusion for anesthesia. The anesthesiologist plans to stop the infusion at the end of surgery. She also has a family history of pseudocholinesterase (butyrylcholinesterase) deficiency. Which statement is correct?",
+   "options": [
+    "Her pseudocholinesterase deficiency will markedly prolong the effect of remifentanil",
+    "Remifentanil effects will be cumulative, so recovery will be slow after a long infusion",
+    "Remifentanil is hydrolyzed by nonspecific plasma and tissue esterases, so recovery is rapid and a longer-acting opioid should be given before stopping if postoperative analgesia is needed",
+    "Remifentanil is metabolized mainly by the kidney, so renal function will determine recovery"
+   ],
+   "answer": 2,
+   "why": "Remifentanil has an ester linkage and is hydrolyzed to inactive metabolites by nonspecific plasma and tissue esterases. It is not a substrate for butyrylcholinesterase, so its clearance is not affected by cholinesterase deficiency. Its context-sensitive half-time is independent of the infusion duration (about 4 minutes), effects are noncumulative, and recovery is rapid. Because of this, a longer-acting opioid should be given before the infusion stops to ensure analgesia when the patient awakens.",
+   "wrong": {
+    "0": "Wrong: remifentanil is not a substrate for butyrylcholinesterase, so cholinesterase deficiency does not change its clearance.",
+    "1": "Wrong: remifentanil is noncumulative, and its context-sensitive half-time does not increase with a longer infusion.",
+    "3": "Wrong: the main pathway is esterase hydrolysis, not renal elimination."
+   },
+   "teaching": "Remifentanil is cleared by esterases, is noncumulative and wears off in minutes. Give a longer-acting analgesic before you stop it."
+  },
+  {
+   "stem": "A 36-year-old man dependent on morphine is brought to the hospital in severe pain and is given buprenorphine, an opioid agonist-antagonist. Soon afterwards he develops agitation, sweating and abdominal cramps. Which statement best explains this?",
+   "options": [
+    "Buprenorphine is a pure agonist that causes overdose",
+    "Because of its antagonist properties, buprenorphine can precipitate withdrawal in a patient who is physically dependent on morphine",
+    "Buprenorphine causes severe dysphoria in nearly all patients, which resembles withdrawal",
+    "Naloxone readily reverses any residual effects of buprenorphine, which caused the symptoms"
+   ],
+   "answer": 1,
+   "why": "Opioid agonist-antagonists bind to opioid receptors and produce limited responses (partial agonists) or no effect (competitive antagonists). Because of its antagonist properties, buprenorphine can precipitate withdrawal in patients who are physically dependent on morphine. Its side effects, including depression of ventilation, may be prolonged and resistant to antagonism with naloxone.",
+   "wrong": {
+    "0": "Wrong: buprenorphine is an agonist-antagonist, not a pure agonist.",
+    "2": "Wrong: in contrast to other opioid agonist-antagonists, dysphoria is unlikely with buprenorphine.",
+    "3": "Wrong: the effects of buprenorphine may be resistant to antagonism with naloxone, and naloxone would not explain the withdrawal-like picture."
+   },
+   "teaching": "Agonist-antagonists such as buprenorphine can precipitate withdrawal in opioid-dependent patients. Buprenorphine's ventilatory depression may be resistant to naloxone."
+  },
+  {
+   "stem": "A 62-year-old man in the recovery room has a respiratory rate of 5 breaths per minute after a large dose of fentanyl, and he receives naloxone 1 to 4 ug/kg IV with prompt improvement. Forty-five minutes later he is drowsy again with slow breathing. Which statement is correct?",
+   "options": [
+    "Naloxone has a short duration of action (30 to 45 minutes), so supplemental doses or an infusion are likely to be needed",
+    "The opioid has a new, unrelated side effect that naloxone cannot treat",
+    "Naloxone is a selective antagonist at the mu receptor only, so it is ineffective at the other receptors",
+    "Naloxone is a long-acting agent that should have prevented a relapse for 24 hours"
+   ],
+   "answer": 0,
+   "why": "Naloxone promptly reverses opioid-induced analgesia and depression of ventilation, but its duration of action is short (30 to 45 minutes), presumably because of rapid removal from the brain. Supplemental doses will likely be necessary for sustained antagonism. Naloxone is a nonselective antagonist at all three opioid receptors. Its side effects include reversal of analgesia, nausea and vomiting, tachycardia, hypertension, pulmonary edema and cardiac dysrhythmias. Nalmefene has a longer duration of action, and naltrexone is effective orally for as long as 24 hours.",
+   "wrong": {
+    "1": "Wrong: the recurrence is explained by the opioid outlasting the naloxone, not by a new side effect.",
+    "2": "Wrong: naloxone is a nonselective antagonist at all three opioid receptors.",
+    "3": "Wrong: a duration of up to 24 hours describes oral naltrexone, not naloxone."
+   },
+   "teaching": "Naloxone wears off in 30 to 45 minutes, often before the opioid. Watch for recurrence of respiratory depression and be ready to repeat doses or start an infusion."
+  },
+  {
+   "stem": "A 49-year-old man has taken opioid medication for chronic pain for many months. He now needs ever higher doses for the same pain relief, but on examination his pupils are small and he has troublesome constipation. Which statement best explains this picture?",
+   "options": [
+    "Tolerance develops to analgesia, euphoria, sedation, ventilatory depression and emetic effects, but not to miosis and constipation",
+    "Tolerance develops equally to every opioid effect, including miosis and bowel effects",
+    "Tolerance develops only to constipation",
+    "Physical dependence on morphine usually develops within a few hours"
+   ],
+   "answer": 0,
+   "why": "With repeated opioid administration, pharmacodynamic tolerance and physical dependence develop and are major limitations of clinical use. Tolerance develops to the analgesic, euphoric, sedative, ventilatory depression and emetic effects, but not to the effects on miosis and bowel motility (constipation). Physical dependence on morphine usually requires about 25 days to develop.",
+   "wrong": {
+    "1": "Wrong: tolerance does not develop to miosis or constipation, which is why they persist in this patient.",
+    "2": "Wrong: constipation is one of the effects to which tolerance does not develop.",
+    "3": "Wrong: physical dependence on morphine usually needs about 25 days, although it may occur sooner in emotionally unstable persons."
+   },
+   "teaching": "Opioid tolerance spares the pupils and the bowel. Persistent miosis and constipation are expected even when dose requirements rise."
+  }
+ ]
+}
