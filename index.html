@@ -1,0 +1,391 @@
+<!doctype html>
+<html lang="en" dir="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Doha's anesthesiology</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon.svg">
+<meta name="theme-color" content="#0f2a3d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Anesthesiology">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{--bg:#f4f8fa;--card:#fff;--ink:#12202b;--mut:#5b6b78;--acc:#0f2a3d;--teal:#1b9c8f;--line:#dfe8ee}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.55 -apple-system,system-ui,"Segoe UI",Roboto,"Noto Naskh Arabic",sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
+header{background:var(--acc);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;position:sticky;top:0;z-index:5}
+header h1{margin:0;font-size:20px}
+header small{color:#a9c4d3}
+#q{width:100%;margin-top:10px;padding:10px 12px;border-radius:10px;border:0;font:inherit}
+#signout{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;background:none;border:1px solid #4a6a7d;color:#cfe2ec;border-radius:8px;padding:4px 10px;font-size:13px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:var(--hh,96px);z-index:4}
+nav button{flex:none;border:1px solid var(--line);background:#fff;color:var(--ink);padding:6px 14px;border-radius:999px;font:inherit;font-size:14px}
+nav button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+main{padding:12px 16px calc(40px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+h2{font-size:15px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:22px 0 8px}
+.row{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:14px 14px;font:inherit;font-weight:600;color:var(--ink);cursor:pointer}
+.row .chev{color:var(--teal);font-weight:700;font-size:20px;line-height:1}
+.ivbody p{margin:.5em 0}
+.ivbody ul{margin:.4em 0;padding-inline-start:22px}
+.ivbody img{max-width:100%;border-radius:8px}
+.ivbody a{color:var(--teal)}
+.tag{display:inline-block;font-size:12px;background:#e6f4f2;color:#157569;border-radius:6px;padding:1px 7px;margin:4px 4px 0 0}
+.empty,.err{color:var(--mut);text-align:center;padding:30px 0}
+.vid{position:relative;padding-top:56.25%;margin:8px 0;border-radius:10px;overflow:hidden;background:#000}
+.vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+audio.v{width:100%;margin:8px 0}
+video.v{width:100%;border-radius:10px;margin:8px 0;background:#000}
+.opt{display:block;width:100%;text-align:start;margin:6px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;color:var(--ink)}
+.opt.ok{background:#dff5e8;border-color:#2e9e5b}
+.opt.no{background:#fde4e4;border-color:#d04a4a}
+.expl{margin-top:8px;padding:8px 10px;background:#eef6f9;border-radius:8px;display:none}
+.ph{display:block;width:100%;height:auto;border-radius:8px;margin:8px 0;border:1px solid var(--line);background:#fff}
+#zoom{display:none;position:fixed;inset:0;z-index:20;background:#000;overflow:auto;-webkit-overflow-scrolling:touch}
+#zoom img{display:block;width:230%;max-width:none;background:#fff}
+#zoom button{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:21;border:0;border-radius:999px;background:#fff;font-size:20px;width:40px;height:40px}
+mark{background:#fff0a8}
+.loading{color:var(--mut);font-size:14px;padding:8px 0}
+/* item page */
+#itemview{display:none;position:fixed;inset:0;z-index:15;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
+.ivhead{position:sticky;top:0;background:var(--acc);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;gap:12px;align-items:center;z-index:16}
+#ivback{flex:none;background:none;border:1px solid #4a6a7d;color:#fff;border-radius:8px;padding:7px 13px;font:inherit;font-size:14px}
+#ivtitle{font-weight:600;font-size:16px;line-height:1.3}
+.ivbody{padding:12px 16px calc(40px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
+/* auth */
+#auth{max-width:420px;margin:8vh auto;padding:0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 20px}
+.card h1{font-size:20px;margin:0 0 4px;color:var(--acc)}
+.card p.sub{margin:0 0 16px;color:var(--mut);font-size:14px}
+.tabs{display:flex;gap:8px;margin-bottom:16px}
+.tabs button{flex:1;border:1px solid var(--line);background:#fff;padding:8px;border-radius:10px;font:inherit;font-size:15px;color:var(--ink)}
+.tabs button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
+input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:16px;background:#fff}
+.hint{font-size:12px;color:var(--mut);margin:3px 0 0}
+.go{width:100%;margin-top:16px;padding:12px;border:0;border-radius:10px;background:var(--teal);color:#fff;font:inherit;font-size:16px;font-weight:600}
+.amsg{margin-top:10px;font-size:14px;color:#b03030;min-height:1em}
+/* admin */
+#addbtn{flex:none;border:1px solid var(--teal);background:#fff;color:var(--teal)}
+#admin{display:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 16px}
+#admin h3{margin:0 0 8px;font-size:16px}
+#mcqfields{display:none}
+</style>
+</head>
+<body>
+<div id="auth" style="display:none">
+  <div class="card">
+    <h1>Doha's anesthesiology</h1>
+    <p class="sub">Sign in or create a free profile to view the content.</p>
+    <div class="tabs">
+      <button id="tab-in" class="on">Sign in</button>
+      <button id="tab-up">Create account</button>
+    </div>
+    <div id="upfields" style="display:none">
+      <label>First name</label><input class="in" id="fn" autocomplete="given-name">
+      <label>Family name</label><input class="in" id="ln" autocomplete="family-name">
+    </div>
+    <label>Email</label><input class="in" id="em" type="email" autocomplete="email">
+    <label>Password</label><input class="in" id="pw" type="password" autocomplete="current-password">
+    <p class="hint" id="pwhint" style="display:none">At least 8 characters with at least one capital letter.</p>
+    <button class="go" id="go">Sign in</button>
+    <div class="amsg" id="amsg"></div>
+  </div>
+</div>
+<div id="app" style="display:none">
+<header>
+  <h1 id="t">Doha's anesthesiology</h1>
+  <small id="u"></small>
+  <button id="signout">Sign out</button>
+  <input id="q" type="search" placeholder="Search" autocomplete="off">
+</header>
+<nav id="nav"></nav>
+<div id="admin">
+  <h3>Add content</h3>
+  <label>Section</label>
+  <select class="in" id="a-sec"></select>
+  <label>Title</label><input class="in" id="a-title">
+  <label>Text</label><textarea class="in" id="a-body" rows="4"></textarea>
+  <label>Link (YouTube, audio or web link, optional)</label><input class="in" id="a-url" type="url">
+  <label>File (video, audio or image, optional)</label><input class="in" id="a-file" type="file" accept="video/*,audio/*,image/*">
+  <div id="mcqfields">
+    <label>Options (one per line)</label><textarea class="in" id="a-opts" rows="4"></textarea>
+    <label>Correct option number (1 = first)</label><input class="in" id="a-ans" type="number" min="1" value="1">
+    <label>Explanation</label><textarea class="in" id="a-expl" rows="2"></textarea>
+  </div>
+  <button class="go" id="a-go">Add</button>
+  <div class="amsg" id="a-msg"></div>
+</div>
+<main id="main"><div class="empty">Loading...</div></main>
+</div>
+<div id="itemview">
+  <div class="ivhead"><button id="ivback">&larr; Back</button><span id="ivtitle"></span></div>
+  <div class="ivbody" id="ivbody"></div>
+</div>
+<div id="zoom"><button aria-label="Close">&times;</button><img alt=""></div>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getFirestore, doc, getDoc, setDoc, collection, getDocs, query, orderBy, Bytes } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+
+var ADMIN_UID = 'r2a6UAgZWhgIAfMVHbhaUHpFvwJ2';
+var app = initializeApp({"apiKey":"AIzaSyDEe2C2kGwBuvDYF4wuU9YVTRcIrz_Mu0I","authDomain":"doha-anesthesiology.firebaseapp.com","projectId":"doha-anesthesiology","storageBucket":"doha-anesthesiology.firebasestorage.app","messagingSenderId":"1076484208899","appId":"1:1076484208899:web:2b3e9d152197ae590c1136"});
+var auth = getAuth(app), db = getFirestore(app);
+var $ = function(i){return document.getElementById(i)};
+var DATA = null, sec = 'all', term = '', me = null;
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function inline(s){
+  s=esc(s);
+  s=s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,'<img alt="$1" src="$2">');
+  s=s.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
+  s=s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
+  return s;
+}
+function md(text){
+  var out=[],list=false;
+  String(text||'').split('\n').forEach(function(l){
+    if(/^\s*[-*] /.test(l)){ if(!list){out.push('<ul>');list=true} out.push('<li>'+inline(l.replace(/^\s*[-*] /,''))+'</li>'); }
+    else { if(list){out.push('</ul>');list=false} if(l.trim()) out.push('<p>'+inline(l)+'</p>'); }
+  });
+  if(list) out.push('</ul>');
+  return out.join('');
+}
+function ytId(u){var m=String(u).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/))([\w-]{11})/);return m?m[1]:null}
+
+/* media from Firestore chunks */
+var blobCache = {};
+function loadMedia(key){
+  if(blobCache[key]) return blobCache[key];
+  blobCache[key] = (async function(){
+    var meta = (await getDoc(doc(db,'media',key))).data();
+    if(!meta) throw new Error('missing media ' + key);
+    var qs = await getDocs(query(collection(db,'media',key,'chunks'), orderBy('i')));
+    var parts = [];
+    qs.forEach(function(d){ parts.push(d.data().d.toUint8Array()); });
+    var buf = new Uint8Array(meta.size), off = 0;
+    parts.forEach(function(p){ buf.set(p,off); off += p.length; });
+    return URL.createObjectURL(new Blob([buf],{type: meta.mime}));
+  })();
+  return blobCache[key];
+}
+function resolveMediaIn(el){
+  [].forEach.call(el.querySelectorAll('[data-media]'), function(n){
+    if(n.getAttribute('data-done')) return;
+    n.setAttribute('data-done','1');
+    var key = n.getAttribute('data-media');
+    loadMedia(key).then(function(u){
+      n.src = u;
+      if(n.tagName==='VIDEO') n.load();
+      var ld = n.parentNode && n.parentNode.querySelector('.loading');
+      if(ld) ld.remove();
+    }).catch(function(){
+      var ld = n.parentNode && n.parentNode.querySelector('.loading');
+      if(ld) ld.textContent = 'Could not load media.';
+    });
+  });
+}
+function media(it){
+  if(!it.url) return '';
+  if(it.url.indexOf('media:')===0){
+    var key = it.url.slice(6);
+    if(/^img-/.test(key)) return '<img class="ph" data-media="'+esc(key)+'" alt=""><div class="loading">Loading image...</div>';
+    return '<video class="v" controls playsinline preload="metadata" data-media="'+esc(key)+'"></video><div class="loading">Loading video...</div>';
+  }
+  var id = ytId(it.url);
+  if(id) return '<div class="vid"><iframe loading="lazy" allowfullscreen src="https://www.youtube-nocookie.com/embed/'+id+'"></iframe></div>';
+  if(/\.(mp3|m4a|aac|wav|ogg|opus)(\?|$)/i.test(it.url)) return '<audio class="v" controls preload="none" src="'+esc(it.url)+'"></audio>';
+  if(/\.(mp4|webm|m4v|mov)(\?|$)/i.test(it.url)) return '<video class="v" controls playsinline preload="metadata" src="'+esc(it.url)+'"></video>';
+  return '<p><a href="'+esc(it.url)+'" target="_blank" rel="noopener">Open link</a></p>';
+}
+function pics(it){
+  var l=it.images||[];
+  return l.map(function(p){
+    if(p.indexOf('media:')===0) return '<img class="ph" data-media="'+esc(p.slice(6))+'" alt=""><div class="loading">Loading image...</div>';
+    return '<img class="ph" src="'+esc(p)+'" alt="">';
+  }).join('');
+}
+function quiz(it){
+  if(!it.options||!it.options.length) return '';
+  var h='<div class="mcq" data-a="'+(+it.answer)+'">';
+  it.options.forEach(function(o,i){h+='<button class="opt" data-i="'+i+'">'+inline(o)+'</button>'});
+  h+='<div class="expl">'+(it.explanation?md(it.explanation):'')+'</div></div>';
+  return h;
+}
+function itemMatches(it, t){
+  return (it.title+' '+(it.body||'')+' '+(it.tags||[]).join(' ')).toLowerCase().indexOf(t)>-1;
+}
+function render(){
+  if(!DATA) return;
+  $('t').textContent = DATA.title||"Doha's anesthesiology";
+  document.title = DATA.title||document.title;
+  $('u').textContent = DATA.updated?('Updated '+DATA.updated):'';
+  var nav = '<button data-s="all" class="'+(sec==='all'?'on':'')+'">All</button>';
+  (DATA.sections||[]).forEach(function(s){nav += '<button data-s="'+esc(s.id)+'" class="'+(sec===s.id?'on':'')+'">'+esc(s.title)+'</button>'});
+  if(me && me.uid === ADMIN_UID) nav += '<button id="addbtn">+ Add</button>';
+  $('nav').innerHTML = nav;
+  var html='', n=0, t=term.toLowerCase();
+  (DATA.sections||[]).forEach(function(s){
+    if(sec!=='all' && sec!==s.id) return;
+    var rows='';
+    (s.items||[]).forEach(function(it, idx){
+      if(t && !itemMatches(it, t)) return;
+      n++;
+      rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>';
+    });
+    if(rows) html += '<h2>'+esc(s.title)+'</h2>'+rows;
+  });
+  $('main').innerHTML = n?html:'<div class="empty">Nothing found.</div>';
+  $('nav').style.setProperty('--hh', document.querySelector('header').offsetHeight+'px');
+  $('nav').style.top = document.querySelector('header').offsetHeight+'px';
+}
+function loadContent(){
+  return getDoc(doc(db,'site','content')).then(function(s){
+    DATA = s.exists() ? s.data() : {title:"Doha's anesthesiology", sections:[]};
+    render();
+  }).catch(function(){
+    $('main').innerHTML = '<div class="err">Could not load content.</div>';
+  });
+}
+function openItem(secId, idx){
+  var s = (DATA.sections||[]).find(function(x){return x.id===secId});
+  if(!s || !s.items[idx]) return;
+  var it = s.items[idx];
+  $('ivtitle').textContent = it.title;
+  $('ivbody').innerHTML = media(it)+pics(it)+md(it.body)+quiz(it)+
+    (it.tags||[]).map(function(g){return '<span class="tag">'+esc(g)+'</span>'}).join('');
+  $('itemview').style.display = 'block';
+  $('itemview').scrollTop = 0;
+  resolveMediaIn($('ivbody'));
+}
+function closeItem(){
+  $('itemview').style.display = 'none';
+  $('ivbody').innerHTML = '';
+}
+$('ivback').addEventListener('click', closeItem);
+
+/* admin add */
+function setupAdmin(){
+  if(!me || me.uid !== ADMIN_UID) return;
+  var sel = $('a-sec');
+  sel.innerHTML = (DATA.sections||[]).map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.title)+'</option>'}).join('');
+}
+$('a-sec').addEventListener('change', function(){ $('mcqfields').style.display = $('a-sec').value==='mcq' ? 'block' : 'none'; });
+$('a-go').addEventListener('click', async function(){
+  var msg = $('a-msg'); msg.textContent = '';
+  var title = $('a-title').value.trim();
+  if(!title){ msg.textContent = 'Title is required.'; return; }
+  var item = {title: title};
+  if($('a-body').value.trim()) item.body = $('a-body').value.trim();
+  var url = $('a-url').value.trim();
+  var f = $('a-file').files[0];
+  var secId = $('a-sec').value;
+  if(secId==='mcq'){
+    var opts = $('a-opts').value.split('\n').map(function(s){return s.trim()}).filter(Boolean);
+    if(opts.length<2){ msg.textContent = 'Add at least two options.'; return; }
+    item.options = opts;
+    item.answer = Math.max(1, parseInt($('a-ans').value||'1',10)) - 1;
+    if($('a-expl').value.trim()) item.explanation = $('a-expl').value.trim();
+  }
+  msg.textContent = 'Saving...';
+  try{
+    if(secId==='journals' && url){ item.link = true; }
+    if(f){
+      var key = (/^image\//.test(f.type)?'img-':'vid-') + title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'') + '-' + Date.now().toString(36);
+      var CH = 900*1024, n = Math.max(1, Math.ceil(f.size/CH));
+      for(var i=0;i<n;i++){
+        var b = new Uint8Array(await f.slice(i*CH,(i+1)*CH).arrayBuffer());
+        await setDoc(doc(db,'media',key,'chunks',String(i).padStart(4,'0')), {i:i, d: Bytes.fromUint8Array(b)});
+        msg.textContent = 'Uploading ' + Math.round((i+1)/n*100) + '%';
+      }
+      await setDoc(doc(db,'media',key), {mime: f.type||'application/octet-stream', size: f.size, chunks: n});
+      if(/^image\//.test(f.type)) item.images = ['media:'+key]; else item.url = 'media:'+key;
+    } else if(url){
+      item.url = url;
+    }
+    DATA.sections.forEach(function(s){ if(s.id===secId) s.items.push(item); });
+    await setDoc(doc(db,'site','content'), DATA);
+    $('a-title').value=''; $('a-body').value=''; $('a-url').value=''; $('a-file').value=''; $('a-opts').value=''; $('a-expl').value='';
+    msg.textContent = 'Added.';
+    render();
+  }catch(e){ msg.textContent = 'Error: ' + (e.code||'') + ' ' + e.message; }
+});
+
+/* events */
+function handleQuizTap(e){
+  var b = e.target.closest('.opt'); if(!b) return;
+  var q = b.parentNode, a = +q.getAttribute('data-a');
+  [].forEach.call(q.querySelectorAll('.opt'), function(o){var i=+o.getAttribute('data-i'); o.classList.remove('ok','no'); if(i===a) o.classList.add('ok'); else if(o===b) o.classList.add('no')});
+  q.querySelector('.expl').style.display = 'block';
+}
+function handleImgTap(e){
+  var im = e.target.closest('img.ph'); if(!im || !im.src) return;
+  var z = $('zoom'); z.querySelector('img').src = im.src; z.style.display = 'block'; z.scrollTop = 0; z.scrollLeft = 0;
+}
+$('ivbody').addEventListener('click', handleQuizTap);
+$('ivbody').addEventListener('click', handleImgTap);
+$('zoom').addEventListener('click', function(e){ if(e.target.tagName==='BUTTON'||e.target.tagName==='DIV') this.style.display='none'; });
+$('main').addEventListener('click', function(e){
+  var r = e.target.closest('.row'); if(!r) return;
+  var secId = r.getAttribute('data-sec'), idx = +r.getAttribute('data-i');
+  var s = (DATA.sections||[]).find(function(x){return x.id===secId});
+  var it = s && s.items[idx];
+  if(it && it.link && it.url){ window.open(it.url, '_blank', 'noopener'); return; }
+  openItem(secId, idx);
+});
+$('nav').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if(!b) return;
+  if(b.id==='addbtn'){ var a=$('admin'); a.style.display = a.style.display==='block'?'none':'block'; setupAdmin(); return; }
+  sec = b.getAttribute('data-s'); render();
+});
+$('q').addEventListener('input', function(e){ term = e.target.value.trim(); render(); });
+$('signout').addEventListener('click', function(){ closeItem(); signOut(auth); });
+
+/* auth */
+var mode = 'in';
+function setMode(m){
+  mode = m;
+  $('tab-in').className = m==='in'?'on':'';
+  $('tab-up').className = m==='up'?'on':'';
+  $('upfields').style.display = m==='up'?'block':'none';
+  $('pwhint').style.display = m==='up'?'block':'none';
+  $('go').textContent = m==='up'?'Create account':'Sign in';
+  $('amsg').textContent = '';
+}
+$('tab-in').addEventListener('click', function(){ setMode('in'); });
+$('tab-up').addEventListener('click', function(){ setMode('up'); });
+$('go').addEventListener('click', async function(){
+  var msg = $('amsg'); msg.textContent = '';
+  var em = $('em').value.trim(), pw = $('pw').value;
+  if(!em || !pw){ msg.textContent = 'Enter your email and password.'; return; }
+  if(mode==='up'){
+    var fn = $('fn').value.trim(), ln = $('ln').value.trim();
+    if(!fn || !ln){ msg.textContent = 'Enter your first and family name.'; return; }
+    if(!/^(?=.*[A-Z]).{8,}$/.test(pw)){ msg.textContent = 'Password must be at least 8 characters with at least one capital letter.'; return; }
+    try{
+      var cred = await createUserWithEmailAndPassword(auth, em, pw);
+      try{ await setDoc(doc(db,'users',cred.user.uid), {firstName: fn, familyName: ln, email: em, createdAt: Date.now()}); }catch(pe){}
+    }catch(e){
+      msg.textContent = e.code==='auth/email-already-in-use' ? 'This email already has an account. Sign in instead.' :
+        e.code==='auth/invalid-email' ? 'That email address is not valid.' : ('Error: ' + e.code);
+    }
+  } else {
+    try{ await signInWithEmailAndPassword(auth, em, pw); }
+    catch(e){ msg.textContent = 'Wrong email or password.'; }
+  }
+});
+onAuthStateChanged(auth, function(u){
+  me = u;
+  $('auth').style.display = u ? 'none' : 'block';
+  $('app').style.display = u ? 'block' : 'none';
+  if(u){ sec='all'; term=''; $('q').value=''; closeItem(); loadContent(); }
+});
+
+/* drop old service worker caches */
+if('serviceWorker' in navigator){
+  navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(function(r){ r.unregister(); }); });
+}
+</script>
+</body>
+</html>
