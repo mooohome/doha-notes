@@ -253,7 +253,7 @@ function quiz(it){
 var L='ABCD';
 function allItems(s){ return (s.items||[]).concat(STATIC[s.id]||[]); }
 function loadStatic(){
-  var files=['mcq-iv-anesthetics.json','mcq-inhaled-anesthetics.json'];
+  var files=['mcq-iv-anesthetics.json','mcq-inhaled-anesthetics.json','mcq-opioid-agonists-antagonists.json'];
   return Promise.all(files.map(function(f){
     return fetch(f,{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null});
   })).then(function(res){
