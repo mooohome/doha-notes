@@ -1,0 +1,176 @@
+{
+ "title": "Intravenous anesthetics",
+ "intro": "Chapter 5: Intravenous Sedatives and Hypnotics. Choose one answer for each question, then press Submit.",
+ "questions": [
+  {
+   "stem": "A 6-year-old boy with a head injury has been sedated in the intensive care unit (ICU) with a high-dose propofol infusion for more than 24 hours. He now has new tachycardia, a rising lactate and a widened anion gap. Arterial blood gas shows metabolic acidosis, and he has not had a large saline load. What is the best next step?",
+   "options": [
+    "Increase the propofol rate for deeper sedation",
+    "Stop the propofol and check arterial blood gas and serum lactate",
+    "Give atropine for the heart rate",
+    "Treat as hyperchloremic acidosis and stop the saline"
+   ],
+   "answer": 1,
+   "why": "This is propofol infusion syndrome (prolonged high-dose infusion, above about 75 micrograms/kg/minute for over 24 hours). The chapter says to stop propofol even while waiting for laboratory results, and early acidosis is reversible.",
+   "wrong": {
+    "0": "Wrong: it worsens the syndrome.",
+    "2": "Wrong: the tachycardia reflects the acidosis. Atropine treats the symptom, not the cause.",
+    "3": "Wrong: hyperchloremic acidosis has a normal anion gap and follows large 0.9% saline loads. Here the gap is widened and there was no saline load."
+   },
+   "teaching": "Unexplained tachycardia or acidosis during a propofol infusion is propofol infusion syndrome until proven otherwise. Stop the drug."
+  },
+  {
+   "stem": "A 58-year-old man with septic shock and a mean arterial pressure (MAP) of 55 mmHg needs urgent intubation. The team wants an induction drug with minimal hemodynamic effect, but worries about its effect on the adrenal glands. Which drug fits, and what is the concern?",
+   "options": [
+    "Propofol, because it inhibits cortisol synthesis",
+    "Etomidate, because it inhibits 11-beta-hydroxylase and transiently suppresses cortisol synthesis",
+    "Midazolam, because it inhibits cortisol release from the pituitary",
+    "Ketamine, because it blocks adrenal receptors"
+   ],
+   "answer": 1,
+   "why": "Etomidate keeps the cardiovascular system stable. It causes dose-dependent adrenocortical suppression by inhibiting the enzyme 11-beta-hydroxylase, which is needed to make cortisol. This lasts several hours after a single dose (the chapter says about 4 to 8 hours). The chapter notes the clinical significance is debated.",
+   "wrong": {
+    "0": "Wrong: the chapter states that cortisol secretion is not influenced by propofol. Propofol would also lower blood pressure.",
+    "2": "Wrong: midazolam does not have this effect. It acts at gamma-aminobutyric acid type A (GABA-A) receptors.",
+    "3": "Wrong: ketamine has no adrenal blocking action. Its main limit in this setting is its sympathetic effects."
+   },
+   "teaching": "Etomidate is the stable-hemodynamics drug, and the trade-off is transient adrenal suppression. This matters most in sepsis and hemorrhage."
+  },
+  {
+   "stem": "A 34-year-old woman has a severe pelvic hemorrhage and is hypovolemic, with a heart rate of 130/min and a blood pressure of 80/40 mmHg. She is not known to be catecholamine-depleted. She needs rapid induction. Which choice is best, and why?",
+   "options": [
+    "Thiopental, because it preserves blood pressure",
+    "Propofol, because it increases cardiac output",
+    "Ketamine, because it stimulates the cardiovascular system through sympathetic activation",
+    "Midazolam, because it increases systemic vascular resistance"
+   ],
+   "answer": 2,
+   "why": "Ketamine is the one injected anesthetic that stimulates the cardiovascular system. It raises heart rate and mean arterial pressure (MAP) through sympathomimetic effects. The chapter notes it can act as a myocardial depressant if endogenous catecholamine stores are depleted, so use caution in very sick, depleted patients.",
+   "wrong": {
+    "0": "Wrong: thiopental causes vasodilation and a fall in blood pressure, worse when the patient is hypovolemic.",
+    "1": "Wrong: propofol lowers blood pressure and does not raise cardiac output.",
+    "3": "Wrong: midazolam causes mild peripheral vasodilation, not vasoconstriction."
+   },
+   "teaching": "Ketamine is a reasonable induction choice in hypovolemia, but it depends on intact sympathetic reserve. Think about depleted patients."
+  },
+  {
+   "stem": "A 72-year-old man with chronic obstructive pulmonary disease (COPD) receives midazolam and then fentanyl for a brief procedure. Within minutes his oxygen saturation falls to 85% and his breathing is shallow. Which statement explains this best?",
+   "options": [
+    "Midazolam has a very short effect-site equilibration time",
+    "Benzodiazepines and opioids act synergistically to depress ventilation, and COPD and old age increase the effect",
+    "Midazolam directly relaxes the diaphragm",
+    "Fentanyl antagonizes the respiratory effect of midazolam"
+   ],
+   "answer": 1,
+   "why": "Midazolam depresses ventilation by reducing hypoxic drive. The effect is exaggerated with opioids and other depressants, and in patients with COPD. Older patients are more sensitive. In the chapter, midazolam alone had little ventilatory effect in healthy volunteers, but midazolam with fentanyl caused hypoxemia or hypoventilation.",
+   "wrong": {
+    "0": "Wrong: midazolam has a relatively slow effect-site equilibration (about 0.9 to 5.6 minutes), which is why doses must be spaced.",
+    "2": "Wrong: it does not directly relax the diaphragm.",
+    "3": "Wrong: the two drugs add up. They do not antagonize each other."
+   },
+   "teaching": "Titrate midazolam slowly, wait for the peak effect, and cut the dose with opioids, COPD and age."
+  },
+  {
+   "stem": "A 45-year-old man with epilepsy, taking antiepileptic drugs, is over-sedated after a colonoscopy with midazolam. The team considers flumazenil. What is the main concern?",
+   "options": [
+    "Flumazenil is a benzodiazepine agonist and will deepen the sedation",
+    "Flumazenil may precipitate acute withdrawal seizures in patients treated with antiepileptic drugs",
+    "Flumazenil causes severe hypertension and tachycardia after reversal",
+    "Flumazenil is metabolized only by the kidney"
+   ],
+   "answer": 1,
+   "why": "The chapter says flumazenil is not recommended in patients treated with antiepileptic drugs for seizure control, because it may precipitate withdrawal seizures.",
+   "wrong": {
+    "0": "Wrong: flumazenil is a specific, competitive benzodiazepine antagonist.",
+    "2": "Wrong: the chapter says reversal is not followed by acute anxiety, hypertension, tachycardia or a stress response.",
+    "3": "Wrong: it is metabolized by hepatic microsomal enzymes to inactive metabolites."
+   },
+   "teaching": "Flumazenil starts at 0.2 mg intravenously (IV) and is titrated, and the effect lasts only about 30 to 60 minutes, so re-sedation can occur."
+  },
+  {
+   "stem": "A 28-year-old woman has thiopental injected during induction, and she immediately screams about intense pain radiating down her arm. The hand blanches, then turns blue. The drug was injected into an artery by mistake. What is the best immediate management?",
+   "options": [
+    "Remove the cannula and apply a tourniquet",
+    "Leave the cannula in, dilute the drug, give a vasodilator such as lidocaine or papaverine, and support blood flow",
+    "Give more thiopental to relieve the pain",
+    "Apply ice to the arm"
+   ],
+   "answer": 1,
+   "why": "Accidental intra-arterial barbiturate causes intense vasoconstriction, severe pain, blanching and then cyanosis. Gangrene and permanent nerve damage can follow. The chapter's treatment: dilute the drug immediately, prevent arterial spasm with vasodilators (lidocaine or papaverine), and sustain blood flow.",
+   "wrong": {
+    "0": "Wrong: a tourniquet would worsen ischemia.",
+    "2": "Wrong: it adds more drug into the artery.",
+    "3": "Wrong: cold causes more vasoconstriction."
+   },
+   "teaching": "Keep the line in place and use it to dilute and treat, because it gives intra-arterial access for treatment."
+  },
+  {
+   "stem": "A 31-year-old woman with a history of acute intermittent porphyria (AIP) needs anesthesia. Which drug in this chapter should be avoided because it may worsen her condition?",
+   "options": [
+    "Propofol",
+    "Phenobarbital or other barbiturates",
+    "Midazolam",
+    "Dexmedetomidine"
+   ],
+   "answer": 1,
+   "why": "Barbiturates, especially phenobarbital, induce liver microsomal enzymes and speed up heme production. This may exacerbate acute intermittent porphyria (AIP) in susceptible patients.",
+   "wrong": {
+    "0": "Wrong: the chapter reports propofol was used in patients with porphyria (coproporphyria) without incident.",
+    "2": "Wrong: midazolam is not listed as a trigger in the chapter.",
+    "3": "Wrong: dexmedetomidine is an alpha-2 agonist and is not linked to heme synthesis."
+   },
+   "teaching": "Barbiturates are avoided in porphyria because of enzyme induction and increased heme synthesis."
+  },
+  {
+   "stem": "A 60-year-old man on mechanical ventilation in the intensive care unit (ICU) after major surgery is agitated. He needs a sedative with little respiratory depression that allows calm, arousable sedation. His heart rate is 48/min and blood pressure is 95/55 mmHg. What should you expect from dexmedetomidine?",
+   "options": [
+    "Marked respiratory depression",
+    "Bradycardia and hypotension, because of its sympatholytic and vagomimetic actions",
+    "A rise in the volatile anesthetic requirement",
+    "Reversal by flumazenil"
+   ],
+   "answer": 1,
+   "why": "Dexmedetomidine is a highly selective alpha-2 agonist. The chapter says its sympatholytic and vagomimetic actions may cause hypotension and bradycardia. This patient already has both, so caution is needed. The chapter lists a usual ICU infusion of 0.2 to 0.7 micrograms/kg/hour.",
+   "wrong": {
+    "0": "Wrong: respiratory depression is minimal, though the chapter notes it reduces the ventilatory response to hypoxia and does not protect against airway obstruction.",
+    "2": "Wrong: it reduces the requirement for inhaled anesthetics and opioids.",
+    "3": "Wrong: flumazenil acts at benzodiazepine receptors. Atipamezole antagonizes dexmedetomidine, per the chapter."
+   },
+   "teaching": "Dexmedetomidine gives cooperative sedation with minimal respiratory depression, but watch for bradycardia and hypotension."
+  },
+  {
+   "stem": "A healthy 25-year-old man has propofol induction for strabismus surgery. Right after induction he develops profound bradycardia, and a dose of atropine gives only a weak heart rate response. Which explanation fits best?",
+   "options": [
+    "Propofol enhances the response to atropine",
+    "Propofol suppresses sympathetic activity and attenuates the heart rate response to atropine, so a direct beta-agonist such as isoproterenol may be needed",
+    "Propofol blocks muscarinic receptors",
+    "Propofol causes catecholamine release like a pheochromocytoma"
+   ],
+   "answer": 1,
+   "why": "The chapter describes profound bradycardia and asystole after propofol despite prophylactic anticholinergics. Heart rate responses to atropine are attenuated with propofol, linked to sympathetic suppression. Treatment may need a direct beta-agonist such as isoproterenol. Propofol also increases the oculocardiac reflex in pediatric strabismus surgery.",
+   "wrong": {
+    "0": "Wrong: the response is reduced, not enhanced.",
+    "2": "Wrong: muscarinic blockade would cause tachycardia, not bradycardia.",
+    "3": "Wrong: propofol lowers sympathetic tone."
+   },
+   "teaching": "Do not rely on atropine alone for propofol-related bradycardia. Have a direct beta-agonist ready."
+  },
+  {
+   "stem": "A 40-year-old man is having a short bronchoscopy and needs a benzodiazepine with fast recovery. Which drug is broken down by nonspecific tissue esterases to an inactive acid, like remifentanil?",
+   "options": [
+    "Diazepam",
+    "Midazolam",
+    "Remimazolam",
+    "Flumazenil"
+   ],
+   "answer": 2,
+   "why": "Remimazolam is an ultrashort-acting benzodiazepine, a carboxylic acid ester broken down by nonspecific tissue esterases to an inactive carboxylic acid. In the chapter's bronchoscopy data, full alertness returned sooner than with midazolam (about 6 versus 12 minutes).",
+   "wrong": {
+    "0": "Wrong: diazepam is metabolized in the liver to active metabolites (desmethyldiazepam, oxazepam, temazepam) and has a long elimination half-time.",
+    "1": "Wrong: midazolam is cleared by hepatic metabolism, not esterases.",
+    "3": "Wrong: flumazenil is an antagonist, metabolized by liver microsomal enzymes."
+   },
+   "teaching": "Esterase metabolism makes remimazolam short-acting and predictable, like remifentanil among opioids."
+  }
+ ]
+}
