@@ -253,9 +253,14 @@ function quiz(it){
 var L='ABCD';
 function allItems(s){ return (s.items||[]).concat(STATIC[s.id]||[]); }
 function loadStatic(){
-  return fetch('mcq-iv-anesthetics.json',{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(d){
-    if(d&&d.questions) STATIC.mcq=[{title:d.title,quizset:d}];
-  }).catch(function(){});
+  var files=['mcq-iv-anesthetics.json','mcq-inhaled-anesthetics.json'];
+  return Promise.all(files.map(function(f){
+    return fetch(f,{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null});
+  })).then(function(res){
+    var list=[];
+    res.forEach(function(d){ if(d&&d.questions) list.push({title:d.title,quizset:d}); });
+    if(list.length) STATIC.mcq=list;
+  });
 }
 function quizset(it){
   var d=it.quizset, h='<div class="qset"><p class="qintro">'+esc(d.intro||'')+'</p>';
