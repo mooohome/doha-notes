@@ -173,7 +173,7 @@ var STATIC = {}, DATA = null, sec = 'all', term = '', me = null, view = 'home';
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function inline(s){
   s=esc(s);
-  s=s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,'<img alt="$1" src="$2">');
+  s=s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,'<img class="ph" alt="$1" src="$2">');
   s=s.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
   s=s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
   return s;
@@ -251,15 +251,19 @@ function quiz(it){
 
 /* fixed question sets (static files in the repo, not stored in the database) */
 var L='ABCD';
-function allItems(s){ return (s.items||[]).concat(STATIC[s.id]||[]); }
+function isTopics(s){ return /topic/i.test(s.id+' '+s.title); }
+function allItems(s){ return isTopics(s) ? (STATIC.topics||[]).concat(s.items||[]) : (s.items||[]).concat(STATIC[s.id]||[]); }
 function loadStatic(){
-  var files=['mcq-iv-anesthetics.json','mcq-inhaled-anesthetics.json','mcq-opioid-agonists-antagonists.json'];
+  var files=['mcq-iv-anesthetics.json','mcq-inhaled-anesthetics.json','mcq-opioid-agonists-antagonists.json','topic-ventilator-graphics.json'];
   return Promise.all(files.map(function(f){
     return fetch(f,{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).catch(function(){return null});
   })).then(function(res){
     var list=[];
     res.forEach(function(d){ if(d&&d.questions) list.push({title:d.title,quizset:d}); });
     if(list.length) STATIC.mcq=list;
+    var tp=[];
+    res.forEach(function(d){ if(d&&d.body&&!d.questions) tp.push({title:d.title,body:d.body}); });
+    if(tp.length) STATIC.topics=tp;
   });
 }
 function quizset(it){
