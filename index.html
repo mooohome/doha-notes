@@ -6,7 +6,8 @@
 <title>Doha's anesthesiology</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="theme-color" content="#0f2a3d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -18,6 +19,12 @@
 body{margin:0;font:16px/1.55 -apple-system,system-ui,"Segoe UI",Roboto,"Noto Naskh Arabic",sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
 header{background:var(--acc);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;position:sticky;top:0;z-index:5}
 header h1{margin:0;font-size:20px}
+.brand{display:flex;align-items:center;gap:10px;padding-right:76px}
+.brand h1{font-size:18px}
+.logo{width:36px;height:34px;flex:none}
+.authbrand{background:#0f2a3d;color:#fff;border-radius:14px;padding:14px 16px;margin-bottom:12px}
+.card .authbrand h1{margin:0;font-size:20px;color:#fff}
+.authbrand .logo{width:44px;height:41px}
 header small{color:#a9c4d3}
 #q{width:100%;margin-top:10px;padding:10px 12px;border-radius:10px;border:0;font:inherit}
 #signout{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;background:none;border:1px solid #4a6a7d;color:#cfe2ec;border-radius:8px;padding:4px 10px;font-size:13px}
@@ -77,7 +84,7 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 <body>
 <div id="auth" style="display:none">
   <div class="card">
-    <h1>Doha's anesthesiology</h1>
+    <div class="brand authbrand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Doha's anesthesiology</h1></div>
     <p class="sub">Sign in or create a free profile to view the content.</p>
     <div class="tabs">
       <button id="tab-in" class="on">Sign in</button>
@@ -96,7 +103,7 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 </div>
 <div id="app" style="display:none">
 <header>
-  <h1 id="t">Doha's anesthesiology</h1>
+  <div class="brand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1 id="t">Doha's anesthesiology</h1></div>
   <small id="u"></small>
   <button id="signout">Sign out</button>
   <input id="q" type="search" placeholder="Search" autocomplete="off">
