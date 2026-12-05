@@ -1,0 +1,176 @@
+{
+ "title": "Inhaled Anesthetics",
+ "intro": "Choose one answer for each question, then press Submit.",
+ "questions": [
+  {
+   "stem": "A healthy 28-year-old woman has a short procedure under a nitrous oxide based anesthetic. The resident asks how nitrous oxide differs from the volatile ethers such as isoflurane at the molecular level. Which statement is correct?",
+   "options": [
+    "It strongly potentiates gamma-aminobutyric acid type A (GABA-A) receptors, like the volatile ethers",
+    "It blocks N-methyl-D-aspartate (NMDA) receptors and activates two-pore-domain potassium channels, with little or no effect on GABA-A receptors",
+    "It acts mainly by blocking voltage-gated sodium channels",
+    "It acts mainly by potentiating neuronal nicotinic acetylcholine receptors"
+   ],
+   "answer": 1,
+   "why": "The gaseous anesthetics (nitrous oxide, xenon, cyclopropane) have a distinct profile. At clinically relevant concentrations they do not affect GABA-A receptors, but they block NMDA receptors and activate two-pore-domain potassium channels. This probably underlies their analgesic properties and their tendency to cause excitement and euphoria.",
+   "wrong": {
+    "0": "Wrong: the volatile ethers and alkanes act mainly through GABA-A (and glycine) potentiation. The gases do not.",
+    "2": "Wrong: sodium channel inhibition is described for the volatile anesthetics, and it is not the main action of nitrous oxide.",
+    "3": "Wrong: neuronal nicotinic acetylcholine receptors are inhibited, not potentiated, by volatile anesthetics."
+   },
+   "teaching": "Volatile ethers are mainly GABAergic. Nitrous oxide and xenon are mainly NMDA blockers."
+  },
+  {
+   "stem": "A 55-year-old man is anesthetized with isoflurane and does not move when the surgeon makes the skin incision. Which statement best describes where and how this immobility is mainly produced?",
+   "options": [
+    "Mainly in the spinal cord, and it is not reversed by the gamma-aminobutyric acid type A (GABA-A) receptor antagonist bicuculline",
+    "Mainly in the hippocampus, through GABA-A receptors",
+    "Mainly in the thalamus, and it is reversed by bicuculline",
+    "Mainly at the neuromuscular junction"
+   ],
+   "answer": 0,
+   "why": "Experiments showed that the potency of volatile anesthetics for immobilization is determined by their effects on the spinal cord. Volatile anesthetic immobility does not appear to be mediated by GABA-A receptors: bicuculline does not antagonize the immobility caused by isoflurane. Glycine receptors, which are abundant in the spinal cord, may contribute, since the antagonist strychnine partly antagonizes isoflurane immobility.",
+   "wrong": {
+    "1": "Wrong: the hippocampus is linked to the amnestic effect, not to immobility.",
+    "2": "Wrong: the thalamus is linked to unconsciousness. Bicuculline does not reverse volatile anesthetic immobility. (It does antagonize the immobilizing effect of propofol and etomidate.)",
+    "3": "Wrong: effects at the neuromuscular junction add to muscle relaxation, but the immobility endpoint is set mainly in the spinal cord."
+   },
+   "teaching": "Amnesia involves the hippocampus and amygdala. Unconsciousness involves the cortex, thalamus and brainstem. Immobility is a spinal cord effect."
+  },
+  {
+   "stem": "A 20-year-old man is anesthetized with sevoflurane. Within minutes he develops generalized muscle rigidity, rapidly rising carbon dioxide production and a climbing body temperature. Which action is most important after stopping the volatile anesthetic?",
+   "options": [
+    "Give dantrolene early",
+    "Switch to desflurane",
+    "Give calcium to support muscle function",
+    "Give a larger dose of the opioid"
+   ],
+   "answer": 0,
+   "why": "This picture fits malignant hyperthermia, a pharmacogenetic disorder of skeletal muscle caused by excessive calcium release from intracellular stores (for example through ryanodine receptor mutations). All volatile anesthetics can trigger it. Untreated mortality is about 80%, and early dantrolene lowers it to near 10% by blocking intracellular calcium release. Supportive care for rhabdomyolysis is also needed.",
+   "wrong": {
+    "1": "Wrong: desflurane is also a volatile anesthetic and a trigger.",
+    "2": "Wrong: the problem is too much calcium released inside the muscle cell, and giving calcium does not help.",
+    "3": "Wrong: an opioid does not treat the hypermetabolic reaction."
+   },
+   "teaching": "Stop all volatile triggers and give dantrolene early. Nitrous oxide and xenon are not triggers."
+  },
+  {
+   "stem": "A 45-year-old woman had a halothane anesthetic 3 weeks ago, and she had also received halothane before. She now has fever, jaundice and fulminant hepatitis. Which mechanism best explains her illness?",
+   "options": [
+    "Direct toxic effect of halothane causing a mild, silent rise in transaminases",
+    "Immune reaction against liver proteins modified by trifluoroacetyl chloride, formed by cytochrome P450 2E1 (CYP2E1) oxidation of halothane",
+    "Accumulation of inorganic fluoride causing high-output renal failure",
+    "Excessive calcium release from the sarcoplasmic reticulum"
+   ],
+   "answer": 1,
+   "why": "This is type II halothane hepatitis. It is rare (about 1 in 35,000 halothane anesthetics), usually follows prior exposure, and can appear up to 1 month later with fever or delayed jaundice. CYP2E1 oxidation of halothane produces trifluoroacetyl chloride, which binds liver proteins to form trifluoroacetylated neoantigens. These start an immune reaction, and the result is fulminant hepatitis with high mortality.",
+   "wrong": {
+    "0": "Wrong: this describes type I halothane hepatitis, which is common (an estimated 5% to 30% of patients) and causes only an asymptomatic transaminase rise 1 to 2 weeks after exposure. No prior exposure is needed.",
+    "2": "Wrong: fluoride toxicity is the mechanism of kidney injury with methoxyflurane, and it does not cause hepatitis.",
+    "3": "Wrong: this describes malignant hyperthermia, which presents with rigidity and a hypermetabolic state."
+   },
+   "teaching": "Type I halothane hepatitis is common and mild. Type II is rare, immune-mediated, follows repeat exposure and can be fatal."
+  },
+  {
+   "stem": "A 4-year-old boy arrives for day surgery with no intravenous access. The anesthesiologist plans an inhalational induction. Which agent is the best choice?",
+   "options": [
+    "Desflurane",
+    "Isoflurane",
+    "Sevoflurane",
+    "Diethyl ether"
+   ],
+   "answer": 2,
+   "why": "Sevoflurane is sweet smelling and minimally pungent, and it has very low blood solubility (among common volatile agents only desflurane is lower), so induction is smooth and fast. It is the usual agent for pediatric inhalational induction.",
+   "wrong": {
+    "0": "Wrong: desflurane is the most pungent agent and can cause coughing, increased saliva, breath holding and laryngospasm.",
+    "1": "Wrong: isoflurane is highly pungent.",
+    "3": "Wrong: ether induction is very slow and risks laryngospasm. It is also explosively flammable."
+   },
+   "teaching": "Choose a nonpungent, low solubility agent for inhalational induction. Sevoflurane is the usual choice, and nitrous oxide alone is too weak."
+  },
+  {
+   "stem": "A 50-year-old man is under general anesthesia. The anesthesiologist rapidly turns up the desflurane concentration. He coughs, and his heart rate and blood pressure rise sharply. What explains this?",
+   "options": [
+    "Sympathetic activation caused by the irritant effect of a rapid rise in desflurane concentration",
+    "Myocardial sensitization to catecholamines, as seen with halothane",
+    "Direct vagal stimulation by desflurane",
+    "Formation of compound A in the carbon dioxide absorbent"
+   ],
+   "answer": 0,
+   "why": "Desflurane is the most pungent inhaled anesthetic. Rapid increases in its concentration (and in isoflurane) irritate the airway and cause sympathetic activation, with tachycardia and hypertension. Coughing, laryngospasm and breath holding can also occur.",
+   "wrong": {
+    "1": "Wrong: halothane and cyclopropane sensitize the heart to catecholamine-induced arrhythmias. That is a different effect and does not explain the coughing.",
+    "2": "Wrong: vagal stimulation would slow the heart rate, not raise it.",
+    "3": "Wrong: compound A is a sevoflurane breakdown product linked to kidney injury in rats. It is not an acute cause of tachycardia and hypertension."
+   },
+   "teaching": "Turn desflurane up slowly. A fast rise causes airway irritation with a sympathetic surge."
+  },
+  {
+   "stem": "A 65-year-old man with chronic kidney disease needs a 3-hour operation. The team worries about sevoflurane and the kidney, because serum fluoride can exceed 50 micromoles/liter after about 2 minimum alveolar concentration (MAC) hours. What does the chapter say about this?",
+   "options": [
+    "Sevoflurane causes the same high-output renal failure as methoxyflurane",
+    "Despite high fluoride levels, nephrotoxicity from sevoflurane has not been reported in humans, and controlled studies found no effect on renal function",
+    "Compound A causes dose-dependent kidney injury in humans",
+    "Sevoflurane is not metabolized, so fluoride is never produced"
+   ],
+   "answer": 1,
+   "why": "Sevoflurane gives the highest serum fluoride of the modern agents, but human nephrotoxicity has not been reported and controlled studies found no impact on renal function. One explanation is that methoxyflurane is metabolized by cytochrome P450 enzymes inside the kidney, making fluoride within the nephrons, while sevoflurane has less renal metabolism. Compound A, a sevoflurane breakdown product, is nephrotoxic dose-dependently in rats, and human studies have not shown evidence of injury.",
+   "wrong": {
+    "0": "Wrong: methoxyflurane was withdrawn for high-output renal failure that did not respond to vasopressin, with fluoride above 50 micromoles/liter. Sevoflurane has not been shown to do this.",
+    "2": "Wrong: compound A nephrotoxicity has been shown only in rats.",
+    "3": "Wrong: sevoflurane is metabolized and releases inorganic fluoride. Desflurane is the agent with almost no metabolism."
+   },
+   "teaching": "A high fluoride level alone does not mean kidney injury. Methoxyflurane was the agent withdrawn for kidney toxicity."
+  },
+  {
+   "stem": "A 60-year-old man has a prolonged QT interval on his baseline electrocardiogram and is scheduled for a sevoflurane anesthetic. Which statement is correct?",
+   "options": [
+    "Sevoflurane, isoflurane and desflurane all prolong the QT interval, which may raise the risk of torsades de pointes",
+    "Volatile anesthetics shorten the QT interval",
+    "Only halothane prolongs the QT interval",
+    "The QT effect comes from sodium channel activation"
+   ],
+   "answer": 0,
+   "why": "Isoflurane, desflurane and sevoflurane all prolong the electrocardiographic QT interval, which can raise the risk of torsades de pointes (polymorphic ventricular tachycardia). The likely mechanism is inhibition of the delayed rectifier potassium current through human ether-a-go-go-related gene (hERG) channels, which normally helps repolarize heart muscle cells.",
+   "wrong": {
+    "1": "Wrong: the effect is prolongation, not shortening.",
+    "2": "Wrong: the three modern ethers prolong QT. Whether halothane carries the same risk is debated.",
+    "3": "Wrong: the mechanism is inhibition of a potassium current, not sodium channel activation."
+   },
+   "teaching": "Modern volatile ethers prolong the QT interval. Take care when the baseline QT is already long."
+  },
+  {
+   "stem": "A 30-year-old woman with thyrotoxicosis is anesthetized with a volatile agent. Compared with a healthy patient of the same age, how will her minimum alveolar concentration (MAC) change, and which other condition changes it in the same direction?",
+   "options": [
+    "MAC rises, as it does with anxiety and amphetamine use",
+    "MAC falls, as it does with anxiety",
+    "MAC is unchanged, because the population range is narrow",
+    "MAC rises, as it does with hypothermia"
+   ],
+   "answer": 0,
+   "why": "MAC is increased by anxiety, thyrotoxicosis and stimulants such as amphetamines. MAC is decreased by hypothyroidism, hypothermia, hypotension and pregnancy.",
+   "wrong": {
+    "1": "Wrong: thyrotoxicosis raises MAC, and anxiety also raises it.",
+    "2": "Wrong: the population variation in MAC is narrow (standard deviation about 10% of the median), but thyrotoxicosis still shifts MAC upward.",
+    "3": "Wrong: hypothermia lowers MAC (about 4% to 5% for each 1 degree Celsius fall for potent agents)."
+   },
+   "teaching": "MAC goes up with anxiety, thyrotoxicosis and stimulants. It goes down with hypothyroidism, hypothermia, hypotension, pregnancy and older age (about 6% to 7% per decade)."
+  },
+  {
+   "stem": "A 38-year-old woman with long-standing vitamin B12 deficiency is booked for surgery, and nitrous oxide is suggested as part of the anesthetic. Which agent is a concern, and why?",
+   "options": [
+    "Nitrous oxide, because it oxidizes the cobalt ion in vitamin B12 and inhibits methionine synthase",
+    "Sevoflurane, because it blocks N-methyl-D-aspartate (NMDA) receptors",
+    "Xenon, because it causes megaloblastic marrow changes",
+    "Desflurane, because it is metabolized extensively"
+   ],
+   "answer": 0,
+   "why": "Nitrous oxide oxidizes the cobalt ion in vitamin B12, which inhibits methionine synthase, the enzyme that converts homocysteine to methionine, thymidine and tetrahydrofolate. This can produce megaloblastic bone marrow changes and neurologic complications from vitamin B12 deficiency. Plasma homocysteine can rise, but its clinical meaning is unknown.",
+   "wrong": {
+    "1": "Wrong: NMDA blockade is a feature of nitrous oxide, xenon and cyclopropane, not sevoflurane, and it is not the cause of vitamin B12 problems.",
+    "2": "Wrong: xenon is nontoxic and has no teratogenic effect or marrow effect described in the chapter.",
+    "3": "Wrong: desflurane undergoes almost no metabolism and does not affect vitamin B12."
+   },
+   "teaching": "Nitrous oxide inactivates vitamin B12 dependent methionine synthase, so think of it in vitamin B12 deficiency. Avoid it in the first trimester of pregnancy too."
+  }
+ ]
+}
