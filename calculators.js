@@ -609,7 +609,7 @@ add({id:'apache2', title:'APACHE II Score', cat:'Critical care', desc:'Severity 
 add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:2, desc:'Enter the values you have. Only pH and PaCO2 are required. Each extra value adds to the interpretation. Tap a result card for formula, values, meaning, causes and next steps.',
   fields:[
     {k:'ph',label:'pH',t:'n'},{k:'pco2',label:'PaCO2',t:'n',unit:'mmHg'},{k:'hco3',label:'HCO3 (blank = calculated from pH and PaCO2)',t:'n',unit:'mmol/L'},{k:'be',label:'Base excess',t:'n',unit:'mmol/L'},
-    {k:'pao2',label:'PaO2',t:'n',unit:'mmHg'},{k:'fio2',label:'FiO2 (21 for room air)',t:'n',unit:'%'},{k:'pb',label:'Barometric pressure (blank = 760)',t:'n',unit:'mmHg'},{k:'age',label:'Age',t:'n',unit:'years'},{k:'tmp',label:'Patient temperature (blank = 37)',t:'n',unit:'C'},
+    {k:'pao2',label:'PaO2',t:'n',unit:'mmHg'},{k:'fio2',label:'FiO2 (21 for room air)',t:'n',unit:'%'},{k:'pb',label:'Barometric pressure (blank = 760)',t:'n',unit:'mmHg'},{k:'p50',label:'P50 (blank = standard 26.76)',t:'n',unit:'mmHg'},{k:'age',label:'Age',t:'n',unit:'years'},{k:'tmp',label:'Patient temperature (blank = 37)',t:'n',unit:'C'},
     {k:'na',label:'Sodium',t:'n',unit:'mmol/L'},{k:'k',label:'Potassium',t:'n',unit:'mmol/L'},{k:'cl',label:'Chloride',t:'n',unit:'mmol/L'},{k:'alb',label:'Albumin',t:'n',unit:'g/dL'},{k:'lac',label:'Lactate',t:'n',unit:'mmol/L'},{k:'glu',label:'Glucose',t:'n',unit:'mg/dL'},
     {k:'chr',label:'Respiratory disorder is known to be chronic (days to weeks)',t:'c'}],
   calc:function(v){
@@ -695,14 +695,41 @@ add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:
       var pA=f*(pb-47)-pc/0.8, aa=pA-v.pao2, ea=ok(v.age)?v.age/4+4:null, hgA=ea!==null?aa>ea:aa>15;
       card('A-a gradient: '+r0(aa)+' mmHg'+(ea!==null?(hgA?' (high)':' (normal)'):''),ea===null?'grey':hgA?'red':'green',['Formula: PAO2 = FiO2 x (Pb - 47) - PaCO2 / 0.8, then A-a = PAO2 - PaO2.','Your values: '+r2(f)+' x ('+pb+' - 47) - '+pc+' / 0.8 = '+r0(pA)+'. A-a = '+r0(pA)+' - '+v.pao2+' = '+r0(aa)+'.',ea!==null?'Expected for age (room air): age/4 + 4 = '+r0(ea)+' mmHg.':'Add age to compare with the expected value (age/4 + 4). Upper normal is about 15 to 25 in younger adults.','Meaning: '+(ea===null?'enter age for a verdict.':hgA?'raised gradient points to V/Q mismatch, shunt or a diffusion problem (pneumonia, PE, edema, atelectasis).':'normal gradient with low PaO2 points to hypoventilation or low inspired oxygen.')+(f>0.21?' The gradient normally rises with a higher FiO2, so judge it cautiously.':''),'Uses a respiratory quotient of 0.8 and the values measured at 37 C.']);
     }
-        /* temperature */
+        /* P50 and oxygen-hemoglobin curve (Severinghaus 1979 equations) */
+    var P50s=26.76, P50=ok(v.p50)&&v.p50>0?v.p50:P50s, kk=P50s/P50;
+    function sat(po){ return 1/(23400/(po*po*po+150*po)+1); }
+    function po2At(S){ var A=11700/(1/S-1), B=Math.sqrt(125000+A*A); return Math.cbrt(B+A)-Math.cbrt(B-A); }
+    if(ok(v.p50)&&v.p50>0){
+      var dv=P50-P50s, band=P50<22?0:P50<25.5?1:P50<=28.1?2:P50<=32?3:4;
+      var shiftTxt=['marked left shift','left shift','normal','right shift','marked right shift'][band], pt=band===2?'green':(band===0||band===4)?'red':'amber';
+      var pl=['Your P50: '+r2(P50)+' mmHg. Standard P50: 26.76 mmHg (adult blood at 37 C, pH 7.40). Difference: '+(dv>=0?'+':'')+r2(dv)+' mmHg.'];
+      var expl=[
+        ['Meaning: the curve is shifted far to the left. Hemoglobin binds oxygen very tightly (very high affinity).','Effect on oxygen delivery: oxygen loads easily in the lungs, so SaO2 is higher than expected for the PaO2. But oxygen is released poorly in the tissues, so tissues can be hypoxic even with a normal PaO2 and SaO2.','Likely causes: carboxyhemoglobin or methemoglobin, fetal hemoglobin, high-affinity hemoglobin variants, severe alkalosis or hypocapnia, marked hypothermia, very low 2,3-DPG (for example stored blood after massive transfusion, severe hypophosphatemia).','Clinical meaning: do not be reassured by a good SaO2. Look for tissue hypoxia (lactate, mixed venous or central venous saturation) and consider co-oximetry for COHb and MetHb.'],
+        ['Meaning: the curve is shifted to the left. Hemoglobin holds oxygen more tightly (higher affinity).','Effect on oxygen delivery: loading is easier and SaO2 is a little higher than expected for the PaO2. Release to tissues is reduced, so a larger fall in tissue PO2 is needed to unload the same amount of oxygen.','Likely causes: alkalosis, hypocapnia, hypothermia, low 2,3-DPG (stored blood, hypophosphatemia), fetal hemoglobin, carbon monoxide.','Clinical meaning: SpO2 may overestimate tissue oxygen availability. Correct the cause (alkalosis, cold). Watch for signs of tissue hypoxia if the patient is anemic or has poor perfusion.'],
+        ['Meaning: close to the standard curve. Oxygen affinity is normal (normal adult P50 is about 26 to 27 mmHg).','Effect on oxygen delivery: SaO2 matches the standard PaO2 relationship, and oxygen loading and release are balanced.','Clinical meaning: no meaningful shift of the curve. A normal P50 does not rule out a shifted curve at the patient\'s own pH, temperature and PaCO2, because the P50 is standardized.'],
+        ['Meaning: the curve is shifted to the right. Hemoglobin holds oxygen less tightly (lower affinity).','Effect on oxygen delivery: oxygen is released to tissues more easily, which helps delivery. But SaO2 is lower than expected for the PaO2, and a higher PaO2 is needed to reach the same saturation.','Likely causes: acidosis, hypercapnia, fever, raised 2,3-DPG (chronic anemia, chronic hypoxemia, altitude, hyperthyroidism), sickle cell disease.','Clinical meaning: a low SpO2 may be partly the shift and not worse lung function. Judge oxygenation by PaO2, symptoms and tissue perfusion together. Treat the cause (acidosis, fever).'],
+        ['Meaning: the curve is shifted far to the right. Hemoglobin has markedly reduced oxygen affinity.','Effect on oxygen delivery: tissues unload oxygen very easily, but loading in the lungs is impaired. SaO2 is clearly lower than expected for the PaO2, and a much higher PaO2 is needed to reach the same saturation. Oxygen delivery can fall at low PaO2, for example at altitude or with lung disease.','Likely causes: severe acidosis, severe hypercapnia, high fever, very high 2,3-DPG, low-affinity hemoglobin variants, sickle cell disease.','Clinical meaning: aim for higher oxygen targets and treat the acid-base disorder or fever. A very high P50 value should be checked, since it is unusual.']][band];
+      pl=pl.concat(expl);
+      if(ok(v.pao2)){
+        var s0=sat(v.pao2), s1=sat(v.pao2*kk), vp=v.pao2*kk;
+        pl.push('Formula: SaO2 = 1 / (23400 / (PO2^3 + 150 x PO2) + 1) for the standard curve. For a shifted curve the PO2 is scaled by 26.76 / P50 before use: virtual PO2 = PaO2 x 26.76 / P50.');
+        pl.push('Your values: virtual PO2 = '+r1(v.pao2)+' x 26.76 / '+r2(P50)+' = '+r1(vp)+' mmHg.');
+        pl.push('SaO2 at PaO2 '+v.pao2+' mmHg: standard curve '+r1(s0*100)+'%, with your P50 '+r1(s1*100)+'%.');
+        pl.push('Measured SaO2 or SpO2 that differs from the standard-curve estimate, with a normal blood gas, suggests a shift or dyshemoglobin.');
+      }
+      var p90=po2At(0.9)/kk, p90s=po2At(0.9);
+      pl.push('PaO2 needed for an SaO2 of 90%: '+r0(p90)+' mmHg with your P50 (standard '+r0(p90s)+' mmHg).');
+      pl.push('Note: the curve equation fits the standard curve within about 0.5% saturation. The shift by scaling PO2 is an approximation. P50 itself changes with pH, PaCO2 and temperature, so use the P50 measured at 37 C and pH 7.40 (or the standardized P50 the analyzer reports).');
+      card('P50 '+r2(P50)+' mmHg: '+shiftTxt+(ok(v.pao2)?', SaO2 about '+r1(sat(v.pao2*kk)*100)+'%':''),pt,pl);
+    }
+    /* temperature */
     var T=ok(v.tmp)?v.tmp:37, dT=37-T;
     if(Math.abs(dT)<0.05){ card('Temperature '+(ok(v.tmp)?r1(T):'37')+' C'+(ok(v.tmp)?'':' (assumed)'),'grey',['No temperature correction is needed at 37 C. Blood gas analyzers measure at 37 C, so the values shown are the values at 37 C.','Enter the patient temperature to see temperature-corrected values.']); }
     else {
       var phT=ph+0.015*dT, pcT=pc/Math.pow(10,0.0185*dT), o2T=null;
-      if(ok(v.pao2)){ var po=v.pao2, steps=Math.max(1,Math.ceil(Math.abs(dT)/0.25)), dt=-dT/steps; for(var q=0;q<steps;q++){ var ff=0.058/(Math.pow(0.243*po/100,3.88)+1)+0.013; po=po*Math.exp(ff*dt); } o2T=po; }
+      if(ok(v.pao2)){ var po=v.pao2*kk, steps=Math.max(1,Math.ceil(Math.abs(dT)/0.25)), dt=-dT/steps; for(var q=0;q<steps;q++){ var ff=0.058/(Math.pow(0.243*po/100,3.88)+1)+0.013; po=po*Math.exp(ff*dt); } o2T=po/kk; }
       var tl=['Measured at 37 C: pH '+ph+', PaCO2 '+pc+' mmHg'+(o2T!==null?', PaO2 '+v.pao2+' mmHg':'')+'.','Corrected to '+r1(T)+' C: pH '+r2(phT)+', PaCO2 '+r1(pcT)+' mmHg'+(o2T!==null?', PaO2 '+r1(o2T)+' mmHg':'')+'.',
-        'Formulas: pH change 0.015 per C (corrected pH = pH + 0.015 x (37 - T)). PaCO2 corrected = PaCO2 / 10^(0.0185 x (37 - T)), about 4.4% per C. PaO2: the Severinghaus temperature coefficient, d ln PO2 / dT = 0.058 / ((0.243 x PO2/100)^3.88 + 1) + 0.013, integrated in small steps.',
+        'Formulas: pH change 0.015 per C (corrected pH = pH + 0.015 x (37 - T)). PaCO2 corrected = PaCO2 / 10^(0.0185 x (37 - T)), about 4.4% per C. PaO2: the Severinghaus temperature coefficient, d ln PO2 / dT = 0.058 / ((0.243 x PO2/100)^3.88 + 1) + 0.013, integrated in small steps.'+(ok(v.p50)?' With a P50 entered, the coefficient is evaluated on the virtual PO2 (PaO2 x 26.76 / P50), because the slope depends on saturation, then scaled back. This is an approximation.':' P50 is assumed standard (26.76 mmHg).'),
         'Alpha-stat: interpret the uncorrected 37 C values against the normal values at 37 C (pH 7.40, PaCO2 40). The interpretation cards above use this method. It is the usual approach for most patients and for adult cardiopulmonary bypass.',
         'pH-stat: aim for the corrected values to match pH 7.40 and PaCO2 40 at the patient temperature, which means adding CO2 during cooling. Corrected pH here is '+r2(phT)+' and corrected PaCO2 '+r1(pcT)+'.',
         'Meaning: '+(dT>0?'in cooling, gas solubility rises, so PaCO2 and PaO2 fall and pH rises compared with the 37 C values.':'in fever, gas solubility falls, so PaCO2 and PaO2 rise and pH falls compared with the 37 C values.'),
