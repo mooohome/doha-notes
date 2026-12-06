@@ -488,9 +488,219 @@ add({id:'ort', title:'Opioid Risk Tool (ORT)', cat:'Pain', desc:'Screens for the
 
 })();
 
+/* ---------- BATCH 4 (coefficients and point tables checked against published sources) ---------- */
+(function(){
+score({id:'nhfs', title:'Nottingham Hip Fracture Score (NHFS)', cat:'Anesthesia', desc:'30-day mortality after hip fracture surgery.', label:'NHFS',
+  items:[
+    {label:'Age', opts:[['65 or younger (0)',0],['66 to 85 (+3)',3],['86 or older (+4)',4]]},
+    {label:'Male sex', pts:1},
+    {label:'Hemoglobin 10 g/dL or less on admission', pts:1},
+    {label:'Abbreviated mental test score 6/10 or less on admission', pts:1},
+    {label:'Living in an institution', pts:1},
+    {label:'More than one comorbidity (MI, angina, CVA, TIA, hypertension, diabetes, asthma, COPD, bronchitis, rheumatoid arthritis, Parkinson disease, renal disease, liver disease, heart failure and others)', pts:1},
+    {label:'Active malignancy within the last 20 years', pts:1}],
+  interpret:function(s){ var m=[0.4,0.6,1.0,1.7,2.9,4.7,7.6,12.3,18.2,27.0,38.0][s];
+    return {lines:['Predicted 30-day mortality: about '+m+'%.'], note:'Range 0 to 10. Original derivation (Nottingham, 2007). Mortality has fallen in newer cohorts, so the figures may overestimate current risk.'}; }});
+
+score({id:'drip', title:'DRIP Score (drug-resistant pneumonia)', cat:'Critical care', desc:'Risk that community-onset pneumonia is caused by a drug-resistant organism.', label:'DRIP score',
+  items:[
+    {label:'MAJOR: antibiotic use within the last 60 days', pts:2},
+    {label:'MAJOR: resident of long-term care (not assisted living or group home)', pts:2},
+    {label:'MAJOR: tube feeding (nasogastric, nasojejunal or PEG)', pts:2},
+    {label:'MAJOR: prior drug-resistant pneumonia within 1 year', pts:2},
+    {label:'MINOR: hospitalization within the last 60 days', pts:1},
+    {label:'MINOR: chronic pulmonary disease', pts:1},
+    {label:'MINOR: poor functional status (Karnofsky below 70 or non-ambulatory)', pts:1},
+    {label:'MINOR: H2 blocker or proton pump inhibitor within 14 days', pts:1},
+    {label:'MINOR: active wound care at admission', pts:1},
+    {label:'MINOR: MRSA colonization within 1 year', pts:1}],
+  interpret:function(s){ return {lines:[s>=4?'4 or more: higher risk of drug-resistant pneumonia. Extended-spectrum antibiotics are likely needed.':'Below 4: lower risk. Treatment without extended-spectrum antibiotics may be considered.'], note:'Use local resistance patterns, culture history and clinical severity as well.'}; }});
+
+score({id:'cdiva', title:'C-DIVA (difficult IV access)', cat:'Emergency medicine', desc:'Risk of difficult peripheral intravenous access.', label:'C-DIVA score',
+  items:[
+    {label:'Veins that can be seen', opts:[['Easy to see at several sites',0],['Seen at only a few sites',1],['No vein seen',2]]},
+    {label:'Veins that can be felt', opts:[['Many palpable veins',0],['Few palpable veins',1],['No palpable veins',2]]},
+    {label:'History of difficult access', opts:[['No difficulty',0],['Reported difficulty or recent missed attempts',1],['Major difficulty, such as previous central line or PICC',2]]},
+    {label:'Clinical factors', opts:[['Not applicable',0],['Child, or urgent condition (ESI 3 to 4)',1],['Comorbidities or emergency condition (ESI 1 to 2)',2]]}],
+  interpret:function(s){ return {lines:[s>=6?'6 or more: high risk. Consider ultrasound-guided access, intraosseous access, a PICC or a central line.':'Below 6: lower risk. A higher score means higher risk of failure on the first attempt.'], note:'Range 0 to 8. Not a sole predictor. Consider acuity and stability when choosing the access route.'}; }});
+
+score({id:'baws', title:'Brief Alcohol Withdrawal Scale (BAWS)', cat:'Emergency medicine', desc:'Five-item bedside score for alcohol withdrawal severity.', label:'BAWS score',
+  items:[
+    {label:'Tremor', opts:[['None',0],['Not visible, can be felt',1],['Moderate, with arms extended',2],['At rest, arms not extended',3]]},
+    {label:'Sweats', opts:[['None',0],['Mild, barely visible',1],['Beads of sweat',2],['Drenching sweats',3]]},
+    {label:'Agitation', opts:[['Alert and calm (RASS 0)',0],['Restless, anxious (RASS +1)',1],['Agitated, non-purposeful movement (RASS +2)',2],['Very agitated or combative (RASS +3 or +4)',3]]},
+    {label:'Orientation', opts:[['Oriented to person, place and time',0],['Disoriented to time or place, not both',1],['Disoriented to time and place',2],['Disoriented to person',3]]},
+    {label:'Hallucinations (visual, auditory, tactile)', opts:[['None',0],['Mild, reality testing intact',1],['Moderate, more defined',2],['Severe, responding to internal stimuli',3]]}],
+  interpret:function(s){ return {lines:[s<3?'Below 3: mild withdrawal.':s<=5?'3 to 5: moderate withdrawal.':s<=8?'6 to 8: severe withdrawal.':'Above 8: very severe withdrawal. Involve a physician.'], note:'Range 0 to 15. Medication dosing follows the local protocol. Reassess at the intervals the protocol sets.'}; }});
+
+add({id:'camicu', title:'CAM-ICU (delirium)', cat:'Critical care', desc:'Delirium screen for ICU patients, including ventilated patients. Do it after a RASS of -3 or higher.',
+  fields:[
+    {k:'f1',label:'Feature 1: acute onset or fluctuating course of mental status',t:'c'},
+    {k:'f2',label:'Feature 2: inattention (for example, fails the letter or picture attention test)',t:'c'},
+    {k:'f3',label:'Feature 3: altered level of consciousness (RASS other than 0)',t:'c'},
+    {k:'f4',label:'Feature 4: disorganized thinking (fails questions or commands)',t:'c'}],
+  calc:function(v){ var pos=v.f1&&v.f2&&(v.f3||v.f4);
+    return {main:pos?'CAM-ICU positive: delirium':'CAM-ICU negative', lines:[pos?'Features 1 and 2 are present, with feature 3 or 4.':'Delirium needs features 1 and 2, and either feature 3 or feature 4.'], note:'Look for causes (pain, hypoxia, drugs, infection, metabolic problems, withdrawal) and use non-drug measures first.'}; }});
+
+score({id:'bops', title:'Behavioral Observational Pain Scale (BOPS)', cat:'Pain', desc:'Postoperative pain in children aged 1 to 7 years.', label:'BOPS score',
+  items:[
+    {label:'Facial expression', opts:[['Neutral or positive, composed, calm',0],['Negative, concerned',1],['Negative with grimace or distorted face',2]]},
+    {label:'Verbalization', opts:[['Normal conversation, laughing, crowing',0],['Completely quiet, or sobbing or complaining not about pain',1],['Crying, screaming or complaining about pain',2]]},
+    {label:'Body position', opts:[['Inactive, lying relaxed, or sitting or walking',0],['Restless, shifting, touching the wound',1],['Lying rigid or drawn up with limbs close to the body',2]]}],
+  interpret:function(s){ return {lines:[s>=3?'3 or more: treat the pain and reassess.':'Below 3: pain is unlikely or mild.'], note:'Range 0 to 6.'}; }});
+
+score({id:'cheops', title:'CHEOPS (Children\'s Hospital of Eastern Ontario Pain Scale)', cat:'Pain', desc:'Behavioral pain score for children aged 1 to 7 after surgery.', label:'CHEOPS score',
+  items:[
+    {label:'Cry', opts:[['No cry (1)',1],['Moaning (2)',2],['Crying (2)',2],['Screaming (3)',3]]},
+    {label:'Facial expression', opts:[['Smiling (0)',0],['Composed, neutral (1)',1],['Grimace (2)',2]]},
+    {label:'Child verbal', opts:[['Positive statements (0)',0],['Not talking (1)',1],['Complains, not about pain (1)',1],['Complains about pain (2)',2]]},
+    {label:'Torso', opts:[['Neutral (1)',1],['Shifting, tense, shivering, upright or restrained (2)',2]]},
+    {label:'Touch (wound)', opts:[['Not touching (1)',1],['Reaching, touching, grabbing or restrained (2)',2]]},
+    {label:'Legs', opts:[['Neutral (1)',1],['Squirming, kicking, drawn up, standing or restrained (2)',2]]}],
+  interpret:function(s){ return {lines:[s<=4?'4 is the lowest score and means no pain.':'Above 4: the child is likely to be in pain. Treat and reassess.'], note:'Range 4 to 13.'}; }});
+
+var proc=[['Hernia (ventral, inguinal, femoral)',0,0],['Anorectal',-1.3530,-0.8470],['Aortic',1.0781,0.7178],['Bariatric',-1.0112,-0.6282],['Brain',0.7336,0.6841],['Breast',-2.6462,-2.3318],['Cardiac',0.2744,0.1382],['ENT (except thyroid or parathyroid)',0.1060,-0.3665],['Foregut or hepatopancreatobiliary',0.9694,1.0660],['Gallbladder, appendix, adrenals or spleen',-0.5668,-0.3951],['Intestinal',0.5737,0.6169],['Neck (thyroid or parathyroid)',-0.5271,-0.0872],['Obstetric or gynecologic',-1.2431,-0.4101],['Orthopedic and non-vascular extremity',-0.8577,-0.5415],['Other abdominal',0.2416,0.4021],['Peripheral vascular',-0.2389,-0.4519],['Skin',-0.3206,-0.5075],['Spine',-0.5220,-0.5672],['Non-esophageal thoracic',0.6715,0.8901],['Vein',-2.0080,-1.4760],['Urology',0.3093,0.1076]];
+var procOpts=proc.map(function(p,i){ return [p[0],String(i)]; });
+var asaOpts=[['ASA 1: normal healthy','1'],['ASA 2: mild systemic disease','2'],['ASA 3: severe systemic disease','3'],['ASA 4: constant threat to life','4'],['ASA 5: moribund','5']];
+var fsOpts=[['Independent','0'],['Partially dependent','1'],['Totally dependent','2']];
+var sepOpts=[['None','0'],['Preoperative SIRS','1'],['Preoperative sepsis','2'],['Preoperative septic shock','3']];
+add({id:'gupta-prf', title:'Gupta Postoperative Respiratory Failure Risk', cat:'Anesthesia', desc:'Risk of ventilation for more than 48 hours after surgery, or unplanned intubation within 30 days (NSQIP model).',
+  fields:[{k:'fs',label:'Functional status',t:'s',opts:fsOpts},{k:'asa',label:'ASA physical status',t:'s',opts:asaOpts},{k:'sep',label:'Sepsis',t:'s',opts:sepOpts},{k:'em',label:'Emergency case',t:'s',opts:[['No','0'],['Yes','1']]},{k:'pr',label:'Type of procedure',t:'s',opts:procOpts}],
+  calc:function(v){ var A={1:-3.5265,2:-2.0008,3:-0.6201,4:0.2441,5:0}, F=[0,0.7678,1.4046], S=[-0.7840,0,0.2752,0.9035];
+    var x=-1.7397+A[v.asa]+F[+v.fs]+S[+v.sep]+(+v.em?0:-0.5739)+proc[+v.pr][1], p=100*Math.exp(x)/(1+Math.exp(x));
+    return {main:'Risk of postoperative respiratory failure: '+(p<10?r1(p):r0(p))+'%', lines:[], note:'Logistic model from Gupta et al., Chest 2011, from ACS NSQIP data (adult non-cardiac and cardiac surgery). Use for counselling and planning, not as a sole decision tool.'}; }});
+add({id:'gupta-pna', title:'Gupta Postoperative Pneumonia Risk', cat:'Anesthesia', desc:'Risk of pneumonia within 30 days of surgery (NSQIP model).',
+  fields:[{k:'age',label:'Age',t:'n',unit:'years'},{k:'copd',label:'COPD causing disability or hospitalization, or FEV1 below 75%',t:'s',opts:[['No','0'],['Yes','1']]},{k:'fs',label:'Functional status',t:'s',opts:fsOpts},{k:'asa',label:'ASA physical status',t:'s',opts:asaOpts},{k:'sep',label:'Sepsis',t:'s',opts:sepOpts},{k:'sm',label:'Smoked within the last year',t:'s',opts:[['No','0'],['Yes','1']]},{k:'pr',label:'Type of procedure',t:'s',opts:procOpts}],
+  calc:function(v){ if(!ok(v.age)) return null; var A={1:-3.0225,2:-1.6057,3:-0.4915,4:0.0123,5:0}, F=[0,0.7653,0.9400], S=[-0.7641,0,-0.0842,0.1048];
+    var x=-2.8977+0.0144*v.age+(+v.copd?0:-0.4553)+F[+v.fs]+A[v.asa]+S[+v.sep]+(+v.sm?0:-0.4306)+proc[+v.pr][2], p=100*Math.exp(x)/(1+Math.exp(x));
+    return {main:'Risk of postoperative pneumonia: '+(p<10?r1(p):r0(p))+'%', lines:[], note:'Logistic model from Gupta et al., Mayo Clin Proc 2013, from ACS NSQIP data. Use for counselling and planning, not as a sole decision tool.'}; }});
+
+function band(x,cuts,pts){ for(var i=0;i<cuts.length;i++){ if(x<=cuts[i]) return pts[i]; } return pts[cuts.length]; }
+add({id:'apache2', title:'APACHE II Score', cat:'Critical care', desc:'Severity of illness in ICU patients. Use the worst value in the first 24 hours. Leave a value blank to score it as 0 (normal).',
+  fields:[
+    {k:'t',label:'Core temperature',t:'n',unit:'C'},{k:'map',label:'Mean arterial pressure',t:'n',unit:'mmHg'},{k:'hr',label:'Heart rate',t:'n',unit:'bpm'},{k:'rr',label:'Respiratory rate',t:'n',unit:'per min'},
+    {k:'fio2',label:'FiO2 (percent)',t:'n',unit:'%'},{k:'aado2',label:'A-aDO2 (use if FiO2 is 50% or more)',t:'n',unit:'mmHg'},{k:'pao2',label:'PaO2 (use if FiO2 is below 50%)',t:'n',unit:'mmHg'},
+    {k:'ph',label:'Arterial pH',t:'n'},{k:'na',label:'Sodium',t:'n',unit:'mmol/L'},{k:'k',label:'Potassium',t:'n',unit:'mmol/L'},{k:'cr',label:'Creatinine',t:'n',unit:'mg/dL'},{k:'arf',label:'Acute renal failure (doubles the creatinine points)',t:'c'},
+    {k:'hct',label:'Hematocrit',t:'n',unit:'%'},{k:'wbc',label:'White blood cells',t:'n',unit:'x1000/microL'},{k:'gcs',label:'Glasgow Coma Scale',t:'n'},{k:'age',label:'Age',t:'n',unit:'years'},
+    {k:'ch',label:'Chronic health status',t:'s',opts:[['None','0'],['Severe organ insufficiency or immunocompromise, elective postoperative patient (2)','2'],['Severe organ insufficiency or immunocompromise, non-operative or emergency postoperative patient (5)','5']]}],
+  calc:function(v){ if(!ok(v.age)) return null;
+    function ab(x,lo,hi){ /* lo: [[max,pts],...] ascending thresholds for low side; hi: for high side */ return x; }
+    var s=0, d=[];
+    function add2(name,p){ s+=p; d.push(name+' '+p); }
+    if(ok(v.t)) add2('Temp',v.t>=41?4:v.t>=39?3:v.t>=38.5?1:v.t>=36?0:v.t>=34?1:v.t>=32?2:v.t>=30?3:4);
+    if(ok(v.map)) add2('MAP',v.map>=160?4:v.map>=130?3:v.map>=110?2:v.map>=70?0:v.map>=50?2:4);
+    if(ok(v.hr)) add2('HR',v.hr>=180?4:v.hr>=140?3:v.hr>=110?2:v.hr>=70?0:v.hr>=55?2:v.hr>=40?3:4);
+    if(ok(v.rr)) add2('RR',v.rr>=50?4:v.rr>=35?3:v.rr>=25?1:v.rr>=12?0:v.rr>=10?1:v.rr>=6?2:4);
+    if(ok(v.fio2)&&v.fio2>=50){ if(ok(v.aado2)) add2('A-aDO2',v.aado2>=500?4:v.aado2>=350?3:v.aado2>=200?2:0); }
+    else if(ok(v.pao2)) add2('PaO2',v.pao2>70?0:v.pao2>=61?1:v.pao2>=55?3:4);
+    if(ok(v.ph)) add2('pH',v.ph>=7.7?4:v.ph>=7.6?3:v.ph>=7.5?1:v.ph>=7.33?0:v.ph>=7.25?2:v.ph>=7.15?3:4);
+    if(ok(v.na)) add2('Na',v.na>=180?4:v.na>=160?3:v.na>=155?2:v.na>=150?1:v.na>=130?0:v.na>=120?2:v.na>=111?3:4);
+    if(ok(v.k)) add2('K',v.k>=7?4:v.k>=6?3:v.k>=5.5?1:v.k>=3.5?0:v.k>=3?1:v.k>=2.5?2:4);
+    if(ok(v.cr)){ var c=v.cr>=3.5?4:v.cr>=2?3:v.cr>=1.5?2:v.cr>=0.6?0:2; add2('Creatinine',v.arf?2*c:c); }
+    if(ok(v.hct)) add2('Hct',v.hct>=60?4:v.hct>=50?2:v.hct>=46?1:v.hct>=30?0:v.hct>=20?2:4);
+    if(ok(v.wbc)) add2('WBC',v.wbc>=40?4:v.wbc>=20?2:v.wbc>=15?1:v.wbc>=3?0:v.wbc>=1?2:4);
+    if(ok(v.gcs)) add2('GCS',15-Math.min(15,Math.max(3,v.gcs)));
+    var aps=s, ap=v.age<=44?0:v.age<=54?2:v.age<=64?3:v.age<=74?5:6, ch=+v.ch||0, tot=aps+ap+ch;
+    return {main:'APACHE II: '+tot+' (maximum 71)', lines:['Acute physiology score: '+aps,'Age points: '+ap,'Chronic health points: '+ch], note:'A higher score means a higher risk of hospital death. Mortality prediction depends on the diagnosis and is not given here. Use the worst value in the first 24 hours of ICU stay.'}; }});
+
+})();
+
+/* ---------- ABG interpreter (Henderson-Hasselbalch, Winter, albumin-corrected anion gap, delta ratio, A-a gradient) ---------- */
+add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:2, desc:'Enter the values you have. Only pH and PaCO2 are required. Each extra value adds to the interpretation. Tap a result card for formula, values, meaning, causes and next steps.',
+  fields:[
+    {k:'ph',label:'pH',t:'n'},{k:'pco2',label:'PaCO2',t:'n',unit:'mmHg'},{k:'hco3',label:'HCO3 (blank = calculated from pH and PaCO2)',t:'n',unit:'mmol/L'},{k:'be',label:'Base excess',t:'n',unit:'mmol/L'},
+    {k:'pao2',label:'PaO2',t:'n',unit:'mmHg'},{k:'fio2',label:'FiO2 (21 for room air)',t:'n',unit:'%'},{k:'pb',label:'Barometric pressure (blank = 760)',t:'n',unit:'mmHg'},{k:'age',label:'Age',t:'n',unit:'years'},
+    {k:'na',label:'Sodium',t:'n',unit:'mmol/L'},{k:'k',label:'Potassium',t:'n',unit:'mmol/L'},{k:'cl',label:'Chloride',t:'n',unit:'mmol/L'},{k:'alb',label:'Albumin',t:'n',unit:'g/dL'},{k:'lac',label:'Lactate',t:'n',unit:'mmol/L'},{k:'glu',label:'Glucose',t:'n',unit:'mg/dL'},
+    {k:'chr',label:'Respiratory disorder is known to be chronic (days to weeks)',t:'c'}],
+  calc:function(v){
+    if(!ok(v.ph,v.pco2)) return null;
+    var ph=v.ph, pc=v.pco2, calc=false, h=v.hco3;
+    if(!ok(h)){ h=0.03*pc*Math.pow(10,ph-6.1); calc=true; }
+    var cards=[];
+    function card(t,tone,d){ cards.push({title:t,tone:tone,details:d}); }
+    var acid=ph<7.35, alk=ph>7.45, hi=pc>45, lo=pc<35, hh=h>26, hl=h<22, res=null, met=null, main;
+    if(acid){ if(hi&&hl){main='Mixed respiratory and metabolic acidosis';res='acid';met='acid';} else if(hi){main='Respiratory acidosis';res='acid';} else if(hl){main='Metabolic acidosis';met='acid';} else main='Acidemia, no clear primary cause'; }
+    else if(alk){ if(lo&&hh){main='Mixed respiratory and metabolic alkalosis';res='alk';met='alk';} else if(lo){main='Respiratory alkalosis';res='alk';} else if(hh){main='Metabolic alkalosis';met='alk';} else main='Alkalemia, no clear primary cause'; }
+    else if(hi&&hh){main='Normal pH: compensated respiratory acidosis or mixed disorder';res='acid';met='alk';}
+    else if(lo&&hl){main='Normal pH: compensated respiratory alkalosis or mixed disorder';res='alk';met='acid';}
+    else if(hi){main='Normal pH with high PaCO2: compensated respiratory acidosis or mixed disorder';res='acid';}
+    else if(lo){main='Normal pH with low PaCO2: compensated respiratory alkalosis or mixed disorder';res='alk';}
+    else if(hl){main='Normal pH with low HCO3: compensated metabolic acidosis or mixed disorder';met='acid';}
+    else if(hh){main='Normal pH with high HCO3: compensated metabolic alkalosis or mixed disorder';met='alk';}
+    else main='No acid-base disorder';
+    var causes={ma:'Raised anion gap: lactate, ketoacids, kidney failure, toxic alcohols, salicylates, iron or isoniazid. Normal anion gap: diarrhea, renal tubular acidosis, large-volume saline, pancreatic or biliary losses, acetazolamide.',
+      mk:'Vomiting or nasogastric loss, diuretics, low potassium, mineralocorticoid excess, volume contraction, bicarbonate or citrate load, post-hypercapnia.',
+      ra:'Hypoventilation: opioids and sedatives, COPD or asthma, neuromuscular weakness, obesity hypoventilation, airway obstruction, severe pneumonia or pulmonary edema, CNS depression.',
+      rk:'Hypoxemia, pain or anxiety, sepsis, pulmonary embolism, pregnancy, liver disease, salicylates, excessive mechanical ventilation, CNS disease.'};
+    var nx={ma:'Treat the cause. Check lactate, ketones, renal function and a toxic screen if the cause is unclear. Fluids and ventilation support as needed. Bicarbonate is reserved for selected cases.',
+      mk:'Find the cause. Check volume status, potassium and urine chloride. Replace chloride and potassium if low.',
+      ra:'Check airway and ventilation. Consider reversal of sedatives, bronchodilators, or non-invasive or invasive ventilation. Look at the trend and mental status.',
+      rk:'Look for hypoxemia, pain, sepsis or PE. Treat the cause. In ventilated patients, review the minute ventilation.'};
+    var tone=(acid||alk)?'red':'amber';
+    var pcard=main==='No acid-base disorder'?'green':tone;
+    var d=['Your values: pH '+ph+', PaCO2 '+pc+' mmHg, HCO3 '+r1(h)+' mmol/L'+(calc?' (calculated: 0.03 x PaCO2 x 10^(pH - 6.1))':'')+'.','Normal: pH 7.35 to 7.45, PaCO2 35 to 45 mmHg, HCO3 22 to 26 mmol/L.','Method: pH direction gives the acid or alkaline state. Then the change in PaCO2 or HCO3 that matches it is the primary disorder.'];
+    if(met==='acid') d.push('Likely causes (metabolic): '+causes.ma); if(met==='alk') d.push('Likely causes (metabolic): '+causes.mk);
+    if(res==='acid') d.push('Likely causes (respiratory): '+causes.ra); if(res==='alk') d.push('Likely causes (respiratory): '+causes.rk);
+    d.push('Next steps: '+(met==='acid'?nx.ma:met==='alk'?nx.mk:res==='acid'?nx.ra:res==='alk'?nx.rk:'Correlate with the clinical picture and repeat the gas if the situation changes.'));
+    card(main,pcard,d);
+    if(ok(v.be)) card('Base excess '+v.be+' mmol/L', v.be<-2||v.be>2?'amber':'green',['Normal: -2 to +2 mmol/L.','Meaning: '+(v.be<-2?'a base deficit, which supports a metabolic acidosis.':v.be>2?'a base excess, which supports a metabolic alkalosis.':'no metabolic component by this measure.'),'Note: base excess reflects the metabolic part of the disorder independent of PaCO2.']);
+    /* anion gap */
+    var ag=null, agc=null;
+    if(ok(v.na,v.cl)){
+      ag=v.na-v.cl-h; agc=ag;
+      var dd=['Formula: anion gap = Na - (Cl + HCO3).','Your values: '+v.na+' - ('+v.cl+' + '+r1(h)+') = '+r1(ag)+'.'];
+      if(ok(v.alb)){ agc=ag+2.5*(4-v.alb); dd.push('Albumin correction: gap + 2.5 x (4.0 - albumin) = '+r1(ag)+' + 2.5 x (4.0 - '+v.alb+') = '+r1(agc)+'. Low albumin hides a raised gap.'); } else dd.push('Add albumin for the corrected gap. A low albumin lowers the gap and can hide a high-gap acidosis.');
+      dd.push('Normal: about 8 to 12 mmol/L (without potassium).');
+      if(ok(v.k)) dd.push('Gap including potassium: '+r1(ag+v.k)+' (normal about 12 to 16).');
+      var hg=agc>12;
+      dd.push('Meaning: '+(hg?'raised gap means unmeasured anions (a high anion gap metabolic acidosis exists regardless of the pH).':'gap is normal.'));
+      if(hg) dd.push('Likely causes: lactic acidosis, ketoacidosis (diabetic, alcoholic, starvation), kidney failure, toxic alcohols (methanol, ethylene glycol), salicylates, iron, isoniazid.');
+      if(hg) dd.push('Next steps: check lactate, ketones, creatinine, osmolar gap and a drug history.');
+      card((ok(v.alb)?'Albumin-corrected anion gap: ':'Anion gap: ')+r1(agc)+(hg?' (high)':' (normal)'),hg?'red':'green',dd);
+      if(hl&&!hg) card('Non-anion gap (hyperchloremic) metabolic acidosis','red',['Pattern: low HCO3 with a normal anion gap.','Your chloride: '+v.cl+' mmol/L.','Likely causes: diarrhea, renal tubular acidosis, large-volume saline, pancreatic or biliary drainage, acetazolamide.','Next steps: check the urine anion gap to separate gut loss from renal loss. Stop chloride-rich fluids if possible.']);
+      if(hg&&h<24){ var dr=(agc-12)/(24-h);
+        card('Delta ratio: '+r2(dr), (dr>=1&&dr<=2)?'amber':'red',['Formula: delta ratio = (anion gap - 12) / (24 - HCO3).','Your values: ('+r1(agc)+' - 12) / (24 - '+r1(h)+') = '+r2(dr)+'.','Meaning: '+(dr<0.4?'below 0.4: the HCO3 fall is mostly from a normal-gap acidosis.':dr<1?'0.4 to 1: high-gap acidosis with an added normal-gap acidosis.':dr<=2?'1 to 2: a pure high-gap metabolic acidosis.':'above 2: high-gap acidosis with an added metabolic alkalosis or a high baseline HCO3.'),'Use it only when the anion gap is raised. It is an approximation.']); }
+      else if(hg) card('Delta ratio: not applicable','grey',['The anion gap is raised but HCO3 is 24 or higher, so a delta ratio cannot be calculated.','This pattern suggests a high-gap acidosis with a concurrent metabolic alkalosis.']);
+      else card('Delta ratio: not indicated','grey',['The delta ratio is used when the anion gap is raised. The gap here is normal.']);
+      if(ok(v.lac)&&hg){ var un=agc-12-v.lac; card('Gap not explained by lactate: '+r1(un),un>5?'amber':'green',['Formula: corrected gap - 12 - lactate = '+r1(agc)+' - 12 - '+v.lac+' = '+r1(un)+'.','Meaning: '+(un>5?'a large residual gap. Think of ketones, uremia, toxic alcohols or other unmeasured anions.':'lactate explains most of the raised gap.')]); }
+    }
+    /* compensation */
+    if(met==='acid'){
+      var e=1.5*h+8, st=pc<e-2?'Measured PaCO2 is lower: additional respiratory alkalosis.':pc>e+2?'Measured PaCO2 is higher: additional respiratory acidosis (inadequate compensation).':'Measured PaCO2 is within range: appropriate respiratory compensation.';
+      card("Expected PaCO2 (Winter's): "+r1(e-2)+' to '+r1(e+2)+' mmHg',(pc<e-2||pc>e+2)?'red':'green',["Formula: expected PaCO2 = 1.5 x HCO3 + 8, plus or minus 2.",'Your values: 1.5 x '+r1(h)+' + 8 = '+r1(e)+'. Measured PaCO2 '+pc+'.','Meaning: '+st,'Compensation takes 12 to 24 hours. Quick check: PaCO2 should be close to the last two digits of the pH.',(pc>e+2?'Next steps: this patient is tiring or under-ventilated. Check airway and consider ventilatory support.':pc<e-2?'Next steps: look for a second cause of hyperventilation such as sepsis, pain, hypoxemia or salicylates.':'Next steps: manage the metabolic cause.')]);
+    }
+    if(met==='alk'){
+      var e2=40+0.7*(h-24), lo2=e2-5, hi2=e2+5;
+      card('Expected PaCO2 (metabolic alkalosis): '+r1(lo2)+' to '+r1(hi2)+' mmHg',(pc<lo2||pc>hi2)?'red':'green',['Formula: expected PaCO2 = 40 + 0.7 x (HCO3 - 24), plus or minus 5.','Your values: 40 + 0.7 x ('+r1(h)+' - 24) = '+r1(e2)+'. Measured PaCO2 '+pc+'.','Meaning: '+(pc<lo2?'measured is lower: additional respiratory alkalosis.':pc>hi2?'measured is higher: additional respiratory acidosis.':'measured is within range: appropriate compensation.'),'Compensation is limited because hypoventilation is restrained by hypoxemia.']);
+    }
+    if(res==='acid'){
+      var dp=pc-40, a1=24+0.1*dp, c1=24+0.35*dp, vd;
+      if(v.chr) vd=h>c1+3?'HCO3 above the chronic range: additional metabolic alkalosis.':h<c1-3?'HCO3 below the chronic range: additional metabolic acidosis, or the disorder is not fully chronic.':'HCO3 fits chronic respiratory acidosis.';
+      else vd=h<a1-3?'HCO3 below the acute range: additional metabolic acidosis.':h<=a1+3?'HCO3 fits an acute respiratory acidosis.':h<c1-3?'HCO3 between the acute and chronic ranges: acute on chronic.':h<=c1+3?'HCO3 fits chronic (compensated) respiratory acidosis.':'HCO3 above the chronic range: additional metabolic alkalosis.';
+      card('Expected HCO3 in respiratory acidosis: acute '+r1(a1)+', chronic '+r1(c1),'amber',['Formula: acute HCO3 rises 1 per 10 mmHg PaCO2 above 40. Chronic HCO3 rises 3.5 per 10 mmHg.','Your values: acute 24 + 0.1 x '+r1(dp)+' = '+r1(a1)+'. Chronic 24 + 0.35 x '+r1(dp)+' = '+r1(c1)+'. Measured '+r1(h)+'. Allowed error 3.','Meaning: '+vd,'Next steps: look at the clinical history to separate acute from chronic CO2 retention.']);
+    }
+    if(res==='alk'){
+      var dq=40-pc, a2=24-0.2*dq, c2=24-0.4*dq, vq;
+      if(v.chr) vq=h<c2-3?'HCO3 below the chronic range: additional metabolic acidosis.':h>c2+3?'HCO3 above the chronic range: additional metabolic alkalosis.':'HCO3 fits chronic respiratory alkalosis.';
+      else vq=h>a2+3?'HCO3 above the acute range: additional metabolic alkalosis.':h>=a2-3?'HCO3 fits an acute respiratory alkalosis.':h>c2+3?'HCO3 between the acute and chronic ranges: acute on chronic.':h>=c2-3?'HCO3 fits chronic respiratory alkalosis.':'HCO3 below the chronic range: additional metabolic acidosis.';
+      card('Expected HCO3 in respiratory alkalosis: acute '+r1(a2)+', chronic '+r1(c2),'amber',['Formula: acute HCO3 falls 2 per 10 mmHg PaCO2 below 40. Chronic HCO3 falls 4 per 10 mmHg.','Your values: acute 24 - 0.2 x '+r1(dq)+' = '+r1(a2)+'. Chronic 24 - 0.4 x '+r1(dq)+' = '+r1(c2)+'. Measured '+r1(h)+'. Allowed error 3.',  'Meaning: '+vq,'Next steps: treat the cause of the hyperventilation.']);
+    }
+    if(ok(v.na,v.glu)&&v.glu>100){ var cn=v.na+1.6*(v.glu-100)/100; card('Glucose-corrected sodium: '+r0(cn)+' mmol/L','grey',['Formula: Na + 1.6 x (glucose - 100) / 100.','Your values: '+v.na+' + 1.6 x ('+v.glu+' - 100) / 100 = '+r1(cn)+'.','Meaning: high glucose pulls water out of cells and lowers the measured sodium.']); }
+    if(ok(v.lac)) card('Lactate '+v.lac+' mmol/L: '+(v.lac<2?'normal':v.lac<4?'raised':'markedly raised'),v.lac<2?'green':'red',['Normal: below 2 mmol/L.','Meaning: '+(v.lac<2?'no hyperlactatemia.':v.lac<4?'2 to 4 mmol/L suggests hypoperfusion or a metabolic cause.':'4 mmol/L or more is associated with shock and a worse outcome.'),'Likely causes: shock or hypoperfusion, sepsis, seizures, drugs (metformin, epinephrine), liver disease, thiamine deficiency, bowel ischemia.','Next steps: treat the cause, restore perfusion, and recheck the level within 2 to 6 hours.']);
+    /* oxygenation */
+    if(ok(v.pao2)){
+      var f=ok(v.fio2)?v.fio2/100:0.21, pb=ok(v.pb)?v.pb:760;
+      card('PaO2 '+v.pao2+' mmHg: '+(v.pao2<60?'hypoxemia':v.pao2<80?'mildly low':'adequate'),v.pao2<60?'red':v.pao2<80?'amber':'green',['Normal: 80 to 100 mmHg on room air (falls with age).','Meaning: '+(v.pao2<60?'below 60 mmHg is hypoxemia (respiratory failure if on room air).':v.pao2<80?'mildly reduced.':'oxygenation is adequate.'),'Next steps: if low, find the cause, give oxygen and check the A-a gradient to separate hypoventilation from V/Q mismatch or shunt.']);
+      if(ok(v.fio2)){ var pf=v.pao2/f; card('PaO2/FiO2 ratio: '+r0(pf),pf>300?'green':pf>200?'amber':'red',['Formula: PaO2 / FiO2 (as a fraction).','Your values: '+v.pao2+' / '+r2(f)+' = '+r0(pf)+'.','Normal: above 400. Below 300 is impaired.','Meaning: '+(pf>300?'above 300, oxygenation preserved.':pf>200?'200 to 300, mild impairment.':pf>100?'100 to 200, moderate impairment.':'100 or less, severe impairment.'),'ARDS also needs the timing, imaging and PEEP criteria. Bands here are a guide only.']); }
+      var pA=f*(pb-47)-pc/0.8, aa=pA-v.pao2, ea=ok(v.age)?v.age/4+4:null, hgA=ea!==null?aa>ea:aa>15;
+      card('A-a gradient: '+r0(aa)+' mmHg'+(ea!==null?(hgA?' (high)':' (normal)'):''),ea===null?'grey':hgA?'red':'green',['Formula: PAO2 = FiO2 x (Pb - 47) - PaCO2 / 0.8, then A-a = PAO2 - PaO2.','Your values: '+r2(f)+' x ('+pb+' - 47) - '+pc+' / 0.8 = '+r0(pA)+'. A-a = '+r0(pA)+' - '+v.pao2+' = '+r0(aa)+'.',ea!==null?'Expected for age (room air): age/4 + 4 = '+r0(ea)+' mmHg.':'Add age to compare with the expected value (age/4 + 4). Upper normal is about 15 to 25 in younger adults.','Meaning: '+(ea===null?'enter age for a verdict.':hgA?'raised gradient points to V/Q mismatch, shunt or a diffusion problem (pneumonia, PE, edema, atelectasis).':'normal gradient with low PaO2 points to hypoventilation or low inspired oxygen.')+(f>0.21?' The gradient normally rises with a higher FiO2, so judge it cautiously.':''),'Uses a respiratory quotient of 0.8 and 37 C without temperature correction.']);
+    }
+    return {main:'', cards:cards, note:'Rules of thumb that assume a single pattern. Interpret with the clinical picture and trend.'};
+  }});
+
 /* build the public interface */
 var order = {'Anesthesia':0,'Critical care':1,'Pain':2,'Emergency medicine':3};
-C.sort(function(a,b){ return (b.fav?1:0)-(a.fav?1:0) || (order[a.cat]-order[b.cat]); });
+C.sort(function(a,b){ return Number(b.fav||0)-Number(a.fav||0) || (order[a.cat]-order[b.cat]); });
 
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]}); }
 function get(id){ for(var i=0;i<C.length;i++) if(C[i].id===id) return C[i]; return null; }
@@ -517,9 +727,11 @@ function bind(root){
     var r = null; try{ r = c.calc(v); }catch(e){ r = null; }
     var out = box.querySelector('.cres');
     if(!r){ out.innerHTML = '<div class="cempty">Enter the values above to see the result.</div>'; return; }
+    if(r.cards){ out.innerHTML = r.cards.map(function(cd){ return '<details class="rcard rc-'+cd.tone+'"><summary>'+esc(cd.title)+'</summary><div class="rcd">'+cd.details.map(function(x){ return '<p>'+esc(x)+'</p>'; }).join('')+'</div></details>'; }).join('')+(r.note?'<div class="cnote">'+esc(r.note)+'</div>':''); return; }
     out.innerHTML = '<div class="cmain">'+esc(r.main)+'</div>' + (r.lines||[]).map(function(l){ return '<div class="cline">'+esc(l)+'</div>'; }).join('') + (r.note||c.note ? '<div class="cnote">'+esc(r.note||c.note)+'</div>' : '');
   }
   box.addEventListener('input', run); box.addEventListener('change', run); run();
 }
+(function(){ if(document.getElementById('rcard-css')) return; var st=document.createElement('style'); st.id='rcard-css'; st.textContent='.rcard{border-radius:12px;margin:8px 0;overflow:hidden;color:#111;background:#eceff4}.rcard summary{padding:14px 16px;font-weight:600;cursor:pointer;list-style:none;text-align:center}.rcard summary::-webkit-details-marker{display:none}.rc-red{background:#ff6b6b}.rc-green{background:#7ed36f}.rc-amber{background:#ffc857}.rc-grey{background:#e6e8ee}.rcd{background:rgba(255,255,255,.88);padding:6px 16px 12px;font-size:14px;line-height:1.45;text-align:left;color:#1a1a1a}.rcd p{margin:8px 0}'; document.head.appendChild(st); })();
 window.CALCS = {list:C, html:html, bind:bind, get:get};
 })();
