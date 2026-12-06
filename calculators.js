@@ -212,7 +212,8 @@ add({id:'aa', title:'Alveolar-arterial (A-a) Gradient', cat:'Critical care', des
     return {main:'A-a gradient: '+r0(g)+' mmHg', lines:lines, note:'A normal gradient with hypoxemia suggests hypoventilation or low inspired oxygen. A raised gradient suggests V/Q mismatch, shunt or a diffusion problem. Uses a respiratory quotient of 0.8.'}; }});
 
 add({id:'ag', title:'Anion Gap (with albumin correction)', cat:'Critical care', desc:'Serum anion gap to classify metabolic acidosis.',
-  fields:[{k:'na',label:'Sodium',t:'n',unit:'mmol/L'},{k:'cl',label:'Chloride',t:'n',unit:'mmol/L'},{k:'hc',label:'Bicarbonate',t:'n',unit:'mmol/L'},{k:'alb',label:'Albumin (optional)',t:'n',unit:'g/dL'}],
+  fields:[{k:'hb',label:'Hemoglobin',t:'n',unit:'g/dL'},{k:'sao2',label:'SaO2, functional (blank = estimated from PaO2)',t:'n',unit:'%'},{k:'cohb',label:'Carboxyhemoglobin (COHb)',t:'n',unit:'%'},{k:'methb',label:'Methemoglobin (MetHb)',t:'n',unit:'%'},
+    {k:'na',label:'Sodium',t:'n',unit:'mmol/L'},{k:'cl',label:'Chloride',t:'n',unit:'mmol/L'},{k:'hc',label:'Bicarbonate',t:'n',unit:'mmol/L'},{k:'alb',label:'Albumin (optional)',t:'n',unit:'g/dL'}],
   calc:function(v){ if(!ok(v.na,v.cl,v.hc)) return null; var g=v.na-v.cl-v.hc, lines=[];
     if(ok(v.alb)) lines.push('Albumin-corrected anion gap: '+r1(g+2.5*(4.4-v.alb))+' mmol/L');
     lines.push('Usual normal range: about 8 to 12 mmol/L (varies with the lab method).');
@@ -610,7 +611,7 @@ add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:
   fields:[
     {k:'ph',label:'pH',t:'n'},{k:'pco2',label:'PaCO2',t:'n',unit:'mmHg'},{k:'hco3',label:'HCO3 (blank = calculated from pH and PaCO2)',t:'n',unit:'mmol/L'},{k:'be',label:'Base excess',t:'n',unit:'mmol/L'},
     {k:'pao2',label:'PaO2',t:'n',unit:'mmHg'},{k:'fio2',label:'FiO2 (21 for room air)',t:'n',unit:'%'},{k:'pb',label:'Barometric pressure (blank = 760)',t:'n',unit:'mmHg'},{k:'p50',label:'P50 (blank = standard 26.76)',t:'n',unit:'mmHg'},{k:'age',label:'Age',t:'n',unit:'years'},{k:'tmp',label:'Patient temperature (blank = 37)',t:'n',unit:'C'},
-    {k:'na',label:'Sodium',t:'n',unit:'mmol/L'},{k:'k',label:'Potassium',t:'n',unit:'mmol/L'},{k:'cl',label:'Chloride',t:'n',unit:'mmol/L'},{k:'alb',label:'Albumin',t:'n',unit:'g/dL'},{k:'lac',label:'Lactate',t:'n',unit:'mmol/L'},{k:'glu',label:'Glucose',t:'n',unit:'mg/dL'},
+    {k:'na',label:'Sodium',t:'n',unit:'mmol/L'},{k:'k',label:'Potassium',t:'n',unit:'mmol/L'},{k:'cl',label:'Chloride',t:'n',unit:'mmol/L'},{k:'alb',label:'Albumin',t:'n',unit:'g/dL'},{k:'lac',label:'Lactate',t:'n',unit:'mmol/L'},{k:'glu',label:'Glucose',t:'n',unit:'mg/dL'},{k:'bun',label:'BUN (optional, for total osmolality)',t:'n',unit:'mg/dL'},{k:'svo2',label:'Mixed venous SaO2 (SvO2)',t:'n',unit:'%'},{k:'pvo2',label:'Mixed venous PO2 (PvO2, optional)',t:'n',unit:'mmHg'},{k:'co',label:'Cardiac output',t:'n',unit:'L/min'},{k:'map_aw',label:'Mean airway pressure (ventilated patients)',t:'n',unit:'cmH2O'},
     {k:'chr',label:'Respiratory disorder is known to be chronic (days to weeks)',t:'c'}],
   calc:function(v){
     if(!ok(v.ph,v.pco2)) return null;
@@ -685,7 +686,6 @@ add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:
       else { vq=h>aH2+2?'HCO3 above the acute range: additional metabolic alkalosis.':h>=aL2-2?'HCO3 fits an acute respiratory alkalosis.':h>cH2+2?'HCO3 between the acute and chronic ranges: acute on chronic.':h>=cL2-2?'HCO3 fits chronic respiratory alkalosis.':'HCO3 below the chronic range: additional metabolic acidosis.'; if(h>aH2+2) extras.push('metabolic alkalosis'); if(h<cL2-2) extras.push('metabolic acidosis'); }
       card('Expected HCO3 in respiratory alkalosis: acute '+r1(aL2)+' to '+r1(aH2)+', chronic '+r1(cL2)+' to '+r1(cH2),'amber',['Formula: acute HCO3 falls 1 to 2 per 10 mmHg fall in PaCO2 below 40. Chronic HCO3 falls 4 to 5 per 10 mmHg.','Your values: acute 24 - (0.1 to 0.2) x '+r1(dq)+'. Chronic 24 - (0.4 to 0.5) x '+r1(dq)+'. Measured '+r1(h)+'. Allowed error 2.','Meaning: '+vq,'Next steps: treat the cause of the hyperventilation.']);
     }
-    if(ok(v.na,v.glu)&&v.glu>100){ var cn=v.na+1.6*(v.glu-100)/100; card('Glucose-corrected sodium: '+r0(cn)+' mmol/L','grey',['Formula: Na + 1.6 x (glucose - 100) / 100.','Your values: '+v.na+' + 1.6 x ('+v.glu+' - 100) / 100 = '+r1(cn)+'.','Meaning: high glucose pulls water out of cells and lowers the measured sodium.']); }
     if(ok(v.lac)) card('Lactate '+v.lac+' mmol/L: '+(v.lac<2?'normal':v.lac<4?'raised':'markedly raised'),v.lac<2?'green':'red',['Normal: below 2 mmol/L.','Meaning: '+(v.lac<2?'no hyperlactatemia.':v.lac<4?'2 to 4 mmol/L suggests hypoperfusion or a metabolic cause.':'4 mmol/L or more is associated with shock and a worse outcome.'),'Likely causes: shock or hypoperfusion, sepsis, seizures, drugs (metformin, epinephrine), liver disease, thiamine deficiency, bowel ischemia.','Next steps: treat the cause, restore perfusion, and recheck the level within 2 to 6 hours.']);
     /* oxygenation */
     if(ok(v.pao2)){
@@ -721,6 +721,81 @@ add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:
       pl.push('PaO2 needed for an SaO2 of 90%: '+r0(p90)+' mmHg with your P50 (standard '+r0(p90s)+' mmHg).');
       pl.push('Note: the curve equation fits the standard curve within about 0.5% saturation. The shift by scaling PO2 is an approximation. P50 itself changes with pH, PaCO2 and temperature, so use the P50 measured at 37 C and pH 7.40 (or the standardized P50 the analyzer reports).');
       card('P50 '+r2(P50)+' mmHg: '+shiftTxt+(ok(v.pao2)?', SaO2 about '+r1(sat(v.pao2*kk)*100)+'%':''),pt,pl);
+    }
+    /* hemoglobin, saturation, dyshemoglobins, oxygen content, delivery, shunt, indices */
+    var dys=(ok(v.cohb)?v.cohb:0)+(ok(v.methb)?v.methb:0), fav=1-dys/100;
+    var Sest=ok(v.pao2)?sat(v.pao2*kk):null, S=ok(v.sao2)?v.sao2/100:Sest;
+    if(ok(v.hb)){
+      var hb=v.hb, hbn=hb<7?['severe anemia','red']:hb<10?['moderate anemia','red']:hb<12?['mild anemia','amber']:hb<=17?['in the usual range','green']:['raised (polycythemia or hemoconcentration)','amber'];
+      card('Hemoglobin '+r1(hb)+' g/dL: '+hbn[0],hbn[1],['Usual range: about 12 to 17 g/dL (higher in men than women). The bands used here are working bands.','Meaning: hemoglobin sets how much oxygen the blood can carry. Each 1 g/dL carries up to 1.34 mL of oxygen at full saturation. A normal PaO2 or SpO2 does not guarantee normal oxygen content.',hb<12?'Likely causes: blood loss, hemolysis, marrow failure, iron or B12 deficiency, chronic disease, hemodilution (large fluid volumes).':hb>17?'Likely causes: dehydration, chronic hypoxemia (lung disease, altitude), polycythemia, smoking.':'No action needed on its own.',hb<7?'Clinical meaning: oxygen delivery is at risk. Many guidelines use about 7 g/dL as a transfusion trigger in stable patients, with higher thresholds in active ischemia or bleeding. Follow your local policy.':hb<10?'Clinical meaning: lower oxygen-carrying capacity. Look at the trend and at tissue perfusion and symptoms before deciding to transfuse.':'Clinical meaning: correlate with symptoms and the trend.']);
+    }
+    if(S!==null){
+      var meas=ok(v.sao2), lines=['Used: '+(meas?'measured SaO2 '+r1(v.sao2)+'% (functional saturation, O2Hb / (O2Hb + HHb); a pulse oximeter reading is close to this).':'estimated from PaO2 '+v.pao2+' mmHg'+(ok(v.p50)?' with your P50 ('+r2(P50)+' mmHg).':' on the standard curve (P50 26.76 mmHg).')),'Normal: SaO2 95 to 100% at a PaO2 of 80 to 100 mmHg.'];
+      var dsat=meas&&Sest!==null?(S-Sest)*100:null;
+      if(dsat!==null){ lines.push('Estimated from PaO2 on the '+(ok(v.p50)?'shifted':'standard')+' curve: '+r1(Sest*100)+'%. Difference: '+(dsat>=0?'+':'')+r1(dsat)+' points.'); lines.push('Meaning: '+(Math.abs(dsat)<=3?'the measured saturation matches the PaO2.':dsat<0?'saturation is lower than the PaO2 predicts. Think of a right-shifted curve (acidosis, fever, high 2,3-DPG), methemoglobin, a sample or sensor error, or venous contamination.':'saturation is higher than the PaO2 predicts. Think of a left-shifted curve (alkalosis, hypothermia, low 2,3-DPG, fetal hemoglobin), or a measurement error.')); }
+      lines.push(S<0.9?'Clinical meaning: saturation below 90% is hypoxemia and a drop in oxygen content. Look for the cause and treat.':S<0.94?'Clinical meaning: mildly low. Check trend and target for the patient (for example, COPD targets are lower).':'Clinical meaning: saturation is adequate.');
+      card((meas?'SaO2 ':'Estimated SaO2 ')+r1(S*100)+'%',S<0.9?'red':S<0.94?'amber':'green',lines);
+    }
+    if(ok(v.cohb)){
+      var co_=v.cohb, cc=co_<2?['normal','green']:co_<10?['raised, mild','amber']:co_<30?['raised, symptomatic range','red']:co_<=50?['severe','red']:['life-threatening','red'];
+      card('Carboxyhemoglobin '+r1(co_)+'%: '+cc[0],cc[1],['Normal: below 2% in healthy non-smokers. Smokers are often higher (up to about 15%).','Meaning: carbon monoxide binds hemoglobin about 240 times more strongly than oxygen. It lowers the oxygen-carrying capacity and shifts the curve to the left, so tissues are poorly supplied. PaO2 stays normal and a pulse oximeter reads falsely normal because it cannot tell COHb from O2Hb.','Effect on oxygen content here: the usable hemoglobin is reduced by '+r1(co_)+'%.','Symptoms by level: below about 10% usually none. Above 10%: headache, dizziness, nausea. About 30 to 50%: confusion, fast heart and breathing rate, syncope. Above 50%: life-threatening.','Likely causes: smoke inhalation, faulty heaters or exhaust, fires, methylene chloride, heavy smoking.','Next steps: give 100% oxygen, use co-oximetry (not pulse oximetry), and consider hyperbaric oxygen in severe or pregnant cases per local protocol.']);
+    }
+    if(ok(v.methb)){
+      var mm=v.methb, mc=mm<2?['normal','green']:mm<15?['raised','amber']:['raised, likely symptomatic','red'];
+      card('Methemoglobin '+r1(mm)+'%: '+mc[0],mc[1],['Normal: about 1 to 2% or less. The bands used here are working bands.','Meaning: methemoglobin (iron oxidized) cannot carry oxygen and shifts the curve to the left. PaO2 is normal. At high levels the pulse oximeter reads about 85% regardless of the true saturation, and the blood looks chocolate brown.','Effect on oxygen content here: the usable hemoglobin is reduced by '+r1(mm)+'%.','Likely causes: drugs and toxins (dapsone, nitrates and nitrites, local anesthetics such as benzocaine or prilocaine, sulfonamides, nitric oxide), G6PD deficiency or inherited forms.','Clinical meaning: suspect it in cyanosis and low SpO2 that do not improve with oxygen. Confirm with co-oximetry. Treatment (stop the trigger, methylene blue in symptomatic patients) follows the local protocol, with caution in G6PD deficiency.']);
+    }
+    var CaO2=null;
+    if(ok(v.hb)&&S!==null&&ok(v.pao2)){
+      CaO2=1.34*v.hb*S*fav+0.0031*v.pao2;
+      card('Arterial oxygen content (CaO2): '+r1(CaO2)+' mL/dL',CaO2>=17?'green':CaO2>=14?'amber':'red',['Formula: CaO2 = 1.34 x Hb x SaO2 x (1 - COHb - MetHb) + 0.0031 x PaO2.','Your values: 1.34 x '+r1(v.hb)+' x '+r2(S)+(dys>0?' x '+r2(fav):'')+' + 0.0031 x '+v.pao2+' = '+r1(CaO2)+' mL/dL ('+r1(1.34*v.hb*S*fav)+' bound to hemoglobin, '+r2(0.0031*v.pao2)+' dissolved).','Normal: about 17 to 20 mL/dL (reference ranges run 16 to 22).','Meaning: '+(CaO2>=17?'oxygen content is normal.':CaO2>=14?'mildly low. Anemia, low saturation or dyshemoglobin is lowering the oxygen carried.':'low. The blood carries much less oxygen than normal.'),'Dissolved oxygen is only about 0.3 mL/dL at a PaO2 of 100 mmHg, so hemoglobin and saturation dominate content.',ok(v.p50)?'P50: the saturation used is the P50-adjusted value, so a shifted curve changes the content at the same PaO2.':'Next steps: if low, treat the cause (anemia, hypoxemia, CO or methemoglobin).']);
+    }
+    var CvO2=null;
+    if(ok(v.hb)&&ok(v.svo2)){
+      CvO2=1.34*v.hb*(v.svo2/100)*fav+(ok(v.pvo2)?0.0031*v.pvo2:0);
+      var cvt=v.svo2<60?['low','red']:v.svo2<=80?['normal','green']:['high','amber'];
+      card('Mixed venous saturation '+r1(v.svo2)+'%, CvO2 '+r1(CvO2)+' mL/dL: '+cvt[0],cvt[1],['Formula: CvO2 = 1.34 x Hb x SvO2 x (1 - COHb - MetHb) + 0.0031 x PvO2'+(ok(v.pvo2)?'.':' (PvO2 not entered, dissolved part left out).'),'Normal: SvO2 about 65 to 75% (up to 80%), CvO2 about 12 to 15 mL/dL.','Meaning: '+(v.svo2<60?'low venous saturation means tissues are extracting a lot of oxygen. Delivery is low for demand (low cardiac output, anemia, hypoxemia, high oxygen consumption).':v.svo2<=80?'tissue oxygen extraction is in the usual range.':'a high value can mean low extraction (sepsis, shunting, cyanide, hypothermia) or a wedged sample.'),'Use a true mixed venous sample from the pulmonary artery. A central venous (ScvO2) sample is only an approximation.']);
+      if(CaO2!==null){
+        var avd=CaO2-CvO2, er=avd/CaO2*100;
+        card('Oxygen extraction ratio: '+r0(er)+'% (a-v difference '+r1(avd)+' mL/dL)',er>40?'red':er>=22&&er<=30?'green':er>30?'amber':'amber',['Formula: O2ER = (CaO2 - CvO2) / CaO2. a-v difference = CaO2 - CvO2.','Your values: ('+r1(CaO2)+' - '+r1(CvO2)+') / '+r1(CaO2)+' = '+r2(avd/CaO2)+'.','Normal: O2ER 22 to 30%. a-v difference 4 to 6 mL/dL.','Meaning: '+(er>30?'tissues are taking more of the oxygen supplied, so delivery is falling short of demand. Above about 40% anaerobic metabolism becomes likely.':er<22?'low extraction. Think sepsis, impaired tissue use, shunt or a sampling issue.':'extraction is normal.')]);
+      }
+    }
+    if(CaO2!==null&&ok(v.co)){
+      var DO2=v.co*CaO2*10;
+      card('Oxygen delivery (DO2): '+r0(DO2)+' mL/min'+(CvO2!==null?', consumption (VO2) '+r0(v.co*(CaO2-CvO2)*10)+' mL/min':''),DO2<700?'red':DO2<950?'amber':'green',['Formula: DO2 = cardiac output x CaO2 x 10. VO2 (Fick) = cardiac output x (CaO2 - CvO2) x 10.','Your values: '+v.co+' x '+r1(CaO2)+' x 10 = '+r0(DO2)+' mL/min'+(CvO2!==null?'. VO2 = '+v.co+' x ('+r1(CaO2)+' - '+r1(CvO2)+') x 10 = '+r0(v.co*(CaO2-CvO2)*10)+' mL/min.':'.'),'Normal: DO2 about 950 to 1150 mL/min. VO2 about 200 to 250 mL/min (for an average adult at rest).','Meaning: '+(DO2<950?'delivery is below the usual range. Check cardiac output, hemoglobin and saturation. Absolute numbers depend on body size, so judge them against cardiac index and the patient.':'delivery is in the usual range or above.'),'Next steps: if DO2 is low, correct the weakest link (flow, hemoglobin or saturation) and watch lactate and SvO2.']);
+    }
+    var f2=ok(v.fio2)?v.fio2/100:0.21, pbx=ok(v.pb)?v.pb:760, PA=f2*(pbx-47)-pc/0.8;
+    if(ok(v.pao2)){
+      var aA=v.pao2/PA;
+      card('a/A ratio: '+r2(aA),aA>0.75?'green':aA>=0.5?'amber':'red',['Formula: a/A = PaO2 / PAO2, with PAO2 = FiO2 x (Pb - 47) - PaCO2 / 0.8.','Your values: '+v.pao2+' / '+r0(PA)+' = '+r2(aA)+'.','Normal: above about 0.75. It is less affected by FiO2 than the A-a gradient.','Meaning: '+(aA>0.75?'gas exchange across the lung is adequate.':'low ratio means impaired transfer of oxygen (V/Q mismatch, shunt, diffusion defect). A low PaO2 with a normal ratio points to hypoventilation or low inspired oxygen.')]);
+    }
+    if(ok(v.pao2,v.map_aw)&&ok(v.fio2)){
+      var oi=v.map_aw*v.fio2/v.pao2, ot=oi<4?['below the mild range','green']:oi<8?['mild','amber']:oi<16?['moderate','red']:['severe','red'];
+      card('Oxygenation index: '+r1(oi)+' ('+ot[0]+')',ot[1],['Formula: OI = mean airway pressure (cmH2O) x FiO2 (%) / PaO2 (mmHg).','Your values: '+v.map_aw+' x '+v.fio2+' / '+v.pao2+' = '+r1(oi)+'.','Severity (PALICC, pediatric invasively ventilated patients): 4 to below 8 mild, 8 to below 16 moderate, 16 or more severe.','Meaning: combines how much oxygen and pressure support are needed for the PaO2 reached. Higher is worse. Use with imaging and the clinical picture. It was developed for children, and adults use the PaO2/FiO2 ratio instead.']);
+    }
+    if(CaO2!==null&&CvO2!==null&&ok(v.pao2)){
+      var Cc=1.34*v.hb*fav+0.0031*PA, qs=(Cc-CaO2)/(Cc-CvO2)*100;
+      card('Shunt fraction (Qs/Qt): '+r0(Math.max(0,qs))+'%',qs<=5?'green':qs<15?'amber':'red',['Formula: Qs/Qt = (CcO2 - CaO2) / (CcO2 - CvO2), where CcO2 = 1.34 x Hb x 1.0 x (1 - COHb - MetHb) + 0.0031 x PAO2.','Your values: CcO2 = '+r1(Cc)+', CaO2 = '+r1(CaO2)+', CvO2 = '+r1(CvO2)+'. Qs/Qt = ('+r1(Cc)+' - '+r1(CaO2)+') / ('+r1(Cc)+' - '+r1(CvO2)+') = '+r2(qs/100)+'.','Normal: up to about 5%.','Meaning: '+(qs<=5?'a normal physiologic shunt.':qs<15?'raised shunt or venous admixture.':'large shunt. Oxygen alone will not correct the hypoxemia.')+(f2<0.99?' Strictly, the true shunt is measured on 100% oxygen. At a lower FiO2 this is venous admixture, which also includes V/Q mismatch.':''),'Likely causes: atelectasis, consolidation, ARDS, pulmonary edema, intracardiac or pulmonary shunt.']);
+    }
+    /* glucose */
+    if(ok(v.glu)){
+      var g=v.glu, gt=g<54?['severe hypoglycemia','red']:g<70?['hypoglycemia','red']:g<=140?['usual range','green']:g<=180?['mildly raised','amber']:g<600?['hyperglycemia','red']:['severe hyperglycemia','red'];
+      var gl=['Normal: fasting 70 to 99 mg/dL. Random values up to about 140 are usual.','Hypoglycemia levels (ADA): level 1 below 70 and 54 or above, level 2 below 54 mg/dL.'];
+      if(g<70) gl.push('Meaning: low glucose. Symptoms include sweating, tremor, confusion, seizures and coma. Treat right away. Give oral glucose if the patient can swallow, otherwise IV dextrose or glucagon, then recheck. Look for the cause (insulin or sulfonylurea, missed meals, liver or kidney failure, sepsis, adrenal insufficiency).');
+      else if(g<=180) gl.push('Meaning: '+(g<=140?'no treatment needed on its own.':'raised. In critical illness the usual target is 140 to 180 mg/dL. Insulin is started for persistent values of 180 or more (ADA).'));
+      else gl.push('Meaning: hyperglycemia. Persistent values of 180 mg/dL or more in the ICU are treated with insulin. Check for ketones and acidosis in a patient with diabetes or a high value.');
+      var sodiumLine=null, effOsm=null;
+      if(ok(v.na)){
+        var k1=v.na+1.6*(g-100)/100, k2=v.na+2.4*(g-100)/100; effOsm=2*v.na+g/18;
+        gl.push('Sodium corrected for glucose: '+(g>100?r0(k1)+' mmol/L (Katz, 1.6 per 100 mg/dL) or '+r0(k2)+' mmol/L (Hillier, 2.4 per 100 mg/dL). The true value probably lies between them.':'no correction needed below 100 mg/dL.')+' Formula: Na + factor x (glucose - 100) / 100.');
+        gl.push('Effective osmolality = 2 x Na + glucose / 18 = '+r0(effOsm)+' mOsm/kg (normal about 275 to 295).'+(ok(v.bun)?' Total osmolality adds BUN / 2.8: '+r0(effOsm+v.bun/2.8)+' mOsm/kg.':' Add BUN for total osmolality.'));
+      } else gl.push('Add sodium to see the glucose-corrected sodium and the effective osmolality.');
+      var totOsm=ok(v.na,v.bun)?effOsm+v.bun/2.8:null;
+      if(g>=200){ var dka=(ph<7.3||h<18), hhs=g>=600&&ph>=7.3&&h>=15&&effOsm!==null&&(effOsm>300||(totOsm!==null&&totOsm>320));
+        gl.push('DKA and HHS check (ADA/EASD 2024 consensus): DKA needs glucose of 200 mg/dL or more (or known diabetes), ketosis (beta-hydroxybutyrate 3.0 mmol/L or more, or urine ketones 2+), and acidosis (pH below 7.3 or HCO3 below 18). HHS needs glucose of 600 or more, effective osmolality above 300 (or total above 320), little ketosis (BHB below 3.0) and no significant acidosis (pH 7.3 or higher, HCO3 15 or more).');
+        gl.push(dka?'This gas shows acidosis (pH '+ph+', HCO3 '+r1(h)+'). With ketones above the cutoff, this fits DKA. Ketones are needed to confirm.'+(ag!==null&&agc>12?' A raised anion gap supports it.':''):hhs?'No significant acidosis with very high glucose and high osmolality: this fits HHS if ketones are low. Mixed DKA and HHS features exist too.':'Acidosis criteria for DKA are not met by this gas, and the HHS criteria are not fully met with the values entered.');
+        gl.push('Next steps: IV fluids first, then insulin once potassium is checked. Check potassium, ketones, renal function and the precipitating cause (infection, missed insulin, MI). Lower glucose slowly in HHS (about 90 to 120 mg/dL per hour at most), and keep the sodium fall under 10 mmol/L in 24 hours.');
+      }
+      card('Glucose '+r0(g)+' mg/dL: '+gt[0],gt[1],gl);
     }
     /* temperature */
     var T=ok(v.tmp)?v.tmp:37, dT=37-T;
