@@ -97,6 +97,11 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 .mdate{color:#6b7c88;font-weight:400}
 .mbody{font-size:15px;white-space:pre-wrap;margin-bottom:8px}
 .mdel{background:none;border:1px solid #c0392b;color:#c0392b;border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer}
+.mrep{background:none;border:1px solid #1d6fb8;color:#1d6fb8;border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer;margin-left:6px}
+.badge{display:inline-block;min-width:18px;height:18px;line-height:18px;padding:0 5px;margin-left:6px;border-radius:9px;background:#c0392b;color:#fff;font-size:12px;font-weight:700;text-align:center}
+.rrow{background:#f4f8fb;border:1px solid #e3ebf1;border-radius:10px;padding:8px 10px;margin-top:8px;font-size:14px;white-space:pre-wrap}
+.runread{border-left:4px solid #c0392b;background:#fdf3f2}
+.rdate{color:#6b7c88;font-size:12px;margin-bottom:2px}
 /* admin */
 #addbtn{flex:none;border:1px solid var(--teal);background:#fff;color:var(--teal)}
 #admin{display:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 16px}
@@ -217,7 +222,7 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, sendPasswordResetEmail, reauthenticateWithCredential, updatePassword, EmailAuthProvider, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, collection, getDocs, deleteDoc, query, orderBy, Bytes, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, collection, getDocs, addDoc, updateDoc, deleteDoc, query, orderBy, Bytes, serverTimestamp, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 var ADMIN_UID = 'r2a6UAgZWhgIAfMVHbhaUHpFvwJ2';
 var app = initializeApp({"apiKey":"AIzaSyDEe2C2kGwBuvDYF4wuU9YVTRcIrz_Mu0I","authDomain":"doha-anesthesiology.firebaseapp.com","projectId":"doha-anesthesiology","storageBucket":"doha-anesthesiology.firebasestorage.app","messagingSenderId":"1076484208899","appId":"1:1076484208899:web:2b3e9d152197ae590c1136"});
@@ -460,8 +465,9 @@ function render(){
   if(me) nav += '<button id="profbtn">Profile</button>';
   if(me && me.uid === ADMIN_UID) nav += '<button id="addbtn">+ Add</button>';
   if(me && me.uid === ADMIN_UID) nav += '<button id="usersbtn">Users</button>';
-  if(me && me.uid === ADMIN_UID) nav += '<button id="msgsbtn">Messages</button>';
+  if(me) nav += '<button id="msgsbtn">Messages<span class="badge" id="msgsbadge" style="display:none"></span></button>';
   $('nav').innerHTML = nav;
+  paintBadges();
   var t=term.toLowerCase();
   if(view==='home' && !t){
     $('main').innerHTML = homeTiles();
@@ -587,22 +593,77 @@ function openUsers(){
     $('ivbody').innerHTML=usersHtml(list);
   }).catch(function(){ $('ivbody').innerHTML='<div class="err">Could not load the profiles.</div>'; });
 }
-/* messages for the admin: one document per sender, read and delete */
+/* messages for the admin: one document per sender, read, reply and delete */
 function openMessages(){
   $('ivtitle').textContent='Messages';
   $('ivbody').innerHTML='<div class="err">Loading...</div>';
   $('itemview').style.display='block'; $('itemview').scrollTop=0;
-  getDocs(collection(db,'messages')).then(function(snap){
+  getDocs(collection(db,'messages')).then(async function(snap){
     var rows=[];
-    snap.forEach(function(d){ var m=d.data(); rows.push({id:d.id, name:m.name||'', email:m.email||'', text:m.text||'', at:(m.at&&m.at.toDate)?m.at.toDate():null}); });
+    snap.forEach(function(d){ var m=d.data(); rows.push({id:d.id, name:m.name||'', email:m.email||'', text:m.text||'', at:(m.at&&m.at.toDate)?m.at.toDate():null, replies:[]}); });
     rows.sort(function(a,b){ return (b.at?b.at.getTime():0)-(a.at?a.at.getTime():0); });
+    await Promise.all(rows.map(function(r){
+      return getDocs(query(collection(db,'messages',r.id,'replies'), orderBy('at'))).then(function(rs){
+        rs.forEach(function(rd){ var x=rd.data(); r.replies.push({text:x.text||'', at:(x.at&&x.at.toDate)?x.at.toDate():null}); });
+      }).catch(function(){});
+    }));
     var h='<div style="padding:16px">';
     if(!rows.length) h+='<div class="empty">No messages yet.</div>';
     rows.forEach(function(r){
-      h+='<div class="mrow"><div class="mhead"><b>'+esc(r.name)+'</b> &lt;'+esc(r.email)+'&gt;'+(r.at?' <span class="mdate">'+esc(r.at.toLocaleString())+'</span>':'')+'</div><div class="mbody">'+esc(r.text)+'</div><button class="mdel" data-mid="'+esc(r.id)+'">Delete</button></div>';
+      h+='<div class="mrow"><div class="mhead"><b>'+esc(r.name)+'</b> &lt;'+esc(r.email)+'&gt;'+(r.at?' <span class="mdate">'+esc(r.at.toLocaleString())+'</span>':'')+'</div><div class="mbody">'+esc(r.text)+'</div>';
+      r.replies.forEach(function(x){ h+='<div class="rrow">'+(x.at?'<div class="rdate">You replied '+esc(x.at.toLocaleString())+'</div>':'')+esc(x.text)+'</div>'; });
+      h+='<button class="mdel" data-mid="'+esc(r.id)+'">Delete</button><button class="mrep" data-mid="'+esc(r.id)+'">Reply</button>';
+      h+='<div class="repbox" id="repbox-'+esc(r.id)+'" style="display:none;margin-top:8px"><textarea class="in" rows="3" maxlength="500" style="width:100%;box-sizing:border-box" placeholder="Your reply. Only this sender can read it."></textarea><button class="go mrepsend" data-mid="'+esc(r.id)+'">Send reply</button><div class="amsg" id="repmsg-'+esc(r.id)+'"></div></div></div>';
     });
     $('ivbody').innerHTML=h+'</div>';
   }).catch(function(){ $('ivbody').innerHTML='<div class="err">Could not load the messages.</div>'; });
+}
+/* a signed-in user's own inbox: their message and the admin's replies */
+function openInbox(){
+  if(!me) return;
+  $('ivtitle').textContent='Messages';
+  $('ivbody').innerHTML='<div class="err">Loading...</div>';
+  $('itemview').style.display='block'; $('itemview').scrollTop=0;
+  Promise.all([
+    getDoc(doc(db,'messages',me.uid)),
+    getDocs(query(collection(db,'messages',me.uid,'replies'), orderBy('at','desc')))
+  ]).then(function(r){
+    var h='<div style="padding:16px">';
+    h+='<button class="go" id="ct-open">Write to the admin</button>';
+    if(r[0].exists()){
+      var m=r[0].data();
+      h+='<div class="mrow" style="margin-top:12px"><div class="mhead"><b>Your message to the admin</b>'+((m.at&&m.at.toDate)?' <span class="mdate">'+esc(m.at.toDate().toLocaleString())+'</span>':'')+'</div><div class="mbody">'+esc(m.text||'')+'</div></div>';
+    }
+    h+='<h3 style="margin:14px 0 8px">Replies from the admin</h3>';
+    var reps=[];
+    r[1].forEach(function(d){ var x=d.data(); reps.push({id:d.id, text:x.text||'', at:(x.at&&x.at.toDate)?x.at.toDate():null, read:x.read===true}); });
+    if(!reps.length) h+='<div class="empty">No replies yet.</div>';
+    reps.forEach(function(x){
+      h+='<div class="rrow'+(x.read?'':' runread')+'">'+(x.at?'<div class="rdate">'+esc(x.at.toLocaleString())+(x.read?'':' &middot; New')+'</div>':'')+esc(x.text)+'</div>';
+    });
+    $('ivbody').innerHTML=h+'</div>';
+    reps.forEach(function(x){ if(!x.read) updateDoc(doc(db,'messages',me.uid,'replies',x.id), {read:true}).catch(function(){}); });
+  }).catch(function(){ $('ivbody').innerHTML='<div class="err">Could not load the messages.</div>'; });
+}
+/* live badges on the Messages button: the admin sees the total message count,
+   each sender sees their own unread reply count; hidden at zero */
+var msgBadgeCount=0, replyBadgeCount=0, msgUnsub=null, replyUnsub=null;
+function paintBadges(){
+  var b=$('msgsbadge'); if(!b) return;
+  var n=(me && me.uid===ADMIN_UID) ? msgBadgeCount : replyBadgeCount;
+  b.textContent=n;
+  b.style.display=n>0?'inline-block':'none';
+}
+function watchMessages(){
+  if(msgUnsub){ msgUnsub(); msgUnsub=null; }
+  if(replyUnsub){ replyUnsub(); replyUnsub=null; }
+  msgBadgeCount=0; replyBadgeCount=0;
+  if(!me) return;
+  if(me.uid===ADMIN_UID){
+    msgUnsub=onSnapshot(collection(db,'messages'), function(s){ msgBadgeCount=s.size; paintBadges(); }, function(){});
+  }else{
+    replyUnsub=onSnapshot(collection(db,'messages',me.uid,'replies'), function(s){ var n=0; s.forEach(function(d){ if(d.data().read!==true) n++; }); replyBadgeCount=n; paintBadges(); }, function(){});
+  }
 }
 /* profile: any signed-in user can see it; password change lives here */
 function openProfile(){
@@ -665,7 +726,28 @@ $('ivbody').addEventListener('change', function(e){
 $('ivbody').addEventListener('click', async function(e){
   if(e.target.classList && e.target.classList.contains('mdel')){
     var mid=e.target.getAttribute('data-mid'); e.target.textContent='Deleting...';
-    try{ await deleteDoc(doc(db,'messages',mid)); openMessages(); }catch(de){ e.target.textContent='Could not delete.'; }
+    try{
+      var drs=await getDocs(collection(db,'messages',mid,'replies'));
+      await Promise.all(drs.docs.map(function(rd){ return deleteDoc(rd.ref); }));
+      await deleteDoc(doc(db,'messages',mid)); openMessages();
+    }catch(de){ e.target.textContent='Could not delete.'; }
+    return;
+  }
+  if(e.target.classList && e.target.classList.contains('mrep')){
+    var rpb=$('repbox-'+e.target.getAttribute('data-mid'));
+    if(rpb) rpb.style.display = rpb.style.display==='none'?'block':'none';
+    return;
+  }
+  if(e.target.classList && e.target.classList.contains('mrepsend')){
+    var rmid=e.target.getAttribute('data-mid'), rbox=$('repbox-'+rmid), rta=rbox?rbox.querySelector('textarea'):null, rmsg=$('repmsg-'+rmid);
+    var rtv=rta?rta.value.trim():'';
+    if(!rtv){ rmsg.textContent='Write a reply first.'; return; }
+    e.target.disabled=true; rmsg.textContent='Sending...';
+    try{
+      await addDoc(collection(db,'messages',rmid,'replies'), {text: rtv.slice(0,500), at: serverTimestamp(), read: false});
+      rmsg.textContent='Reply sent. Only the sender can read it.';
+      setTimeout(function(){ openMessages(); }, 900);
+    }catch(re2){ rmsg.textContent='Could not send: '+(re2.code||'')+' '+re2.message; e.target.disabled=false; }
     return;
   }
   if(e.target.id==='ct-send'){
@@ -882,7 +964,7 @@ $('nav').addEventListener('click', function(e){
   var b = e.target.closest('button'); if(!b) return;
   if(b.id==='profbtn'){ openProfile(); return; }
   if(b.id==='usersbtn'){ openUsers(); return; }
-  if(b.id==='msgsbtn'){ openMessages(); return; }
+  if(b.id==='msgsbtn'){ if(me && me.uid===ADMIN_UID){ openMessages(); } else { openInbox(); } return; }
   if(b.id==='addbtn'){ var a=$('admin'); a.style.display = a.style.display==='block'?'none':'block'; setupAdmin(); return; }
   var sv = b.getAttribute('data-s');
   if(sv==='home'){ view = 'home'; render(); return; }
@@ -948,7 +1030,7 @@ $('go').addEventListener('click', async function(){
 var joining = false;
 function enterApp(){
   $('auth').style.display = 'none'; $('app').style.display = 'block';
-  sec='all'; view='home'; term=''; $('q').value=''; closeItem(); loadContent();
+  sec='all'; view='home'; term=''; $('q').value=''; closeItem(); loadContent(); watchMessages();
 }
 function showVerify(u, sent){
   $('auth').style.display = 'block'; $('app').style.display = 'none';
@@ -991,7 +1073,7 @@ $('v-out').addEventListener('click', function(){ signOut(auth); });
 onAuthStateChanged(auth, function(u){
   me = u;
   if(u && joining){ return; }
-  if(!u){ hideVerify(); $('auth').style.display='block'; $('app').style.display='none'; return; }
+  if(!u){ hideVerify(); watchMessages(); $('auth').style.display='block'; $('app').style.display='none'; return; }
   if(u.uid === ADMIN_UID){ TIER='full'; enterApp(); return; }
   Promise.all([
     getDoc(doc(db,'members',u.uid)).catch(function(){ return null; }),
