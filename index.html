@@ -458,7 +458,10 @@ function render(){
   if(!DATA) return;
   $('t').textContent = DATA.title||"Doha's anesthesiology";
   document.title = DATA.title||document.title;
-  $('u').textContent = DATA.updated?('Updated '+DATA.updated):'';
+  var upd = DATA.updated;
+  if(upd && upd.toDate) upd = upd.toDate();
+  if(upd instanceof Date) upd = upd.toISOString().slice(0,10);
+  $('u').textContent = upd?('Updated '+upd):'';
   var nav = '<button data-s="home" class="'+(view==='home'?'on':'')+'">Home</button>';
   nav += '<button data-s="all" class="'+(view==='list'&&sec==='all'?'on':'')+'">All</button>';
   (DATA.sections||[]).forEach(function(s){nav += '<button data-s="'+esc(s.id)+'" class="'+(view==='list'&&sec===s.id?'on':'')+'">'+esc(s.title)+'</button>'});
@@ -495,9 +498,9 @@ function render(){
   $('nav').style.top = document.querySelector('header').offsetHeight+'px';
 }
 function saveSite(){
-  var free = {title: DATA.title, updated: DATA.updated, sections: (DATA.sections||[]).map(function(x){ return RESTRICTED_SECTIONS[x.id] ? {id:x.id, title:x.title, items:[]} : x; })};
+  var free = {title: DATA.title, updated: serverTimestamp(), sections: (DATA.sections||[]).map(function(x){ return RESTRICTED_SECTIONS[x.id] ? {id:x.id, title:x.title, items:[]} : x; })};
   var rest = {sections: (DATA.sections||[]).filter(function(x){ return RESTRICTED_SECTIONS[x.id]; }).map(function(x){ return {id:x.id, title:x.title, items:x.items||[]}; })};
-  return setDoc(doc(db,'site','content'), free).then(function(){ return setDoc(doc(db,'site','restricted'), rest); });
+  return setDoc(doc(db,'site','content'), free).then(function(){ return setDoc(doc(db,'site','restricted'), rest); }).then(function(){ DATA.updated = new Date(); });
 }
 function loadContent(){
   return loadStatic().then(function(){
@@ -887,6 +890,7 @@ $('imp-go').addEventListener('click', async function(){
     }catch(e){ bad.push(it.f); }
   }
   msg.textContent = 'Imported '+ok+' of '+files.length+'.'+(bad.length?' Failed: '+bad.join(', '):'');
+  if(ok>0){ try{ await setDoc(doc(db,'site','content'), {updated: serverTimestamp()}, {merge:true}); }catch(ue){} }
   if(!bad.length) loadContent();
 });
 
@@ -903,6 +907,7 @@ $('dev-go').addEventListener('click', async function(){
     try{ data=JSON.parse(text); }catch(e){ msg.textContent='That file is not valid JSON. Nothing was saved.'; return; }
     msg.textContent='Saving '+name+' to the protected database...';
     await putMedia('data-'+name.replace(/\.json$/i,''), new TextEncoder().encode(JSON.stringify(data)), 'application/json');
+    await setDoc(doc(db,'site','content'), {updated: serverTimestamp()}, {merge:true});
     inp.value='';
     msg.textContent='Saved '+name+' to the protected database. Reloading...';
     setTimeout(function(){ location.reload(); }, 800);
@@ -928,6 +933,7 @@ $('del-go').addEventListener('click', async function(){
     var qs=await getDocs(collection(db,'media',key,'chunks'));
     for(const d of qs.docs){ await deleteDoc(d.ref); }
     await deleteDoc(doc(db,'media',key));
+    await setDoc(doc(db,'site','content'), {updated: serverTimestamp()}, {merge:true});
     $('del-name').value='';
     msg.textContent='Removed '+name+' from the database. Reloading...';
     setTimeout(function(){ location.reload(); }, 800);
