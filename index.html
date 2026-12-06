@@ -585,6 +585,30 @@ function openContact(){
   $('ivbody').innerHTML='<div style="padding:16px"><p class="pval">Send a short message to the admin, for example to ask for an invite code. The admin reads it inside this site. No email address or phone number is shown.</p><textarea class="in" id="ct-text" rows="5" maxlength="500" placeholder="Your message (up to 500 characters)"></textarea><button class="go" id="ct-send">Send message</button><div class="amsg" id="ct-msg"></div></div>';
   $('itemview').style.display='block'; $('itemview').scrollTop=0;
 }
+
+function azEnhance(root){
+  var kids=[].slice.call(root.children), heads=[];
+  kids.forEach(function(p,i){
+    if(p.tagName==='P' && p.textContent.trim()==='---'){ var h=document.createElement('hr'); p.parentNode.replaceChild(h,p); kids[i]=h; }
+  });
+  kids.forEach(function(p,i){
+    if(p.tagName==='P' && p.children.length===1 && p.firstChild.tagName==='STRONG' && p.textContent===p.firstChild.textContent && i>0 && kids[i-1].tagName==='HR'){ heads.push(p); }
+  });
+  if(!heads.length) return;
+  var box=document.createElement('div');
+  box.innerHTML='<input class="in" id="az-find" placeholder="Find an entry ('+heads.length+')" autocomplete="off"><div id="az-list" style="max-height:220px;overflow:auto;margin:8px 0;line-height:1.9"></div>';
+  var list=box.querySelector('#az-list');
+  heads.forEach(function(h){
+    var a=document.createElement('a'); a.href='#'; a.textContent=h.textContent; a.style.display='block';
+    a.addEventListener('click',function(e){ e.preventDefault(); h.scrollIntoView({block:'start'}); });
+    list.appendChild(a);
+  });
+  box.querySelector('#az-find').addEventListener('input',function(){
+    var t=this.value.trim().toLowerCase();
+    [].forEach.call(list.children,function(a){ a.style.display = (!t || a.textContent.toLowerCase().indexOf(t)>-1) ? 'block':'none'; });
+  });
+  root.insertBefore(box, kids[0].nextSibling);
+}
 function openItem(secId, idx){
   var s = (DATA.sections||[]).find(function(x){return x.id===secId});
   if(!s || !allItems(s)[idx]) return;
@@ -597,6 +621,7 @@ function openItem(secId, idx){
   $('itemview').style.display = 'block';
   $('itemview').scrollTop = 0;
   resolveMediaIn($('ivbody'));
+  if(s.id==='az'){ azEnhance($('ivbody')); }
   if(it.calc){ CALCS.bind($('ivbody')); return; }
   if(me && me.uid === ADMIN_UID){
     var bx=document.createElement('div'); bx.className='admdel';
