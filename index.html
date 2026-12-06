@@ -243,7 +243,7 @@ var app = initializeApp({"apiKey":"AIzaSyDEe2C2kGwBuvDYF4wuU9YVTRcIrz_Mu0I","aut
 var auth = getAuth(app), db = getFirestore(app);
 var $ = function(i){return document.getElementById(i)};
 var STATIC = {}, DATA = null, sec = 'all', term = '', me = null, view = 'home', TIER = null, sub = '';
-var RESTRICTED_SECTIONS = {summary10:1, mcq:1, picquiz:1, videos:1, topics:1, sound:1};
+var RESTRICTED_SECTIONS = {summary10:1, mcq:1, picquiz:1, videos:1, topics:1, sound:1, calculators:1};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function inline(s){
   s=esc(s);
