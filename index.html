@@ -137,7 +137,7 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
       <label>First name</label><input class="in" id="fn" autocomplete="given-name">
       <label>Family name</label><input class="in" id="ln" autocomplete="family-name">
       <label>Invite code (optional)</label><input class="in" id="icode" autocomplete="off">
-      <p class="hint">An invite code unlocks all sections. Without a code you can still read Mnemonics, Case discussion, Journals, Youtube Education and Anesthesia Links. To have full access you should have a code. To get a code please contact the admin.</p>
+      <p class="hint">An invite code unlocks all sections. Without a code you can still read Mnemonics, Case discussion, Journals, Youtube Education, Anesthesia Links and Anesthesia in Arabic. To have full access you should have a code. To get a code please contact the admin.</p>
     </div>
     <label>Email</label><input class="in" id="em" type="email" autocomplete="email">
     <label>Password</label><input class="in" id="pw" type="password" autocomplete="current-password">
@@ -200,7 +200,7 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
   <div class="amsg" id="del-msg"></div>
   <hr>
   <h3>Invite code</h3>
-  <p class="hint">New registrations need this code for full access. Without a code they can still register and read Mnemonics, Case discussion, Journals, Youtube Education and Anesthesia Links. Change it any time; existing accounts keep working.</p>
+  <p class="hint">New registrations need this code for full access. Without a code they can still register and read Mnemonics, Case discussion, Journals, Youtube Education, Anesthesia Links and Anesthesia in Arabic. Change it any time; existing accounts keep working.</p>
   <label>Invite code</label><input class="in" id="inv-code" autocomplete="off">
   <button class="go" id="inv-go">Save invite code</button>
   <div class="amsg" id="inv-msg"></div>
@@ -622,7 +622,7 @@ function openProfile(){
     '<button class="go" id="pn-go">Save name</button>'+
     '<div class="amsg" id="pn-msg"></div>'+
     '<h3 style="margin:18px 0 2px">Access</h3>'+
-    '<div class="pval" id="ptier">'+(TIER==='free'?'Limited access: Mnemonics, Case discussion, Journals, Youtube Education and Anesthesia Links':'Full access')+'</div>'+
+    '<div class="pval" id="ptier">'+(TIER==='free'?'Limited access: Mnemonics, Case discussion, Journals, Youtube Education, Anesthesia Links and Anesthesia in Arabic':'Full access')+'</div>'+
     (TIER==='free'?'<p class="hint" style="display:block">To have full access you should have a code. To get a code please contact the admin.</p><label class="plab">Invite code</label><input class="in" id="px-code" autocomplete="off"><button class="go" id="px-go">Unlock full access</button><div class="amsg" id="px-msg"></div>':'')+
     '<h3 style="margin:18px 0 2px">Change password</h3>'+
     '<label class="plab">Current password</label><input class="in" id="pc-cur" type="password" autocomplete="current-password">'+
