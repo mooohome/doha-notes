@@ -129,6 +129,17 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 .qex{margin:6px 0;padding:8px 10px;border-radius:8px;background:#eef6f9;font-size:15px}
 .qex.ok{background:#e6f6ec}
 .qteach{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#fff6dc;border:1px solid #f0dca0;font-size:15px}
+/* calculators */
+.calcdesc{color:var(--mut);font-size:14px;margin:0 0 6px}
+.clab{margin-top:12px}
+.cchk{display:flex;gap:10px;align-items:flex-start;margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font-size:15px;color:var(--ink)}
+.cchk input{margin-top:4px;flex:none}
+.cres{margin-top:16px}
+.cmain{background:var(--acc);color:#fff;border-radius:12px;padding:14px 16px;font-size:18px;font-weight:700}
+.cline{padding:8px 4px 0;font-size:15px}
+.cnote{margin-top:10px;padding:8px 10px;border-radius:8px;background:#fff6dc;border:1px solid #f0dca0;font-size:14px}
+.cempty{color:var(--mut);font-size:14px;text-align:center;padding:10px 0}
+.cwarn{margin-top:16px;font-size:12px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -221,6 +232,7 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 <footer class="foot">Copyright @Doha’s anesthesiology 12/2026</footer>
 </div>
 <div id="zoom"><button aria-label="Close">&times;</button><img alt=""></div>
+<script src="calculators.js"></script>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, sendPasswordResetEmail, reauthenticateWithCredential, updatePassword, EmailAuthProvider, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -443,6 +455,7 @@ function secIcon(s){
   if(k.indexOf('sound')>-1||k.indexOf('audio')>-1) return '\ud83d\udd0a';
   if(k.indexOf('picture')>-1) return '\ud83d\uddbc\ufe0f';
   if(k.indexOf('mcq')>-1||k.indexOf('question')>-1) return '\u2753';
+  if(k.indexOf('calculator')>-1) return '\ud83e\uddee';
   if(k.indexOf('journal')>-1) return '\ud83d\udcf0';
   if(k.indexOf('topic')>-1) return '\ud83d\udcd8';
   return '\ud83d\udcc2';
@@ -549,6 +562,7 @@ function loadContent(){
     if(!(DATA.sections||[]).some(function(x){return x.id==='summary10'})){ DATA.sections=DATA.sections||[]; var ti=DATA.sections.findIndex(function(x){return isTopics(x)}); DATA.sections.splice(ti>-1?ti+1:DATA.sections.length,0,{id:'summary10',title:'10-Lines Summary',items:[]}); }
     if(!(DATA.sections||[]).some(function(x){return x.id==='youtube'})){ DATA.sections=DATA.sections||[]; var ji=DATA.sections.findIndex(function(x){return /journal/i.test(x.id+' '+x.title)}); DATA.sections.splice(ji>-1?ji+1:DATA.sections.length,0,{id:'youtube',title:'Youtube Education',items:[]}); }
     if(!(DATA.sections||[]).some(function(x){return x.id==='links'})){ DATA.sections=DATA.sections||[]; var yi=DATA.sections.findIndex(function(x){return x.id==='youtube'}); DATA.sections.splice(yi>-1?yi+1:DATA.sections.length,0,{id:'links',title:'Anesthesia Links',items:[]}); }
+    if(window.CALCS){ STATIC.calculators = CALCS.list.map(function(c){ return {title:c.title, body:c.desc, calc:c.id, tags:[c.cat]}; }); if(!(DATA.sections||[]).some(function(x){return x.id==='calculators'})){ DATA.sections=DATA.sections||[]; DATA.sections.push({id:'calculators',title:'Calculators',items:[]}); } }
     (function(){ var S=DATA.sections, f=function(id){return S.findIndex(function(x){return x.id===id})}; var si=f('summary10'), mi=f('mcq'); if(si>-1&&mi>-1){ var mc=S.splice(mi,1)[0]; S.splice(f('summary10')+1,0,mc); var ni=f('mnemonics'); if(ni>-1){ var mn=S.splice(ni,1)[0]; S.splice(f('mcq')+1,0,mn); } } })();
     if(!(DATA.sections||[]).some(function(x){return x.id==='picquiz'})){ var pq=DATA.sections.findIndex(function(x){return x.id==='mcq'}); DATA.sections.splice(pq>-1?pq+1:DATA.sections.length,0,{id:'picquiz',title:'Picture Quiz',items:[]}); }
     DATA.sections=(DATA.sections||[]).filter(function(s){ return !HIDDEN_SECTIONS[s.id]; });
@@ -571,13 +585,14 @@ function openItem(secId, idx){
   if(!s || !allItems(s)[idx]) return;
   var it = allItems(s)[idx];
   $('ivtitle').textContent = it.title;
-  $('ivbody').innerHTML = (it.quizset?quizset(it):media(it)+pics(it)+md(it.body)+(s.id==='picquiz'&&it.options?pquiz(it):quiz(it)))+
+  $('ivbody').innerHTML = it.calc ? CALCS.html(it.calc)+(it.tags||[]).map(function(g){return '<span class="tag">'+esc(g)+'</span>'}).join('') : (it.quizset?quizset(it):media(it)+pics(it)+md(it.body)+(s.id==='picquiz'&&it.options?pquiz(it):quiz(it)))+
     (it.tags||[]).map(function(g){return '<span class="tag">'+esc(g)+'</span>'}).join('');
   if(it.quizset){ [].forEach.call($('ivbody').querySelectorAll('.qcard'),function(c){c._d=it.quizset}); }
   [].forEach.call($('ivbody').querySelectorAll('.pq'),function(c){c._it=it});
   $('itemview').style.display = 'block';
   $('itemview').scrollTop = 0;
   resolveMediaIn($('ivbody'));
+  if(it.calc){ CALCS.bind($('ivbody')); return; }
   if(me && me.uid === ADMIN_UID){
     var bx=document.createElement('div'); bx.className='admdel';
     bx.innerHTML='<button type="button">Delete this item</button><div class="dmsg"></div>';
