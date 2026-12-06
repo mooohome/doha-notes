@@ -410,6 +410,84 @@ add({id:'o2-cyl', title:'Oxygen Cylinder Duration', cat:'Emergency medicine', de
   calc:function(v){ if(!ok(v.p,v.f)||v.f<=0) return null; var m=(v.p-200)*(+v.cyl)/v.f; if(m<0) m=0;
     return {main:'Time left: '+r0(m)+' min ('+r1(m/60)+' h)', lines:['Formula: (gauge pressure - 200 psi safety margin) x factor / flow'], note:'Keeps a 200 psi reserve. 1 bar is about 14.5 psi.'}; }});
 
+/* ---------- BATCH 3 ---------- */
+(function(){
+var dasiItems=[['Take care of yourself (eating, dressing, bathing, toilet)',2.75],['Walk indoors, such as around the house',1.75],['Walk 1 to 2 blocks on level ground',2.75],['Climb a flight of stairs or walk up a hill',5.5],['Run a short distance',8],['Do light work around the house (dusting, washing dishes)',2.7],['Do moderate work around the house (vacuuming, sweeping, carrying groceries)',3.5],['Do heavy work around the house (scrubbing floors, lifting heavy furniture)',8],['Do yard work (raking leaves, weeding, pushing a power mower)',4.5],['Have sexual relations',5.25],['Participate in moderate recreational activities (golf, bowling, dancing, doubles tennis)',6],['Participate in strenuous sports (swimming, singles tennis, football, basketball, skiing)',7.5]];
+add({id:'dasi', title:'Duke Activity Status Index (DASI)', cat:'Anesthesia', desc:'Functional capacity before surgery. Tick the activities the patient can do without symptoms.',
+  fields:dasiItems.map(function(d,i){ return {k:'f'+i,label:d[0],t:'c',pts:d[1]}; }),
+  calc:function(v){ var s=0; dasiItems.forEach(function(d,i){ if(v['f'+i]) s+=d[1]; }); var vo2=0.43*s+9.6, met=vo2/3.5;
+    return {main:'DASI: '+r2(s)+' (maximum 58.2)', lines:['Estimated peak VO2: '+r1(vo2)+' mL/kg/min','Estimated METs: '+r1(met),met<4?'Below 4 METs: poor functional capacity. DASI of 34 or less is linked to more perioperative cardiac events.':'4 METs or more: adequate functional capacity.'], note:'VO2peak = 0.43 x DASI + 9.6; 1 MET = 3.5 mL/kg/min.'}; }});
+
+var cci=[['Myocardial infarction',1],['Congestive heart failure',1],['Peripheral vascular disease',1],['Cerebrovascular disease (stroke or TIA)',1],['Dementia',1],['Chronic pulmonary disease',1],['Connective tissue disease',1],['Peptic ulcer disease',1],['Mild liver disease',1],['Diabetes without end-organ damage',1],['Hemiplegia',2],['Moderate or severe renal disease',2],['Diabetes with end-organ damage',2],['Any tumor without metastases',2],['Leukemia',2],['Lymphoma',2],['Moderate or severe liver disease',3],['Metastatic solid tumor',6],['AIDS',6]];
+var cf=[{k:'age',label:'Age',t:'s',opts:[['Under 50 (0)','0'],['50 to 59 (+1)','1'],['60 to 69 (+2)','2'],['70 to 79 (+3)','3'],['80 or older (+4)','4']]}].concat(cci.map(function(d,i){ return {k:'f'+i,label:d[0],t:'c',pts:d[1]}; }));
+add({id:'charlson', title:'Charlson Comorbidity Index (age-adjusted)', cat:'Anesthesia', desc:'Burden of comorbid disease and estimated 10-year survival.', fields:cf,
+  calc:function(v){ var s=+v.age||0; cci.forEach(function(d,i){ if(v['f'+i]) s+=d[1]; }); var sv=Math.pow(0.983,Math.exp(0.9*s))*100;
+    return {main:'Charlson score: '+s, lines:['Estimated 10-year survival: '+r0(sv)+'%'], note:'Survival formula: 0.983 to the power of e^(0.9 x score). Original weights; scoring updates exist. A guide for prognosis in groups, not for one patient.'}; }});
+
+score({id:'elganzouri', title:'El-Ganzouri Risk Index (EGRI)', cat:'Anesthesia', desc:'Prediction of difficult laryngoscopy and intubation.', label:'EGRI score',
+  items:[
+    {label:'Mouth opening', opts:[['4 cm or more',0],['Less than 4 cm',1]]},
+    {label:'Thyromental distance', opts:[['More than 6.5 cm',0],['6.0 to 6.5 cm',1],['Less than 6.0 cm',2]]},
+    {label:'Modified Mallampati class', opts:[['Class I',0],['Class II',1],['Class III or IV',2]]},
+    {label:'Neck movement', opts:[['More than 90 degrees',0],['80 to 90 degrees',1],['Less than 80 degrees',2]]},
+    {label:'Ability to protrude the lower incisors beyond the upper incisors', opts:[['Can',0],['Edge to edge only',1],['Cannot',2]]},
+    {label:'Weight', opts:[['Under 90 kg',0],['90 to 110 kg',1],['Over 110 kg',2]]},
+    {label:'History of difficult intubation', opts:[['None',0],['Questionable',1],['Definite',2]]}],
+  interpret:function(s){ return {lines:[s>=4?'4 or more: difficult intubation is predicted. Plan a difficult airway approach (videolaryngoscope, awake technique if needed).':'Below 4: difficult intubation is less likely.'], note:'Range 0 to 12. Always have a back-up plan. No score excludes a difficult airway.'}; }});
+
+score({id:'cage', title:'CAGE Questions (alcohol)', cat:'Emergency medicine', desc:'Brief screen for alcohol use disorder.', label:'CAGE score',
+  items:[
+    {label:'Have you ever felt you should Cut down on your drinking?', pts:1},
+    {label:'Have people Annoyed you by criticizing your drinking?', pts:1},
+    {label:'Have you ever felt bad or Guilty about your drinking?', pts:1},
+    {label:'Have you ever had a drink first thing in the morning to steady your nerves or get rid of a hangover (Eye-opener)?', pts:1}],
+  interpret:function(s){ return {lines:[s>=2?'2 or more: clinically significant. Assess further for alcohol use disorder.':s===1?'1: some concern. Ask further questions.':'0: low concern.'], note:'Also consider AUDIT-C for a more sensitive screen.'}; }});
+
+score({id:'abbey', title:'Abbey Pain Scale', cat:'Pain', desc:'Pain in people with dementia who cannot speak.', label:'Abbey score',
+  items:['Vocalization (whimpering, groaning, crying)','Facial expression (tense, frowning, grimacing, frightened)','Change in body language (fidgeting, rocking, guarding, withdrawn)','Behavioral change (confusion, refusing food, change in usual patterns)','Physiological change (temperature, pulse or blood pressure outside normal, sweating, flushing or pallor)','Physical changes (skin tears, pressure areas, arthritis, contractures, previous injuries)'].map(function(n){ return {label:n, opts:[['0 Absent',0],['1 Mild',1],['2 Moderate',2],['3 Severe',3]]}; }),
+  interpret:function(s){ return {lines:[s<=2?'0 to 2: no pain.':s<=7?'3 to 7: mild pain.':s<=13?'8 to 13: moderate pain.':'14 or more: severe pain.'], note:'Score while observing the patient during movement. Repeat after treatment.'}; }});
+
+score({id:'rdos', title:'Respiratory Distress Observation Scale (RDOS)', cat:'Emergency medicine', desc:'Breathlessness in patients who cannot report it.', label:'RDOS score',
+  items:[
+    {label:'Heart rate', opts:[['Below 90',0],['90 to 109',1],['110 or more',2]]},
+    {label:'Respiratory rate', opts:[['18 or below',0],['19 to 30',1],['Above 30',2]]},
+    {label:'Restlessness (non-purposeful movement)', opts:[['None',0],['Occasional, slight movement',1],['Frequent movement',2]]},
+    {label:'Paradoxical breathing pattern', opts:[['Absent',0],['Present',2]]},
+    {label:'Accessory muscle use (rise of clavicle during inspiration)', opts:[['None',0],['Slight rise',1],['Pronounced rise',2]]},
+    {label:'Grunting at end-expiration', opts:[['Absent',0],['Present',2]]},
+    {label:'Nasal flaring', opts:[['Absent',0],['Present',2]]},
+    {label:'Look of fear', opts:[['Absent',0],['Eyes wide open, facial muscles tense, brow furrowed',2]]}],
+  interpret:function(s){ return {lines:[s<3?'Below 3: no or mild respiratory distress.':s<7?'3 to 6: moderate distress.':'7 or more: severe distress.'], note:'Range 0 to 16. Treat the cause and reassess after treatment.'}; }});
+
+score({id:'sms', title:'Simplified Motor Score', cat:'Emergency medicine', desc:'Simplified GCS motor response for head trauma.', label:'Simplified Motor Score',
+  items:[{label:'Best motor response', opts:[['Obeys commands (2)',2],['Localizes pain (1)',1],['Withdraws or worse (0)',0]]}],
+  interpret:function(s){ return {lines:[s===2?'Obeys commands (corresponds to GCS motor 6).':s===1?'Localizes pain (GCS motor 5).':'Withdraws, flexes, extends or no response (GCS motor 4 or less).'], note:'Used for fast triage. It tracks the full GCS in predicting outcome.'}; }});
+
+add({id:'ffm', title:'Fat-Free Mass (FFM)', cat:'Anesthesia', desc:'Predicted fat-free mass, used for dosing drugs such as propofol and remifentanil in obesity.',
+  fields:[{k:'sex',label:'Sex',t:'s',opts:[['Male','m'],['Female','f']]},{k:'wt',label:'Weight',t:'n',unit:'kg'},{k:'h',label:'Height',t:'n',unit:'cm'}],
+  calc:function(v){ if(!ok(v.wt,v.h)) return null; var bmi=v.wt/Math.pow(v.h/100,2), f=v.sex==='f'?9270*v.wt/(8780+244*bmi):9270*v.wt/(6680+216*bmi);
+    return {main:'Fat-free mass: '+r1(f)+' kg', lines:['BMI: '+r1(bmi)+' kg/m2','Fat-free mass is '+r0(100*f/v.wt)+'% of total weight'], note:'Janmahasatian formula. Check the dosing weight recommended for each drug.'}; }});
+
+add({id:'sss', title:'Stanford Sleepiness Scale', cat:'Anesthesia', desc:'Self-rated sleepiness at a point in time.',
+  fields:[{k:'c',label:'Which statement fits best?',t:'s',opts:[['1. Feeling active, vital, alert, wide awake','1'],['2. Functioning at a high level but not at peak; able to concentrate','2'],['3. Relaxed, awake, not at full alertness; responsive','3'],['4. A little foggy, not at peak; let down','4'],['5. Fogginess, beginning to lose interest in staying awake; slowed down','5'],['6. Sleepiness, prefer to be lying down; fighting sleep; woozy','6'],['7. Almost in reverie, sleep onset soon; lost struggle to remain awake','7']]}],
+  calc:function(v){ var c=+v.c; if(!ok(c)) return null; return {main:'Stanford Sleepiness Scale: '+c, lines:[c<=2?'Alert.':c<=4?'Mild sleepiness.':'Marked sleepiness.'], note:'Scores of 1 (alert) to 7 (asleep). Use repeatedly to track change, for example during shift work or after sedation.'}; }});
+
+add({id:'rass', title:'Richmond Agitation-Sedation Scale (RASS)', cat:'Critical care', desc:'Level of sedation or agitation in ICU patients.',
+  fields:[{k:'c',label:'Observed state',t:'s',opts:[['+4 Combative: violent, danger to staff','4'],['+3 Very agitated: pulls or removes tubes or catheters','3'],['+2 Agitated: frequent non-purposeful movement, fights ventilator','2'],['+1 Restless: anxious but movements not aggressive','1'],['0 Alert and calm','0'],['-1 Drowsy: awakens to voice, eye contact for more than 10 seconds','-1'],['-2 Light sedation: briefly awakens to voice, eye contact less than 10 seconds','-2'],['-3 Moderate sedation: movement or eye opening to voice, no eye contact','-3'],['-4 Deep sedation: no response to voice, movement to physical stimulation','-4'],['-5 Unarousable: no response to voice or physical stimulation','-5']]}],
+  calc:function(v){ var c=+v.c; if(!ok(c)) return null; return {main:'RASS: '+(c>0?'+':'')+c, lines:[c>0?'Agitated. Look for pain, delirium, hypoxia and withdrawal before adding sedation.':c===0?'Alert and calm. A common target for light sedation.':c>=-2?'Light sedation range (-1 to -2). Often a target for ventilated patients.':'Deep sedation. Reduce sedatives if deep sedation is not intended.'], note:'Assess by observation first, then voice, then physical stimulus.'}; }});
+
+add({id:'ort', title:'Opioid Risk Tool (ORT)', cat:'Pain', desc:'Screens for the risk of opioid misuse before starting long-term opioid therapy.',
+  fields:[{k:'sex',label:'Sex',t:'s',opts:[['Female','f'],['Male','m']]},
+    {k:'a',label:'Family history of alcohol misuse',t:'c'},{k:'b',label:'Family history of illegal drug misuse',t:'c'},{k:'c',label:'Family history of prescription drug misuse',t:'c'},
+    {k:'d',label:'Personal history of alcohol misuse',t:'c'},{k:'e',label:'Personal history of illegal drug misuse',t:'c'},{k:'f',label:'Personal history of prescription drug misuse',t:'c'},
+    {k:'g',label:'Age 16 to 45',t:'c'},{k:'h',label:'History of preadolescent sexual abuse',t:'c'},
+    {k:'i',label:'Attention deficit disorder, obsessive-compulsive disorder, bipolar disorder or schizophrenia',t:'c'},{k:'j',label:'Depression',t:'c'}],
+  calc:function(v){ var f=v.sex!=='m', s=0;
+    s+=(v.a?(f?1:3):0)+(v.b?(f?2:3):0)+(v.c?4:0)+(v.d?3:0)+(v.e?4:0)+(v.f?5:0)+(v.g?1:0)+(v.h?(f?3:0):0)+(v.i?2:0)+(v.j?1:0);
+    return {main:'ORT score: '+s, lines:[s<=3?'Low risk (0 to 3).':s<=7?'Moderate risk (4 to 7).':'High risk (8 or more).'], note:'This is the original Opioid Risk Tool. It screens risk of aberrant behavior and is not a diagnosis. It is a different tool from ORT-OUD.'}; }});
+
+})();
+
 /* build the public interface */
 var order = {'Anesthesia':0,'Critical care':1,'Pain':2,'Emergency medicine':3};
 C.sort(function(a,b){ return (b.fav?1:0)-(a.fav?1:0) || (order[a.cat]-order[b.cat]); });
