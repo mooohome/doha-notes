@@ -22,7 +22,7 @@ function score(o){
         if(it.opts) s += (+x||0); else if(x) s += it.pts;
       });
       var res = o.interpret(s, v);
-      return {main: (o.label||'Score')+': '+s, lines: res.lines||[], note: res.note};
+      return {main: o.fmt?o.fmt(s):(o.label||'Score')+': '+s, lines: res.lines||[], note: res.note};
     }});
 }
 
@@ -289,6 +289,126 @@ score({id:'wells-pe', title:'Wells Score for Pulmonary Embolism', cat:'Emergency
     {label:'Hemoptysis', pts:1},
     {label:'Malignancy (treatment within 6 months, or palliative)', pts:1}],
   interpret:function(s){ return {lines:[(s<2?'Low':s<=6?'Moderate':'High')+' probability (3 tiers: below 2 low, 2 to 6 moderate, above 6 high).',(s>4?'Two-tier: PE likely (above 4).':'Two-tier: PE unlikely (4 or below).')], note:'PE unlikely: a negative D-dimer rules out PE. PE likely: proceed to imaging.'}; }});
+
+/* ---------- BATCH 2 ---------- */
+score({id:'heart', title:'HEART Score (chest pain)', cat:'Emergency medicine', desc:'Risk of a major adverse cardiac event within 6 weeks in emergency department chest pain.', label:'HEART score',
+  items:[
+    {label:'History', opts:[['Slightly suspicious',0],['Moderately suspicious',1],['Highly suspicious',2]]},
+    {label:'ECG', opts:[['Normal',0],['Non-specific repolarization changes',1],['Significant ST deviation',2]]},
+    {label:'Age', opts:[['Under 45',0],['45 to 64',1],['65 or older',2]]},
+    {label:'Risk factors (hypertension, hypercholesterolemia, diabetes, obesity, smoking, family history)', opts:[['None known',0],['1 or 2 risk factors',1],['3 or more, or known atherosclerotic disease',2]]},
+    {label:'Troponin', opts:[['At or below the normal limit',0],['1 to 3 times the normal limit',1],['More than 3 times the normal limit',2]]}],
+  interpret:function(s){ return {lines:[s<=3?'Low risk (0 to 3): about 1 to 2% risk of a major cardiac event. Early discharge may be reasonable.':s<=6?'Moderate risk (4 to 6): about 12 to 17%. Observation and further testing.':'High risk (7 to 10): about 50 to 65%. Early invasive strategy.'], note:'Use with clinical judgment and local chest pain pathways.'}; }});
+
+score({id:'perc', title:'PERC Rule (pulmonary embolism)', cat:'Emergency medicine', desc:'Rules out pulmonary embolism without further testing in patients with a low clinical suspicion.', label:'PERC criteria present',
+  items:[
+    {label:'Age 50 or older', pts:1},
+    {label:'Heart rate 100 or more', pts:1},
+    {label:'Oxygen saturation below 95% on room air', pts:1},
+    {label:'Unilateral leg swelling', pts:1},
+    {label:'Hemoptysis', pts:1},
+    {label:'Surgery or trauma within 4 weeks needing hospital care', pts:1},
+    {label:'Previous pulmonary embolism or deep vein thrombosis', pts:1},
+    {label:'Exogenous estrogen use', pts:1}],
+  interpret:function(s){ return {lines:[s===0?'PERC negative: all 8 criteria absent. Pulmonary embolism risk is below about 2%, so no D-dimer or imaging is needed if the clinical suspicion is low.':'PERC positive: the rule cannot rule out pulmonary embolism. Continue with the Wells score and D-dimer.'], note:'Only apply when the pre-test probability is low (gestalt below 15%).'}; }});
+
+score({id:'curb65', title:'CURB-65', cat:'Emergency medicine', desc:'Severity of community-acquired pneumonia and need for admission.', label:'CURB-65 score',
+  items:[
+    {label:'Confusion (new disorientation)', pts:1},
+    {label:'Urea above 7 mmol/L (BUN above 19 mg/dL)', pts:1},
+    {label:'Respiratory rate 30 or more per minute', pts:1},
+    {label:'Blood pressure: systolic below 90 or diastolic 60 or below', pts:1},
+    {label:'Age 65 or older', pts:1}],
+  interpret:function(s){ return {lines:[s<=1?'Low risk (mortality about 1 to 3%). Outpatient treatment may be suitable.':s===2?'Moderate risk (mortality about 9%). Consider a short hospital stay or supervised outpatient care.':'High risk (mortality about 15 to 40%). Hospital admission, consider ICU for 4 to 5.'], note:'Also consider oxygenation, comorbidity and social factors.'}; }});
+
+score({id:'nexus', title:'NEXUS Criteria (cervical spine)', cat:'Emergency medicine', desc:'Clinical rule to decide whether a blunt trauma patient needs cervical spine imaging.', label:'Criteria present',
+  items:[
+    {label:'Midline cervical tenderness', pts:1},
+    {label:'Focal neurologic deficit', pts:1},
+    {label:'Altered level of alertness', pts:1},
+    {label:'Evidence of intoxication', pts:1},
+    {label:'Painful distracting injury', pts:1}],
+  interpret:function(s){ return {lines:[s===0?'Low risk: all 5 criteria absent. Cervical spine imaging is not needed.':'Not low risk: one or more criteria present. Cervical spine imaging is needed.'], note:'For blunt trauma. Collar until cleared.'}; }});
+
+score({id:'cchr', title:'Canadian CT Head Rule', cat:'Emergency medicine', desc:'Need for CT in minor head injury (GCS 13 to 15 with loss of consciousness, amnesia or disorientation).', label:'Criteria present', fmt:function(s){ var hi=Math.floor(s+1e-9), med=Math.round((s-hi)*100); return 'High risk criteria: '+hi+', medium risk criteria: '+med; },
+  items:[
+    {label:'HIGH RISK: GCS below 15 at 2 hours after injury', pts:1},
+    {label:'HIGH RISK: suspected open or depressed skull fracture', pts:1},
+    {label:'HIGH RISK: any sign of basal skull fracture (hemotympanum, raccoon eyes, CSF leak, Battle sign)', pts:1},
+    {label:'HIGH RISK: vomiting 2 or more times', pts:1},
+    {label:'HIGH RISK: age 65 or older', pts:1},
+    {label:'MEDIUM RISK: amnesia before impact of 30 minutes or more', pts:0.01},
+    {label:'MEDIUM RISK: dangerous mechanism (pedestrian struck, ejected from vehicle, fall from over 3 feet or 5 stairs)', pts:0.01}],
+  interpret:function(s){ var hi=Math.floor(s+1e-9), med=Math.round((s-hi)*100);
+    return {lines:[hi>0?'High risk criterion present: CT head is indicated (high risk for neurosurgical intervention).':med>0?'Medium risk criterion present: CT head is indicated (risk of brain injury on CT).':'No criteria present: CT head is not required by the rule.'], note:'Not for patients on anticoagulants, with a bleeding disorder, age under 16, or with seizure.'}; }});
+
+score({id:'dn4', title:'DN4 Questionnaire (neuropathic pain)', cat:'Pain', desc:'Screening for neuropathic pain.', label:'DN4 score',
+  items:[
+    {label:'Pain has the character of burning', pts:1},
+    {label:'Pain has the character of painful cold', pts:1},
+    {label:'Pain has the character of electric shocks', pts:1},
+    {label:'Tingling in the same area', pts:1},
+    {label:'Pins and needles in the same area', pts:1},
+    {label:'Numbness in the same area', pts:1},
+    {label:'Itching in the same area', pts:1},
+    {label:'Hypoesthesia to touch in the painful area', pts:1},
+    {label:'Hypoesthesia to pinprick in the painful area', pts:1},
+    {label:'Pain is caused or increased by brushing', pts:1}],
+  interpret:function(s){ return {lines:[s>=4?'4 or more: neuropathic pain is likely.':'Below 4: neuropathic pain is less likely.'], note:'A screening tool. It does not replace clinical examination.'}; }});
+
+score({id:'ciwa', title:'CIWA-Ar (alcohol withdrawal)', cat:'Emergency medicine', desc:'Severity of alcohol withdrawal. Rate each item from the bedside assessment (0 = none, higher = worse).', label:'CIWA-Ar score',
+  items:['Nausea and vomiting','Tremor','Paroxysmal sweats','Anxiety','Agitation','Tactile disturbances','Auditory disturbances','Visual disturbances','Headache or fullness in the head'].map(function(n){ return {label:n+' (0 none to 7 severe)', opts:[['0 None',0],['1 Very mild',1],['2',2],['3',3],['4 Moderate',4],['5',5],['6',6],['7 Severe',7]]}; }).concat([{label:'Orientation and clouding of sensorium', opts:[['0 Oriented',0],['1 Cannot do serial additions',1],['2 Disoriented for date by up to 2 days',2],['3 Disoriented for date by more than 2 days',3],['4 Disoriented for place or person',4]]}]),
+  interpret:function(s){ return {lines:[s<8?'Below 8: minimal or absent withdrawal.':s<16?'8 to 15: mild to moderate withdrawal. Symptom-triggered medication is often started at 8 to 10.':'16 or more: severe withdrawal. High risk of seizures and delirium tremens.'], note:'Score only in patients who can communicate. Reassess regularly.'}; }});
+
+score({id:'ariscat', title:'ARISCAT Score', cat:'Anesthesia', desc:'Risk of postoperative pulmonary complications.', label:'ARISCAT score',
+  items:[
+    {label:'Age', opts:[['50 or younger',0],['51 to 80',3],['Over 80',16]]},
+    {label:'Pre-operative SpO2 (room air)', opts:[['96% or more',0],['91 to 95%',8],['90% or less',24]]},
+    {label:'Respiratory infection in the last month', pts:17},
+    {label:'Pre-operative anemia (hemoglobin 10 g/dL or less)', pts:11},
+    {label:'Surgical incision', opts:[['Peripheral',0],['Upper abdominal',15],['Intrathoracic',24]]},
+    {label:'Duration of surgery', opts:[['Under 2 hours',0],['2 to 3 hours',16],['Over 3 hours',23]]},
+    {label:'Emergency procedure', pts:8}],
+  interpret:function(s){ return {lines:[s<26?'Low risk (below 26): about 1.6% pulmonary complications.':s<45?'Intermediate risk (26 to 44): about 13%.':'High risk (45 or more): about 42%.'], note:'Consider lung expansion, optimization of respiratory disease and lung-protective ventilation.'}; }});
+
+score({id:'sas', title:'Surgical Apgar Score (SAS)', cat:'Anesthesia', desc:'Immediate postoperative risk of major complications or death, from three intraoperative values.', label:'Surgical Apgar score',
+  items:[
+    {label:'Estimated blood loss', opts:[['Over 1000 mL',0],['601 to 1000 mL',1],['101 to 600 mL',2],['100 mL or less',3]]},
+    {label:'Lowest mean arterial pressure', opts:[['Below 40 mmHg',0],['40 to 54 mmHg',1],['55 to 69 mmHg',2],['70 mmHg or more',3]]},
+    {label:'Lowest heart rate', opts:[['Over 85 per minute',0],['76 to 85',1],['66 to 75',2],['56 to 65',3],['55 or below (no pathologic bradyarrhythmia)',4]]}],
+  interpret:function(s){ return {lines:[s<=4?'High risk group (0 to 4): over 50% major complications in the original cohort. Consider ICU or high-dependency care.':s<=6?'Medium risk group (5 to 6).':s<=8?'Lower risk group (7 to 8).':'Lowest risk group (9 to 10).'], note:'Range 0 to 10. Use at the end of surgery to plan postoperative care.'}; }});
+
+add({id:'osm-gap', title:'Serum Osmolal Gap', cat:'Critical care', desc:'Difference between measured and calculated osmolality, for toxic alcohol screening.',
+  fields:[{k:'osm',label:'Measured osmolality',t:'n',unit:'mOsm/kg'},{k:'na',label:'Sodium',t:'n',unit:'mmol/L'},{k:'g',label:'Glucose',t:'n',unit:'mg/dL'},{k:'bun',label:'BUN',t:'n',unit:'mg/dL'},{k:'et',label:'Ethanol (optional)',t:'n',unit:'mg/dL'}],
+  calc:function(v){ if(!ok(v.osm,v.na,v.g,v.bun)) return null; var c=2*v.na+v.g/18+v.bun/2.8+(ok(v.et)?v.et/3.7:0), gap=v.osm-c;
+    return {main:'Osmolal gap: '+r0(gap)+' mOsm/kg', lines:['Calculated osmolality: '+r0(c)+' mOsm/kg',gap>10?'Raised (above 10): consider methanol, ethylene glycol, isopropanol, propylene glycol, or ketoacidosis and lactic acidosis.':'Within the usual range (up to about 10).'], note:'A normal gap does not exclude a late presentation of toxic alcohol poisoning.'}; }});
+
+add({id:'delta', title:'Delta Ratio (delta gap)', cat:'Critical care', desc:'Checks for a mixed acid-base disorder in a high anion gap acidosis.',
+  fields:[{k:'ag',label:'Anion gap',t:'n',unit:'mmol/L'},{k:'hc',label:'Bicarbonate',t:'n',unit:'mmol/L'}],
+  calc:function(v){ if(!ok(v.ag,v.hc)||v.hc>=24) return null; var r=(v.ag-12)/(24-v.hc);
+    return {main:'Delta ratio: '+r2(r), lines:[r<0.4?'Below 0.4: associated non-gap (hyperchloremic) acidosis.':r<0.8?'0.4 to 0.8: mixed high gap and non-gap acidosis.':r<=2?'0.8 to 2: pure high anion gap acidosis.':'Above 2: high gap acidosis with an additional metabolic alkalosis or chronic respiratory acidosis.'], note:'Formula: (anion gap - 12) / (24 - bicarbonate).'}; }});
+
+add({id:'fwd', title:'Free Water Deficit', cat:'Critical care', desc:'Water needed to correct hypernatremia.',
+  fields:[{k:'wt',label:'Weight',t:'n',unit:'kg'},{k:'g',label:'Patient group',t:'s',opts:[['Adult man (0.6)','0.6'],['Adult woman (0.5)','0.5'],['Older man (0.5)','0.5'],['Older woman (0.45)','0.45'],['Child (0.6)','0.6']]},{k:'na',label:'Serum sodium',t:'n',unit:'mmol/L'}],
+  calc:function(v){ if(!ok(v.wt,v.na)) return null; var tbw=v.wt*(+v.g), d=tbw*(v.na/140-1);
+    return {main:'Free water deficit: '+r1(d)+' L', lines:['Total body water: '+r1(tbw)+' L','Formula: TBW x (sodium / 140 - 1)'], note:'Correct sodium by no more than 10 to 12 mmol/L in 24 hours (chronic hypernatremia) to limit brain edema. Add ongoing losses and maintenance.'}; }});
+
+add({id:'hemo', title:'Oxygen Delivery and Hemodynamics', cat:'Critical care', desc:'Arterial oxygen content, oxygen delivery, cardiac index and systemic vascular resistance.',
+  fields:[{k:'hb',label:'Hemoglobin',t:'n',unit:'g/dL'},{k:'sa',label:'SaO2',t:'n',unit:'%'},{k:'pa',label:'PaO2',t:'n',unit:'mmHg'},{k:'co',label:'Cardiac output',t:'n',unit:'L/min'},{k:'bsa',label:'BSA (optional)',t:'n',unit:'m2'},{k:'map',label:'MAP (optional)',t:'n',unit:'mmHg'},{k:'cvp',label:'CVP (optional)',t:'n',unit:'mmHg'}],
+  calc:function(v){ if(!ok(v.hb,v.sa,v.pa,v.co)) return null; var cao2=1.34*v.hb*v.sa/100+0.003*v.pa, lines=['Oxygen delivery (DO2): '+r0(v.co*cao2*10)+' mL/min (normal about 900 to 1100)'];
+    if(ok(v.bsa)&&v.bsa>0) lines.push('Cardiac index: '+r1(v.co/v.bsa)+' L/min/m2 (normal 2.5 to 4.0); DO2 index: '+r0(v.co*cao2*10/v.bsa)+' mL/min/m2');
+    if(ok(v.map,v.cvp)) lines.push('SVR: '+r0(80*(v.map-v.cvp)/v.co)+' dyn.s/cm5 (normal about 800 to 1200)');
+    return {main:'Arterial O2 content: '+r1(cao2)+' mL/dL', lines:lines, note:'CaO2 = 1.34 x Hb x SaO2 + 0.003 x PaO2.'}; }});
+
+add({id:'infusion', title:'Infusion Rate (mcg/kg/min to mL/h)', cat:'Critical care', desc:'Converts a weight-based drug dose into a pump rate.',
+  fields:[{k:'dose',label:'Ordered dose',t:'n',unit:'mcg/kg/min'},{k:'wt',label:'Weight',t:'n',unit:'kg'},{k:'mg',label:'Drug in the bag or syringe',t:'n',unit:'mg'},{k:'vol',label:'Total volume',t:'n',unit:'mL'}],
+  calc:function(v){ if(!ok(v.dose,v.wt,v.mg,v.vol)||v.mg<=0||v.vol<=0) return null; var conc=v.mg*1000/v.vol, rate=v.dose*v.wt*60/conc;
+    return {main:'Pump rate: '+r1(rate)+' mL/h', lines:['Concentration: '+r0(conc)+' mcg/mL','Drug given per hour: '+r1(v.dose*v.wt*60/1000)+' mg'], note:'Double-check the concentration, units and pump setting with a second person.'}; }});
+
+add({id:'o2-cyl', title:'Oxygen Cylinder Duration', cat:'Emergency medicine', desc:'Time left in an oxygen cylinder at a given flow.',
+  fields:[{k:'cyl',label:'Cylinder size',t:'s',opts:[['D (0.16 L/psi)','0.16'],['E (0.28 L/psi)','0.28'],['M (1.56 L/psi)','1.56'],['H (3.14 L/psi)','3.14']]},{k:'p',label:'Gauge pressure',t:'n',unit:'psi'},{k:'f',label:'Flow',t:'n',unit:'L/min'}],
+  calc:function(v){ if(!ok(v.p,v.f)||v.f<=0) return null; var m=(v.p-200)*(+v.cyl)/v.f; if(m<0) m=0;
+    return {main:'Time left: '+r0(m)+' min ('+r1(m/60)+' h)', lines:['Formula: (gauge pressure - 200 psi safety margin) x factor / flow'], note:'Keeps a 200 psi reserve. 1 bar is about 14.5 psi.'}; }});
 
 /* build the public interface */
 var order = {'Anesthesia':0,'Critical care':1,'Pain':2,'Emergency medicine':3};
