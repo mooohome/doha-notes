@@ -701,6 +701,37 @@ add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:
     return {main:'', cards:cards, note:'Rules of thumb that assume a single pattern. Interpret with the clinical picture and trend.'};
   }});
 
+/* ---------- BATCH 5 (items checked against mdcalc.com HEAVEN and CARE pages, ecgwaves.com NVPS page, JEM 2018 HEAVEN abstract) ---------- */
+(function(){
+score({id:'heaven', title:'HEAVEN Criteria (difficult emergency airway)', cat:'Emergency medicine', desc:'Predicts a difficult first-attempt emergency intubation. Count the criteria present.', label:'HEAVEN criteria present',
+  items:[
+    {label:'Hypoxemia: SpO2 93% or less at the time of first laryngoscopy', pts:1},
+    {label:'Extremes of size: child 8 years or younger, or clinical obesity', pts:1},
+    {label:'Anatomic challenge: trauma, mass, swelling, foreign body or other structural problem limiting the view', pts:1},
+    {label:'Vomit, blood or fluid: significant fluid in the pharynx at laryngoscopy', pts:1},
+    {label:'Exsanguination: suspected anemia that could speed desaturation during apnea', pts:1},
+    {label:'Neck: limited cervical movement from immobilization or arthritis', pts:1}],
+  interpret:function(s){ return {lines:[s===0?'No criteria: a difficult first attempt is less likely (first-attempt success was about 94% in the derivation data).':s>=5?'5 or more criteria: first-attempt success was about 43% in the derivation data. Prepare a backup plan.':'Each criterion lowers the chance of first-attempt success. More criteria means higher risk.','With criteria present, consider video laryngoscopy or a bougie, and plan an alternative strategy such as delayed-sequence intubation or a surgical airway.'], note:'Derived in air medical rapid sequence intubation. Use with clinical judgment.'}; }});
+
+score({id:'care', title:'CARE Score (Cardiac Anesthesia Risk Evaluation)', cat:'Anesthesia', desc:'Simple risk class for morbidity and mortality after cardiac surgery.', label:'CARE class',
+  items:[{label:'Patient status', opts:[
+    ['1: stable cardiac disease, no other medical problems, noncomplex surgery',1],
+    ['2: stable cardiac disease, one or more controlled medical problems, noncomplex surgery',2],
+    ['3: any uncontrolled medical problem, OR complex surgery',3],
+    ['4: any uncontrolled medical problem AND complex surgery',4],
+    ['5: chronic or advanced cardiac disease, surgery as a last hope to save or improve life',5]]}],
+  interpret:function(s){ return {lines:[s>=3?'Higher-risk class. Consider enhanced monitoring, optimization of medical problems and multidisciplinary planning.':'Lower-risk class.','Risk rises with the class. Use with other risk indices and clinical judgment.'], note:'Dupuis et al., Anesthesiology 2001. Complex surgery includes reoperation and combined procedures.'}; }});
+
+score({id:'nvps', title:'Nonverbal Pain Scale (NVPS)', cat:'Pain', desc:'Pain assessment in adults who cannot report pain, such as ICU patients.', label:'NVPS',
+  items:[
+    {label:'Face', opts:[['No particular expression or smile',0],['Occasional grimace, tearing, frowning, wrinkled forehead',1],['Frequent grimace, tearing, frowning, wrinkled forehead',2]]},
+    {label:'Activity (movement)', opts:[['Lying quietly, normal position',0],['Seeking attention through movement, or slow cautious movement',1],['Restless, excessive activity, or withdrawal reflexes',2]]},
+    {label:'Guarding', opts:[['Lying quietly, no guarding',0],['Splinting or protecting body parts, tense',1],['Stiff, rigid',2]]},
+    {label:'Physiologic I (heart rate, blood pressure, respiratory rate)', opts:[['Within normal range',0],['Change from baseline in 1 to 2 of the last 3 measurements',1],['Change from baseline in all 3 of the last 3 measurements',2]]},
+    {label:'Physiologic II (skin, pupils, SpO2)', opts:[['Warm, dry skin, normal color and pupils',0],['Dilated pupils, flushing or clammy skin, or SpO2 below 95%',1],['Clammy, pale, or SpO2 below 95% and slow to correct with oxygen',2]]}],
+  interpret:function(s){ return {lines:[s===0?'0: no pain indicated.':s<=2?'1 to 2: low suspicion of pain. Observe the trend and reassess.':s<=5?'3 to 5: moderate suspicion of pain. Evaluate and adjust analgesia, and exclude other causes (delirium, anxiety, hypoxia).':'6 to 10: strong suspicion of pain. Treat unless there is another explanation, then reassess.'], note:'Range 0 to 10. A behavioral surrogate. Fever, shock, hypoxia and vasopressors can raise the score without pain.'}; }});
+})();
+
 /* build the public interface */
 var order = {'Anesthesia':0,'Critical care':1,'Pain':2,'Emergency medicine':3};
 C.sort(function(a,b){ return Number(b.fav||0)-Number(a.fav||0) || (order[a.cat]-order[b.cat]); });
