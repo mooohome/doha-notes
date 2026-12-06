@@ -91,6 +91,12 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 .hint{font-size:12px;color:var(--mut);margin:3px 0 0}
 .go{width:100%;margin-top:16px;padding:12px;border:0;border-radius:10px;background:var(--teal);color:#fff;font:inherit;font-size:16px;font-weight:600}
 .amsg{margin-top:10px;font-size:14px;color:#b03030;min-height:1em}
+.locked{background:#fff;border:1px solid #e3ebf1;border-radius:12px;padding:16px;margin:8px 0}
+.mrow{background:#fff;border:1px solid #e3ebf1;border-radius:12px;padding:12px;margin-bottom:10px}
+.mhead{font-size:13px;color:#40566b;margin-bottom:6px}
+.mdate{color:#6b7c88;font-weight:400}
+.mbody{font-size:15px;white-space:pre-wrap;margin-bottom:8px}
+.mdel{background:none;border:1px solid #c0392b;color:#c0392b;border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer}
 /* admin */
 #addbtn{flex:none;border:1px solid var(--teal);background:#fff;color:var(--teal)}
 #admin{display:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 16px}
@@ -130,8 +136,8 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
     <div id="upfields" style="display:none">
       <label>First name</label><input class="in" id="fn" autocomplete="given-name">
       <label>Family name</label><input class="in" id="ln" autocomplete="family-name">
-      <label>Invite code</label><input class="in" id="icode" autocomplete="off">
-      <p class="hint">Ask the site owner for the invite code.</p>
+      <label>Invite code (optional)</label><input class="in" id="icode" autocomplete="off">
+      <p class="hint">An invite code unlocks all sections. Without a code you can still read Mnemonics, Case discussion, Journals, Youtube Education and Anesthesia Links. To have full access you should have a code. To get a code please contact the admin.</p>
     </div>
     <label>Email</label><input class="in" id="em" type="email" autocomplete="email">
     <label>Password</label><input class="in" id="pw" type="password" autocomplete="current-password">
@@ -194,7 +200,7 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
   <div class="amsg" id="del-msg"></div>
   <hr>
   <h3>Invite code</h3>
-  <p class="hint">New registrations need this code. Change it any time; existing accounts keep working.</p>
+  <p class="hint">New registrations need this code for full access. Without a code they can still register and read Mnemonics, Case discussion, Journals, Youtube Education and Anesthesia Links. Change it any time; existing accounts keep working.</p>
   <label>Invite code</label><input class="in" id="inv-code" autocomplete="off">
   <button class="go" id="inv-go">Save invite code</button>
   <div class="amsg" id="inv-msg"></div>
@@ -211,13 +217,14 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, sendPasswordResetEmail, reauthenticateWithCredential, updatePassword, EmailAuthProvider, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, collection, getDocs, deleteDoc, query, orderBy, Bytes } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, getDoc, setDoc, collection, getDocs, deleteDoc, query, orderBy, Bytes, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 var ADMIN_UID = 'r2a6UAgZWhgIAfMVHbhaUHpFvwJ2';
 var app = initializeApp({"apiKey":"AIzaSyDEe2C2kGwBuvDYF4wuU9YVTRcIrz_Mu0I","authDomain":"doha-anesthesiology.firebaseapp.com","projectId":"doha-anesthesiology","storageBucket":"doha-anesthesiology.firebasestorage.app","messagingSenderId":"1076484208899","appId":"1:1076484208899:web:2b3e9d152197ae590c1136"});
 var auth = getAuth(app), db = getFirestore(app);
 var $ = function(i){return document.getElementById(i)};
-var STATIC = {}, DATA = null, sec = 'all', term = '', me = null, view = 'home';
+var STATIC = {}, DATA = null, sec = 'all', term = '', me = null, view = 'home', TIER = null;
+var RESTRICTED_SECTIONS = {summary10:1, mcq:1, picquiz:1, videos:1, topics:1, sound:1};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function inline(s){
   s=esc(s);
@@ -323,7 +330,7 @@ var L='ABCDEF';
 function isTopics(s){ return /topic/i.test(s.id+' '+s.title); }
 function allItems(s){ return isTopics(s) ? (STATIC.topics||[]).concat(s.items||[]) : (s.items||[]).concat(STATIC[s.id]||[]); }
 function loadStatic(){
-  var files=STUDY_JSON.concat(PICQUIZ_SETS.map(function(s){return s.json}));
+  var files = TIER==='free' ? STUDY_JSON.filter(function(f){ return /^(mnemonics|yt|links)-/.test(f); }) : STUDY_JSON.concat(PICQUIZ_SETS.map(function(s){return s.json}));
   return Promise.all(files.map(function(f){
     return loadJsonMedia('data-'+f.replace(/\.json$/,'')).then(function(d){
       if(d) return d;
@@ -436,8 +443,9 @@ function secIcon(s){
 function homeTiles(){
   var h='<h2>Sections</h2><div class="home">';
   (DATA.sections||[]).forEach(function(s){
+    var locked = TIER==='free' && RESTRICTED_SECTIONS[s.id];
     var n=allItems(s).length;
-    h+='<button class="tile" data-sec="'+esc(s.id)+'"><span class="tico">'+secIcon(s)+'</span><span class="tname">'+esc(s.title)+'</span><span class="tcount">'+n+(n===1?' item':' items')+'</span></button>';
+    h+='<button class="tile" data-sec="'+esc(s.id)+'"><span class="tico">'+secIcon(s)+'</span><span class="tname">'+esc(s.title)+'</span><span class="tcount">'+(locked?'Full access':n+(n===1?' item':' items'))+'</span></button>';
   });
   return h+'</div>';
 }
@@ -452,6 +460,7 @@ function render(){
   if(me) nav += '<button id="profbtn">Profile</button>';
   if(me && me.uid === ADMIN_UID) nav += '<button id="addbtn">+ Add</button>';
   if(me && me.uid === ADMIN_UID) nav += '<button id="usersbtn">Users</button>';
+  if(me && me.uid === ADMIN_UID) nav += '<button id="msgsbtn">Messages</button>';
   $('nav').innerHTML = nav;
   var t=term.toLowerCase();
   if(view==='home' && !t){
@@ -462,6 +471,10 @@ function render(){
   var html='', n=0;
   (DATA.sections||[]).forEach(function(s){
     if(sec!=='all' && sec!==s.id) return;
+    if(TIER==='free' && RESTRICTED_SECTIONS[s.id]){
+      if(sec===s.id && !t){ n++; html += '<h2>'+esc(s.title)+'</h2>'+lockedHtml(); }
+      return;
+    }
     var rows='';
     allItems(s).forEach(function(it, idx){
       if(t && !itemMatches(it, t)) return;
@@ -475,9 +488,19 @@ function render(){
   $('nav').style.setProperty('--hh', document.querySelector('header').offsetHeight+'px');
   $('nav').style.top = document.querySelector('header').offsetHeight+'px';
 }
+function saveSite(){
+  var free = {title: DATA.title, updated: DATA.updated, sections: (DATA.sections||[]).map(function(x){ return RESTRICTED_SECTIONS[x.id] ? {id:x.id, title:x.title, items:[]} : x; })};
+  var rest = {sections: (DATA.sections||[]).filter(function(x){ return RESTRICTED_SECTIONS[x.id]; }).map(function(x){ return {id:x.id, title:x.title, items:x.items||[]}; })};
+  return setDoc(doc(db,'site','content'), free).then(function(){ return setDoc(doc(db,'site','restricted'), rest); });
+}
 function loadContent(){
-  return loadStatic().then(function(){return getDoc(doc(db,'site','content')).then(function(s){
+  return loadStatic().then(function(){
+  var reads = [getDoc(doc(db,'site','content'))];
+  if(TIER !== 'free') reads.push(getDoc(doc(db,'site','restricted')).catch(function(){ return null; }));
+  return Promise.all(reads).then(function(rr){
+    var s = rr[0], rs = rr[1];
     DATA = s.exists() ? s.data() : {title:"Doha's anesthesiology", sections:[]};
+    if(rs && rs.exists()){ (rs.data().sections||[]).forEach(function(rsec){ var ex = (DATA.sections||[]).find(function(x){ return x.id===rsec.id; }); if(ex){ ex.items = rsec.items || []; } else { DATA.sections.push(rsec); } }); }
     if(!(DATA.sections||[]).some(function(x){return x.id==='mnemonics'})){ DATA.sections=DATA.sections||[]; var mi=DATA.sections.findIndex(function(x){return x.id==='mcq'}); DATA.sections.splice(mi>-1?mi+1:DATA.sections.length,0,{id:'mnemonics',title:'Mnemonics',items:[]}); }
     if(!(DATA.sections||[]).some(function(x){return x.id==='summary10'})){ DATA.sections=DATA.sections||[]; var ti=DATA.sections.findIndex(function(x){return isTopics(x)}); DATA.sections.splice(ti>-1?ti+1:DATA.sections.length,0,{id:'summary10',title:'10-Lines Summary',items:[]}); }
     if(!(DATA.sections||[]).some(function(x){return x.id==='youtube'})){ DATA.sections=DATA.sections||[]; var ji=DATA.sections.findIndex(function(x){return /journal/i.test(x.id+' '+x.title)}); DATA.sections.splice(ji>-1?ji+1:DATA.sections.length,0,{id:'youtube',title:'Youtube Education',items:[]}); }
@@ -489,6 +512,15 @@ function loadContent(){
   })}).catch(function(){
     $('main').innerHTML = '<div class="err">Could not load content.</div>';
   });
+}
+function lockedHtml(){
+  return '<div class="locked"><p style="margin-top:0"><b>This section needs full access.</b></p><p>To have full access you should have a code. To get a code please contact the admin.</p><button class="go" id="ct-open">Contact the admin</button><p class="hint" style="display:block;margin-top:10px">You can also enter an invite code any time in your Profile.</p></div>';
+}
+function openContact(){
+  if(!me) return;
+  $('ivtitle').textContent='Contact the admin';
+  $('ivbody').innerHTML='<div style="padding:16px"><p class="pval">Send a short message to the admin, for example to ask for an invite code. The admin reads it inside this site. No email address or phone number is shown.</p><textarea class="in" id="ct-text" rows="5" maxlength="500" placeholder="Your message (up to 500 characters)"></textarea><button class="go" id="ct-send">Send message</button><div class="amsg" id="ct-msg"></div></div>';
+  $('itemview').style.display='block'; $('itemview').scrollTop=0;
 }
 function openItem(secId, idx){
   var s = (DATA.sections||[]).find(function(x){return x.id===secId});
@@ -528,7 +560,7 @@ async function deleteItem(s, it, msgEl){
       var k2=(s.items||[]).indexOf(it);
       if(k2<0){ msgEl.textContent='Could not find this item.'; return; }
       s.items.splice(k2,1);
-      await setDoc(doc(db,'site','content'), DATA);
+      await saveSite();
     }
     closeItem(); render();
   }catch(e){ msgEl.textContent='Could not delete: '+(e.code||'')+' '+e.message; }
@@ -555,6 +587,23 @@ function openUsers(){
     $('ivbody').innerHTML=usersHtml(list);
   }).catch(function(){ $('ivbody').innerHTML='<div class="err">Could not load the profiles.</div>'; });
 }
+/* messages for the admin: one document per sender, read and delete */
+function openMessages(){
+  $('ivtitle').textContent='Messages';
+  $('ivbody').innerHTML='<div class="err">Loading...</div>';
+  $('itemview').style.display='block'; $('itemview').scrollTop=0;
+  getDocs(collection(db,'messages')).then(function(snap){
+    var rows=[];
+    snap.forEach(function(d){ var m=d.data(); rows.push({id:d.id, name:m.name||'', email:m.email||'', text:m.text||'', at:(m.at&&m.at.toDate)?m.at.toDate():null}); });
+    rows.sort(function(a,b){ return (b.at?b.at.getTime():0)-(a.at?a.at.getTime():0); });
+    var h='<div style="padding:16px">';
+    if(!rows.length) h+='<div class="empty">No messages yet.</div>';
+    rows.forEach(function(r){
+      h+='<div class="mrow"><div class="mhead"><b>'+esc(r.name)+'</b> &lt;'+esc(r.email)+'&gt;'+(r.at?' <span class="mdate">'+esc(r.at.toLocaleString())+'</span>':'')+'</div><div class="mbody">'+esc(r.text)+'</div><button class="mdel" data-mid="'+esc(r.id)+'">Delete</button></div>';
+    });
+    $('ivbody').innerHTML=h+'</div>';
+  }).catch(function(){ $('ivbody').innerHTML='<div class="err">Could not load the messages.</div>'; });
+}
 /* profile: any signed-in user can see it; password change lives here */
 function openProfile(){
   if(!me) return;
@@ -572,6 +621,9 @@ function openProfile(){
     '<label class="plab">Family name</label><input class="in" id="pn-ln">'+
     '<button class="go" id="pn-go">Save name</button>'+
     '<div class="amsg" id="pn-msg"></div>'+
+    '<h3 style="margin:18px 0 2px">Access</h3>'+
+    '<div class="pval" id="ptier">'+(TIER==='free'?'Limited access: Mnemonics, Case discussion, Journals, Youtube Education and Anesthesia Links':'Full access')+'</div>'+
+    (TIER==='free'?'<p class="hint" style="display:block">To have full access you should have a code. To get a code please contact the admin.</p><label class="plab">Invite code</label><input class="in" id="px-code" autocomplete="off"><button class="go" id="px-go">Unlock full access</button><div class="amsg" id="px-msg"></div>':'')+
     '<h3 style="margin:18px 0 2px">Change password</h3>'+
     '<label class="plab">Current password</label><input class="in" id="pc-cur" type="password" autocomplete="current-password">'+
     '<label class="plab">New password</label><input class="in" id="pc-new" type="password" autocomplete="new-password">'+
@@ -611,6 +663,35 @@ $('ivbody').addEventListener('change', function(e){
   r.readAsDataURL(f);
 });
 $('ivbody').addEventListener('click', async function(e){
+  if(e.target.classList && e.target.classList.contains('mdel')){
+    var mid=e.target.getAttribute('data-mid'); e.target.textContent='Deleting...';
+    try{ await deleteDoc(doc(db,'messages',mid)); openMessages(); }catch(de){ e.target.textContent='Could not delete.'; }
+    return;
+  }
+  if(e.target.id==='ct-send'){
+    var cm=$('ct-msg'), tx=$('ct-text').value.trim();
+    if(!tx){ cm.textContent='Write a message first.'; return; }
+    cm.textContent='Sending...';
+    try{
+      var cnm='';
+      try{ var cus=await getDoc(doc(db,'users',me.uid)); if(cus.exists()) cnm=((cus.data().firstName||'')+' '+(cus.data().familyName||'')).trim(); }catch(fe){}
+      await setDoc(doc(db,'messages',me.uid), {text: tx.slice(0,500), name: cnm||'(no name)', email: me.email||'', at: serverTimestamp()});
+      $('ct-text').value='';
+      cm.textContent='Message sent. The admin will read it inside this site.';
+    }catch(se){ cm.textContent = se.code==='permission-denied' ? 'You can send one message per hour. Please try again later.' : ('Error: '+(se.code||'')+' '+se.message); }
+    return;
+  }
+  if(e.target.id==='px-go'){
+    var xm=$('px-msg'), xc=$('px-code').value.trim();
+    if(!xc){ xm.textContent='Enter the invite code.'; return; }
+    try{
+      await setDoc(doc(db,'members',me.uid), {code: xc, tier: 'full'}, {merge: true});
+      TIER='full';
+      xm.textContent='Full access unlocked. Loading...';
+      setTimeout(function(){ closeItem(); sec='all'; view='home'; term=''; $('q').value=''; loadContent(); }, 800);
+    }catch(xe){ xm.textContent = xe.code==='permission-denied' ? 'Wrong invite code.' : ('Error: '+(xe.code||'')+' '+xe.message); }
+    return;
+  }
   if(e.target.id==='pp-go'){
     var pmsg=$('pp-msg');
     if(!pendingPhoto){ pmsg.textContent='Choose a photo first.'; return; }
@@ -697,7 +778,7 @@ $('a-go').addEventListener('click', async function(){
       item.url = url;
     }
     DATA.sections.forEach(function(s){ if(s.id===secId) s.items.push(item); });
-    await setDoc(doc(db,'site','content'), DATA);
+    await saveSite();
     $('a-title').value=''; $('a-body').value=''; $('a-url').value=''; $('a-file').value=''; $('a-opts').value=''; $('a-expl').value=''; $('a-more').value='';
     msg.textContent = 'Added.';
     render();
@@ -787,6 +868,7 @@ $('ivbody').addEventListener('click', handlePq);
 $('ivbody').addEventListener('click', handleImgTap);
 $('zoom').addEventListener('click', function(e){ if(e.target.tagName==='BUTTON'||e.target.tagName==='DIV') this.style.display='none'; });
 $('main').addEventListener('click', function(e){
+  if(e.target && e.target.id==='ct-open'){ openContact(); return; }
   var tl = e.target.closest('.tile');
   if(tl){ sec = tl.getAttribute('data-sec'); view = 'list'; render(); return; }
   var r = e.target.closest('.row'); if(!r) return;
@@ -800,6 +882,7 @@ $('nav').addEventListener('click', function(e){
   var b = e.target.closest('button'); if(!b) return;
   if(b.id==='profbtn'){ openProfile(); return; }
   if(b.id==='usersbtn'){ openUsers(); return; }
+  if(b.id==='msgsbtn'){ openMessages(); return; }
   if(b.id==='addbtn'){ var a=$('admin'); a.style.display = a.style.display==='block'?'none':'block'; setupAdmin(); return; }
   var sv = b.getAttribute('data-s');
   if(sv==='home'){ view = 'home'; render(); return; }
@@ -834,13 +917,12 @@ $('go').addEventListener('click', async function(){
   if(mode==='up'){
     var fn = $('fn').value.trim(), ln = $('ln').value.trim(), code = $('icode').value.trim();
     if(!fn || !ln){ msg.textContent = 'Enter your first and family name.'; return; }
-    if(!code){ msg.textContent = 'Enter the invite code.'; return; }
     if(!/^(?=.*[A-Z]).{8,}$/.test(pw)){ msg.textContent = 'Password must be at least 8 characters with at least one capital letter.'; return; }
     try{
       joining = true;
       var cred = await createUserWithEmailAndPassword(auth, em, pw);
       try{
-        await setDoc(doc(db,'members',cred.user.uid), {code: code});
+        await setDoc(doc(db,'members',cred.user.uid), {code: code, tier: code ? 'full' : 'free'});
       }catch(pe){
         try{ await deleteUser(cred.user); }catch(de){}
         joining = false;
@@ -889,7 +971,9 @@ $('v-done').addEventListener('click', async function(){
     await u.reload();
     if(!u.emailVerified){ msg.textContent='Your email is not verified yet. Open the link in the email first.'; return; }
     await u.getIdToken(true);
-    me = u; enterApp();
+    me = u;
+    try{ var mdoc=await getDoc(doc(db,'members',u.uid)); TIER=(mdoc.exists() && mdoc.data().tier==='free')?'free':'full'; }catch(te){ TIER='full'; }
+    enterApp();
   }catch(e){ msg.textContent='Error: '+(e.code||e.message); }
 });
 var vlock=false;
@@ -908,16 +992,16 @@ onAuthStateChanged(auth, function(u){
   me = u;
   if(u && joining){ return; }
   if(!u){ hideVerify(); $('auth').style.display='block'; $('app').style.display='none'; return; }
-  if(u.uid === ADMIN_UID){ enterApp(); return; }
+  if(u.uid === ADMIN_UID){ TIER='full'; enterApp(); return; }
   Promise.all([
     getDoc(doc(db,'members',u.uid)).catch(function(){ return null; }),
     getDoc(doc(db,'users',u.uid)).catch(function(){ return null; })
   ]).then(async function(r){
     var isMem = r[0] && r[0].exists(), isLegacy = !isMem && r[1] && r[1].exists();
-    if(isLegacy){ enterApp(); return; }
+    if(isLegacy){ TIER='full'; enterApp(); return; }
     if(isMem){
       try{ await u.reload(); }catch(e){}
-      if(u.emailVerified){ try{ await u.getIdToken(true); }catch(e){} enterApp(); }
+      if(u.emailVerified){ try{ await u.getIdToken(true); }catch(e){} TIER=(r[0].data().tier==='free')?'free':'full'; enterApp(); }
       else showVerify(u, true);
       return;
     }
