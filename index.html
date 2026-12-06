@@ -28,6 +28,9 @@ header h1{margin:0;font-size:20px}
 header small{color:#a9c4d3}
 #q{width:100%;margin-top:10px;padding:10px 12px;border-radius:10px;border:0;font:inherit}
 #signout{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;background:none;border:1px solid #4a6a7d;color:#cfe2ec;border-radius:8px;padding:4px 10px;font-size:13px}
+#forgot{background:none;border:0;color:#2a9d8f;font-size:13px;margin-top:6px;cursor:pointer;text-decoration:underline}
+.plab{display:block;font-size:12.5px;color:#445566;margin:12px 0 5px;font-weight:600}
+.pval{font-size:14px;color:#223344;margin-bottom:4px}
 nav{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:var(--hh,96px);z-index:4}
 nav button{flex:none;border:1px solid var(--line);background:#fff;color:var(--ink);padding:6px 14px;border-radius:999px;font:inherit;font-size:14px}
 nav button.on{background:var(--teal);border-color:var(--teal);color:#fff}
@@ -127,12 +130,24 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
     <div id="upfields" style="display:none">
       <label>First name</label><input class="in" id="fn" autocomplete="given-name">
       <label>Family name</label><input class="in" id="ln" autocomplete="family-name">
+      <label>Invite code</label><input class="in" id="icode" autocomplete="off">
+      <p class="hint">Ask the site owner for the invite code.</p>
     </div>
     <label>Email</label><input class="in" id="em" type="email" autocomplete="email">
     <label>Password</label><input class="in" id="pw" type="password" autocomplete="current-password">
     <p class="hint" id="pwhint" style="display:none">At least 8 characters with at least one capital letter.</p>
     <button class="go" id="go">Sign in</button>
+    <button id="forgot">Forgot password?</button>
     <div class="amsg" id="amsg"></div>
+    <div id="vbox" style="display:none">
+      <h3 style="margin:14px 0 6px">Check your email</h3>
+      <p class="sub" id="vtext"></p>
+      <p class="hint" style="display:block">Open the link in that email, then come back here and tap the button below. Look in your spam or junk folder if you do not see it within a few minutes.</p>
+      <button class="go" id="v-done">I have verified my email</button>
+      <button class="go" id="v-resend" style="background:none;border:1px solid #2a9d8f;color:#2a9d8f;margin-top:8px">Send the email again</button>
+      <button id="v-out" style="background:none;border:0;color:#6b7c88;font-size:13px;margin-top:10px;text-decoration:underline">Sign out</button>
+      <div class="amsg" id="vmsg"></div>
+    </div>
   </div>
 <footer class="foot">Copyright @Doha’s anesthesiology 12/2026</footer>
 </div>
@@ -174,9 +189,15 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
   <input class="in" id="dev-file" type="file" accept=".json,application/json">
   <button class="go" id="dev-go">Import from this device</button>
   <div class="amsg" id="dev-msg"></div>
-  <label>Remove a file from the database (type its exact file name)</label><input class="in" id="del-name" placeholder="picquiz-test.json">
+  <label>Remove a file from the database (type its exact file name)</label><input class="in" id="del-name" placeholder="picquiz-13.json">
   <button class="go" id="del-go">Remove from database</button>
   <div class="amsg" id="del-msg"></div>
+  <hr>
+  <h3>Invite code</h3>
+  <p class="hint">New registrations need this code. Change it any time; existing accounts keep working.</p>
+  <label>Invite code</label><input class="in" id="inv-code" autocomplete="off">
+  <button class="go" id="inv-go">Save invite code</button>
+  <div class="amsg" id="inv-msg"></div>
 </div>
 <main id="main"><div class="empty">Loading...</div></main>
 <footer class="foot">Copyright @Doha’s anesthesiology 12/2026</footer>
@@ -189,7 +210,7 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 <div id="zoom"><button aria-label="Close">&times;</button><img alt=""></div>
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, sendPasswordResetEmail, reauthenticateWithCredential, updatePassword, EmailAuthProvider, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, collection, getDocs, deleteDoc, query, orderBy, Bytes } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 var ADMIN_UID = 'r2a6UAgZWhgIAfMVHbhaUHpFvwJ2';
@@ -428,6 +449,7 @@ function render(){
   var nav = '<button data-s="home" class="'+(view==='home'?'on':'')+'">Home</button>';
   nav += '<button data-s="all" class="'+(view==='list'&&sec==='all'?'on':'')+'">All</button>';
   (DATA.sections||[]).forEach(function(s){nav += '<button data-s="'+esc(s.id)+'" class="'+(view==='list'&&sec===s.id?'on':'')+'">'+esc(s.title)+'</button>'});
+  if(me) nav += '<button id="profbtn">Profile</button>';
   if(me && me.uid === ADMIN_UID) nav += '<button id="addbtn">+ Add</button>';
   if(me && me.uid === ADMIN_UID) nav += '<button id="usersbtn">Users</button>';
   $('nav').innerHTML = nav;
@@ -533,6 +555,99 @@ function openUsers(){
     $('ivbody').innerHTML=usersHtml(list);
   }).catch(function(){ $('ivbody').innerHTML='<div class="err">Could not load the profiles.</div>'; });
 }
+/* profile: any signed-in user can see it; password change lives here */
+function openProfile(){
+  if(!me) return;
+  $('ivtitle').textContent='Profile';
+  $('ivbody').innerHTML='<div style="padding:16px">'+
+    '<label class="plab">Profile photo</label>'+
+    '<img id="pphoto" alt="" style="width:96px;height:96px;border-radius:50%;object-fit:cover;background:#e3ebf1;display:none">'+
+    '<div class="pval" id="pphoto-none">No photo yet.</div>'+
+    '<input class="in" id="pp-file" type="file" accept="image/*">'+
+    '<button class="go" id="pp-go" style="display:none">Save photo</button>'+
+    '<div class="amsg" id="pp-msg"></div>'+
+    '<label class="plab">Email</label><div class="pval">'+esc(me.email||'')+'</div>'+
+    '<div class="pval" id="pname"></div>'+
+    '<label class="plab">First name</label><input class="in" id="pn-fn">'+
+    '<label class="plab">Family name</label><input class="in" id="pn-ln">'+
+    '<button class="go" id="pn-go">Save name</button>'+
+    '<div class="amsg" id="pn-msg"></div>'+
+    '<h3 style="margin:18px 0 2px">Change password</h3>'+
+    '<label class="plab">Current password</label><input class="in" id="pc-cur" type="password" autocomplete="current-password">'+
+    '<label class="plab">New password</label><input class="in" id="pc-new" type="password" autocomplete="new-password">'+
+    '<p class="hint" style="display:block">At least 8 characters with at least one capital letter.</p>'+
+    '<label class="plab">Repeat new password</label><input class="in" id="pc-new2" type="password" autocomplete="new-password">'+
+    '<button class="go" id="pc-go">Change password</button>'+
+    '<div class="amsg" id="pc-msg"></div>'+
+    '</div>';
+  $('itemview').style.display='block'; $('itemview').scrollTop=0;
+  getDoc(doc(db,'users',me.uid)).then(function(s){ if(s.exists()){ var d=s.data(), nm=((d.firstName||'')+' '+(d.familyName||'')).trim(); if(nm) $('pname').textContent=nm; $('pn-fn').value=d.firstName||''; $('pn-ln').value=d.familyName||''; } }).catch(function(){});
+  getDoc(doc(db,'profiles',me.uid)).then(function(s){ if(s.exists() && s.data().photo){ var im=$('pphoto'); im.src=s.data().photo; im.style.display='block'; $('pphoto-none').style.display='none'; } }).catch(function(){});
+}
+/* profile photo: resized on the device to a small JPEG (metadata stripped), stored only in the protected database */
+var pendingPhoto=null;
+$('ivbody').addEventListener('change', function(e){
+  if(e.target.id!=='pp-file') return;
+  var f=e.target.files && e.target.files[0], msg=$('pp-msg');
+  if(!f) return;
+  if(!/^image\//.test(f.type)){ msg.textContent='Choose an image file.'; return; }
+  msg.textContent='';
+  var r=new FileReader();
+  r.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var M=256, s=Math.min(1, M/Math.max(img.width,img.height));
+      var c=document.createElement('canvas');
+      c.width=Math.max(1,Math.round(img.width*s)); c.height=Math.max(1,Math.round(img.height*s));
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      pendingPhoto=c.toDataURL('image/jpeg',0.82);
+      var im=$('pphoto'); im.src=pendingPhoto; im.style.display='block'; $('pphoto-none').style.display='none';
+      $('pp-go').style.display='block';
+      msg.textContent='Ready. Tap Save photo.';
+    };
+    img.onerror=function(){ msg.textContent='Could not read that image.'; };
+    img.src=r.result;
+  };
+  r.readAsDataURL(f);
+});
+$('ivbody').addEventListener('click', async function(e){
+  if(e.target.id==='pp-go'){
+    var pmsg=$('pp-msg');
+    if(!pendingPhoto){ pmsg.textContent='Choose a photo first.'; return; }
+    try{
+      await setDoc(doc(db,'profiles',me.uid), {photo: pendingPhoto});
+      $('pp-go').style.display='none'; pendingPhoto=null;
+      pmsg.textContent='Photo saved.';
+    }catch(pe){ pmsg.textContent='Error: '+(pe.code||'')+' '+pe.message; }
+    return;
+  }
+  if(e.target.id==='pn-go'){
+    var nmsg=$('pn-msg'), nfn=$('pn-fn').value.trim(), nln=$('pn-ln').value.trim();
+    if(!nfn || !nln){ nmsg.textContent='Enter your first and family name.'; return; }
+    try{
+      await setDoc(doc(db,'users',me.uid), {firstName: nfn, familyName: nln}, {merge: true});
+      $('pname').textContent=nfn+' '+nln;
+      nmsg.textContent='Name saved.';
+    }catch(ne){ nmsg.textContent='Error: '+(ne.code||'')+' '+ne.message; }
+    return;
+  }
+  if(e.target.id!=='pc-go') return;
+  var msg=$('pc-msg'); msg.textContent='';
+  var cur=$('pc-cur').value, nw=$('pc-new').value, nw2=$('pc-new2').value;
+  if(!cur){ msg.textContent='Enter your current password.'; return; }
+  if(!/^(?=.*[A-Z]).{8,}$/.test(nw)){ msg.textContent='New password must be at least 8 characters with at least one capital letter.'; return; }
+  if(nw!==nw2){ msg.textContent='The new passwords do not match.'; return; }
+  try{
+    await reauthenticateWithCredential(me, EmailAuthProvider.credential(me.email, cur));
+    await updatePassword(me, nw);
+    $('pc-cur').value=''; $('pc-new').value=''; $('pc-new2').value='';
+    msg.textContent='Password changed.';
+  }catch(err){
+    msg.textContent=(err.code==='auth/wrong-password'||err.code==='auth/invalid-credential') ? 'Current password is wrong.' :
+      err.code==='auth/too-many-requests' ? 'Too many tries. Wait a minute and try again.' :
+      ('Error: '+(err.code||'')+' '+err.message);
+  }
+});
 function closeItem(){
   $('itemview').style.display = 'none';
   $('ivbody').innerHTML = '';
@@ -544,6 +659,7 @@ function setupAdmin(){
   if(!me || me.uid !== ADMIN_UID) return;
   var sel = $('a-sec');
   sel.innerHTML = (DATA.sections||[]).map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.title)+'</option>'}).join('');
+  getDoc(doc(db,'config','invite')).then(function(s){ if(s.exists()) $('inv-code').value = s.data().code || ''; }).catch(function(){});
 }
 $('a-sec').addEventListener('change', function(){ var v=$('a-sec').value; $('mcqfields').style.display = (v==='mcq'||v==='picquiz') ? 'block' : 'none'; $('pqfields').style.display = v==='picquiz' ? 'block' : 'none'; });
 $('a-go').addEventListener('click', async function(){
@@ -591,7 +707,7 @@ $('a-go').addEventListener('click', async function(){
 /* import study files (admin) */
 var HIDDEN_SECTIONS={sound:1,topics:1}; // sections hidden from the site; data stays saved - remove an id here (or set to {}) to show the section again
 var STUDY_JSON=['mcq-iv-anesthetics.json','mcq-inhaled-anesthetics.json','mcq-opioid-agonists-antagonists.json','mcq-local-anesthetics.json','mcq-physiology-hypoxia.json','mcq-pulmonary-embolism.json','mcq-pulmonary-edema.json','mnemonics-anesthesia.json','mnemonics-related-anesthesia.json','summary-thoracic-epidural-analgesia.json','summary-malignant-hyperthermia.json','summary-perioperative-antihyperglycemic-medications.json','summary-regional-anesthesia-thoracic-surgery.json','topic-a-test.json','mcq-pulmonary-function-tests.json','mcq-echo.json','topic-ventilator-graphics.json','summary-methadone-perioperative.json','summary-supraglottic-airway-complications.json','summary-rsi-tiva.json','summary-paediatric-obesity.json','summary-operating-room-management.json','summary-peeg-siaarti-consensus.json','summary-hypotension-neurocognitive-sepsis.json','summary-sglt2-inhibitors.json','summary-chronic-central-pain.json','summary-echocardiography-icu-part1.json','summary-echocardiography-icu-part2.json','summary-intra-aortic-balloon-pump.json','summary-perioperative-antithrombotic-agents.json','summary-perioperative-brain-health.json','yt-intro-clinical-anesthesiology.json','yt-anesthetic-monitoring.json','yt-anesthesia-machine.json','yt-general-physics.json','yt-airway-management.json','yt-regional-anesthesia.json','yt-ozone-anaesthesia-group.json','yt-tee-simulation-workshop.json','links-anesthesia-considerations.json','links-guidelines.json','links-anesthesia-emergencies.json','links-atotw-anaesthesia-tutorial-of-the-week.json','links-update-in-anaesthesia.json'];
-var PICQUIZ_SETS=[{json:'picquiz-01.json'},{json:'picquiz-02.json'},{json:'picquiz-03.json'},{json:'picquiz-04.json'},{json:'picquiz-05.json'},{json:'picquiz-06.json'},{json:'picquiz-07.json'},{json:'picquiz-08.json'},{json:'picquiz-09.json'},{json:'picquiz-10.json'},{json:'picquiz-11.json'},{json:'picquiz-12.json'},{json:'picquiz-test.json'}];
+var PICQUIZ_SETS=[{json:'picquiz-01.json'},{json:'picquiz-02.json'},{json:'picquiz-03.json'},{json:'picquiz-04.json'},{json:'picquiz-05.json'},{json:'picquiz-06.json'},{json:'picquiz-07.json'},{json:'picquiz-08.json'},{json:'picquiz-09.json'},{json:'picquiz-10.json'},{json:'picquiz-11.json'},{json:'picquiz-12.json'}];
 $('imp-go').addEventListener('click', async function(){
   var msg=$('imp-msg'); if(!me || me.uid!==ADMIN_UID){ msg.textContent='Admin only.'; return; }
   var files=STUDY_JSON.map(function(f){return {f:f,key:'data-'+f.replace(/\.json$/,''),mime:'application/json'}});
@@ -628,10 +744,20 @@ $('dev-go').addEventListener('click', async function(){
     setTimeout(function(){ location.reload(); }, 800);
   }catch(e){ msg.textContent='Error: '+(e.code||'')+' '+e.message; }
 });
+$('inv-go').addEventListener('click', async function(){
+  var msg=$('inv-msg'); if(!me || me.uid!==ADMIN_UID){ msg.textContent='Admin only.'; return; }
+  var v=$('inv-code').value.trim();
+  if(v.length<4){ msg.textContent='Use at least 4 characters.'; return; }
+  if(/\s/.test(v)){ msg.textContent='No spaces in the code.'; return; }
+  try{
+    await setDoc(doc(db,'config','invite'), {code: v});
+    msg.textContent='Invite code saved. New registrations now need the new code.';
+  }catch(e){ msg.textContent='Error: '+(e.code||'')+' '+e.message; }
+});
 $('del-go').addEventListener('click', async function(){
   var msg=$('del-msg'); if(!me || me.uid!==ADMIN_UID){ msg.textContent='Admin only.'; return; }
   var name=$('del-name').value.trim();
-  if(!cleanName(name)){ msg.textContent='Type the exact file name, for example picquiz-test.json.'; return; }
+  if(!cleanName(name)){ msg.textContent='Type the exact file name, for example picquiz-13.json.'; return; }
   if(!confirm('Remove '+name+' from the protected database? This cannot be undone.')) return;
   try{
     var key='data-'+name.replace(/\.json$/i,'');
@@ -672,6 +798,7 @@ $('main').addEventListener('click', function(e){
 });
 $('nav').addEventListener('click', function(e){
   var b = e.target.closest('button'); if(!b) return;
+  if(b.id==='profbtn'){ openProfile(); return; }
   if(b.id==='usersbtn'){ openUsers(); return; }
   if(b.id==='addbtn'){ var a=$('admin'); a.style.display = a.style.display==='block'?'none':'block'; setupAdmin(); return; }
   var sv = b.getAttribute('data-s');
@@ -680,6 +807,12 @@ $('nav').addEventListener('click', function(e){
 });
 $('q').addEventListener('input', function(e){ term = e.target.value.trim(); if(term) view = 'list'; render(); });
 $('signout').addEventListener('click', function(){ closeItem(); signOut(auth); });
+$('forgot').addEventListener('click', async function(){
+  var msg=$('amsg'); var em=$('em').value.trim();
+  if(!em){ msg.textContent='Enter your email above first, then tap Forgot password.'; return; }
+  try{ await sendPasswordResetEmail(auth, em); }catch(e){}
+  msg.textContent='If this email has an account, a reset link is on its way. Check the inbox and the spam folder.';
+});
 
 /* auth */
 var mode = 'in';
@@ -699,13 +832,29 @@ $('go').addEventListener('click', async function(){
   var em = $('em').value.trim(), pw = $('pw').value;
   if(!em || !pw){ msg.textContent = 'Enter your email and password.'; return; }
   if(mode==='up'){
-    var fn = $('fn').value.trim(), ln = $('ln').value.trim();
+    var fn = $('fn').value.trim(), ln = $('ln').value.trim(), code = $('icode').value.trim();
     if(!fn || !ln){ msg.textContent = 'Enter your first and family name.'; return; }
+    if(!code){ msg.textContent = 'Enter the invite code.'; return; }
     if(!/^(?=.*[A-Z]).{8,}$/.test(pw)){ msg.textContent = 'Password must be at least 8 characters with at least one capital letter.'; return; }
     try{
+      joining = true;
       var cred = await createUserWithEmailAndPassword(auth, em, pw);
+      try{
+        await setDoc(doc(db,'members',cred.user.uid), {code: code});
+      }catch(pe){
+        try{ await deleteUser(cred.user); }catch(de){}
+        joining = false;
+        msg.textContent = 'Wrong invite code.';
+        return;
+      }
       try{ await setDoc(doc(db,'users',cred.user.uid), {firstName: fn, familyName: ln, email: em, createdAt: Date.now()}); }catch(pe){}
+      var sent = true;
+      try{ await sendEmailVerification(cred.user); }catch(ve){ sent = false; }
+      joining = false;
+      me = cred.user;
+      showVerify(cred.user, sent);
     }catch(e){
+      joining = false;
       msg.textContent = e.code==='auth/email-already-in-use' ? 'This email already has an account. Sign in instead.' :
         e.code==='auth/invalid-email' ? 'That email address is not valid.' : ('Error: ' + e.code);
     }
@@ -714,11 +863,68 @@ $('go').addEventListener('click', async function(){
     catch(e){ msg.textContent = 'Wrong email or password.'; }
   }
 });
+var joining = false;
+function enterApp(){
+  $('auth').style.display = 'none'; $('app').style.display = 'block';
+  sec='all'; view='home'; term=''; $('q').value=''; closeItem(); loadContent();
+}
+function showVerify(u, sent){
+  $('auth').style.display = 'block'; $('app').style.display = 'none';
+  [].forEach.call(document.querySelector('#auth .card').children, function(n){
+    n.style.display = (n.classList.contains('brand') || n.id==='vbox') ? '' : 'none';
+  });
+  $('vbox').style.display = 'block';
+  $('vtext').textContent = (sent===false ? 'We could not send the email just now. Tap "Send the email again". ' : 'We sent a verification link to ') + (sent===false ? '' : (u.email||'your email address') + '.');
+  $('vmsg').textContent = '';
+}
+function hideVerify(){
+  [].forEach.call(document.querySelector('#auth .card').children, function(n){ n.style.display = ''; });
+  $('vbox').style.display = 'none';
+  setMode(mode);
+}
+$('v-done').addEventListener('click', async function(){
+  var msg=$('vmsg'); msg.textContent='';
+  try{
+    var u=auth.currentUser; if(!u){ hideVerify(); return; }
+    await u.reload();
+    if(!u.emailVerified){ msg.textContent='Your email is not verified yet. Open the link in the email first.'; return; }
+    await u.getIdToken(true);
+    me = u; enterApp();
+  }catch(e){ msg.textContent='Error: '+(e.code||e.message); }
+});
+var vlock=false;
+$('v-resend').addEventListener('click', async function(){
+  var msg=$('vmsg'); if(vlock) return;
+  try{
+    await sendEmailVerification(auth.currentUser);
+    msg.textContent='Sent again. Check your inbox and spam folder.';
+    vlock=true; setTimeout(function(){ vlock=false; }, 30000);
+  }catch(e){
+    msg.textContent = e.code==='auth/too-many-requests' ? 'Too many requests. Wait a few minutes and try again.' : ('Error: '+(e.code||e.message));
+  }
+});
+$('v-out').addEventListener('click', function(){ signOut(auth); });
 onAuthStateChanged(auth, function(u){
   me = u;
-  $('auth').style.display = u ? 'none' : 'block';
-  $('app').style.display = u ? 'block' : 'none';
-  if(u){ sec='all'; view='home'; term=''; $('q').value=''; closeItem(); loadContent(); }
+  if(u && joining){ return; }
+  if(!u){ hideVerify(); $('auth').style.display='block'; $('app').style.display='none'; return; }
+  if(u.uid === ADMIN_UID){ enterApp(); return; }
+  Promise.all([
+    getDoc(doc(db,'members',u.uid)).catch(function(){ return null; }),
+    getDoc(doc(db,'users',u.uid)).catch(function(){ return null; })
+  ]).then(async function(r){
+    var isMem = r[0] && r[0].exists(), isLegacy = !isMem && r[1] && r[1].exists();
+    if(isLegacy){ enterApp(); return; }
+    if(isMem){
+      try{ await u.reload(); }catch(e){}
+      if(u.emailVerified){ try{ await u.getIdToken(true); }catch(e){} enterApp(); }
+      else showVerify(u, true);
+      return;
+    }
+    signOut(auth);
+    $('auth').style.display = 'block'; $('app').style.display = 'none';
+    $('amsg').textContent = 'This account has no access. Ask the site owner for an invite code and create a new account.';
+  });
 });
 
 /* drop old service worker caches */
