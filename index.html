@@ -724,6 +724,7 @@ $('ivbody').addEventListener('change', function(e){
   r.readAsDataURL(f);
 });
 $('ivbody').addEventListener('click', async function(e){
+  if(e.target && e.target.id==='ct-open'){ openContact(); return; }
   if(e.target.classList && e.target.classList.contains('mdel')){
     var mid=e.target.getAttribute('data-mid'); e.target.textContent='Deleting...';
     try{
