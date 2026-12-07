@@ -347,7 +347,9 @@ function quiz(it){
 /* fixed question sets and topics: stored in the database (media/data-*), old static files only as a fallback */
 var L='ABCDEF';
 function isTopics(s){ return /topic/i.test(s.id+' '+s.title); }
-function allItems(s){ return isTopics(s) ? (STATIC.topics||[]).concat(s.items||[]) : (s.items||[]).concat(STATIC[s.id]||[]); }
+function pqNum(it){ return ((it&&it.title||'').match(/\d+/g)||[]).map(Number); }
+function pqCmp(x,y){ var p=pqNum(x), q=pqNum(y); for(var i=0;i<Math.max(p.length,q.length);i++){ var d=(p[i]||0)-(q[i]||0); if(d) return d; } return 0; }
+function allItems(s){ if(s && s.id==='picquiz') return (s.items||[]).concat(STATIC.picquiz||[]).sort(pqCmp); return isTopics(s) ? (STATIC.topics||[]).concat(s.items||[]) : (s.items||[]).concat(STATIC[s.id]||[]); }
 function loadStatic(){
   var files = TIER==='free' ? STUDY_JSON.filter(function(f){ return /^(mnemonics|yt|links)-/.test(f); }) : STUDY_JSON.concat(PICQUIZ_SETS.map(function(s){return s.json}));
   return Promise.all(files.map(function(f){
