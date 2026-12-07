@@ -957,7 +957,7 @@ add({id:'drug-infusion', title:'Drug Infusion Calculator (anesthesia and ICU)', 
     else { if(!ok(v.rate)||v.rate<0) return null; rate=v.rate; dose=rate*conc/fac; }
     var perHr=dose*fac;
     var mainT=v.mode==='d2r'?'Pump rate: '+fm(rate)+' mL/h':'Dose delivered: '+fm(dose)+' '+U1.t;
-    var ampShow=amt+' '+au;
+    var ampShow=amt+' '+(d.bl||au);
     var det=['Drug: '+d.name+'. Bag: '+ampShow+' in '+vol+' mL. Concentration: '+fm(conc/cdv)+' '+cu+'.',
      v.mode==='d2r'?'Formula: pump rate (mL/h) = dose x '+(kgd?'weight x ':'')+(U1.h===60?'60 x ':'')+(U1.num===1000?'1000 x ':'')+'1 / concentration.':'Formula: dose = pump rate x concentration / ('+(kgd?'weight x ':'')+(U1.h===60?'60':'1')+(U1.num===1000?' x 1000':'')+').',
      v.mode==='d2r'?'Your values: '+dose+' '+U1.t+(kgd?' x '+wt+' kg':'')+' = '+fm(perHr)+' '+bu+' per hour; / '+fm(conc/cdv)+' = '+fm(rate)+' mL/h.':'Your values: '+fm(rate)+' mL/h x '+fm(conc/cdv)+' = '+fm(rate*conc)+' '+bu+' per hour = '+fm(dose)+' '+U1.t+(kgd?' at '+wt+' kg':'')+'.',
