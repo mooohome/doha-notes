@@ -557,13 +557,14 @@ function render(){
       n++;
       rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>';
     });
-    if(rows) html += '<h2>'+esc(s.title)+'</h2>'+rows;
-    else if(sec===s.id && !t){ n++; html += '<h2>'+esc(s.title)+'</h2><div class="empty">No content yet.</div>'; }
+    if(rows) html += '<h2>'+esc(s.title)+'</h2>'+libNote(s)+rows;
+    else if(sec===s.id && !t){ n++; html += '<h2>'+esc(s.title)+'</h2>'+libNote(s)+'<div class="empty">No content yet.</div>'; }
   });
   $('main').innerHTML = n?html:'<div class="empty">Nothing found.</div>';
   $('nav').style.setProperty('--hh', document.querySelector('header').offsetHeight+'px');
   $('nav').style.top = document.querySelector('header').offsetHeight+'px';
 }
+function libNote(s){ return (s.id==='library' && sec===s.id) ? '<div class="libnote" style="background:#fff;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:10px;padding:12px 14px;margin:0 0 12px;color:var(--mut);font-size:14px;line-height:1.5">All books in this Library are open access and free to read. Each one is published under a Creative Commons license (CC BY), with the authors and license shown on each book. All rights remain with the original authors and publishers. For educational use only. Printing, downloading and sharing are disabled on this site.</div>' : ''; }
 function saveSite(){
   var free = {title: DATA.title, updated: serverTimestamp(), sections: (DATA.sections||[]).map(function(x){ return RESTRICTED_SECTIONS[x.id] ? {id:x.id, title:x.title, items:[]} : x; })};
   var rest = {sections: (DATA.sections||[]).filter(function(x){ return RESTRICTED_SECTIONS[x.id]; }).map(function(x){ return {id:x.id, title:x.title, items:x.items||[]}; })};
@@ -1211,3 +1212,4 @@ if('serviceWorker' in navigator){
 </script>
 </body>
 </html>
+
