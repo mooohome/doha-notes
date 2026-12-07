@@ -412,7 +412,7 @@ function loadStatic(){
 function quizset(it){
   var d=it.quizset, h='<div class="qset"><p class="qintro">'+esc(d.intro||'')+'</p>';
   d.questions.forEach(function(q,qi){
-    h+='<div class="qcard" data-q="'+qi+'"><div class="qnum">Question '+(qi+1)+' of '+d.questions.length+'</div><p class="qstem">'+esc(q.stem)+'</p>';
+    h+='<div class="qcard" data-q="'+qi+'"><div class="qnum">Question '+(qi+1)+' of '+d.questions.length+'</div><p class="qstem">'+esc(q.stem)+'</p>'+(q.image?'<img class="ph" data-media="'+esc(q.image)+'" alt="Figure for this question"><div class="loading">Loading figure...</div>':'');
     q.options.forEach(function(o,i){h+='<label class="qopt" data-i="'+i+'"><input type="radio" name="q'+qi+'" value="'+i+'"><span><b>'+L[i]+'.</b> '+esc(o)+'</span></label>'});
     h+='<button class="qsub" disabled>Submit</button><div class="qres"></div></div>';
   });
