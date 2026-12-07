@@ -378,6 +378,24 @@ score({id:'sas', title:'Surgical Apgar Score (SAS)', cat:'Anesthesia', desc:'Imm
     {label:'Lowest heart rate', opts:[['Over 85 per minute',0],['76 to 85',1],['66 to 75',2],['56 to 65',3],['55 or below (no pathologic bradyarrhythmia)',4]]}],
   interpret:function(s){ return {lines:[s<=4?'High risk group (0 to 4): over 50% major complications in the original cohort. Consider ICU or high-dependency care.':s<=6?'Medium risk group (5 to 6).':s<=8?'Lower risk group (7 to 8).':'Lowest risk group (9 to 10).'], note:'Range 0 to 10. Use at the end of surgery to plan postoperative care.'}; }});
 
+score({id:'cha2ds2-vasc', title:'CHA2DS2-VASc score for thromboembolic risk in nonvalvular atrial fibrillation', cat:'Anesthesia', desc:'Estimates stroke and thromboembolism risk in nonvalvular atrial fibrillation and shows what the guidelines advise about oral anticoagulation. Score range 0 to 9.', label:'CHA2DS2-VASc score',
+  items:[
+    {label:'Congestive heart failure or left ventricular dysfunction', pts:1},
+    {label:'Hypertension', pts:1},
+    {label:'Age', opts:[['Under 65 years',0],['65 to 74 years',1],['75 years or older',2]]},
+    {label:'Diabetes mellitus', pts:1},
+    {label:'Prior stroke, TIA or thromboembolism', pts:2},
+    {label:'Vascular disease (prior myocardial infarction, peripheral artery disease or aortic plaque)', pts:1},
+    {label:'Female sex', pts:1}],
+  fmt:function(s){ return 'CHA2DS2-VASc score: '+s+' of 9'; },
+  interpret:function(s, v){
+    var fem = !!v.f6, a = s - (fem?1:0), who = fem ? 'women' : 'men', cut = fem ? 3 : 2;
+    var band = a<=0 ? 'Low risk: antithrombotic therapy is not offered ('+(fem?'score 1 in women':'score 0 in men')+') (2020 ESC guideline).'
+      : a===1 ? 'Intermediate risk ('+(fem?'score 2 in women':'score 1 in men')+'): oral anticoagulation should be considered (2020 ESC guideline) or is reasonable (2023 ACC/AHA/ACCP/HRS guideline), based on net clinical benefit and the patient\'s preferences.'
+      : 'High risk (score '+cut+' or more in '+who+'): oral anticoagulation is recommended (2020 ESC and 2023 ACC/AHA/ACCP/HRS guidelines).';
+    return {lines:[band, 'Points: heart failure 1, hypertension 1, age 65 to 74 1, age 75 or older 2, diabetes 1, prior stroke, TIA or thromboembolism 2, vascular disease 1, female sex 1.'],
+      note:'For nonvalvular atrial fibrillation. Decide with the patient and weigh bleeding risk; the score alone does not decide treatment. Sources: Lip et al, Chest 2010 (score); 2020 ESC atrial fibrillation guideline; 2023 ACC/AHA/ACCP/HRS atrial fibrillation guideline.'}; }});
+
 add({id:'osm-gap', title:'Serum Osmolal Gap', cat:'Critical care', desc:'Difference between measured and calculated osmolality, for toxic alcohol screening.',
   fields:[{k:'osm',label:'Measured osmolality',t:'n',unit:'mOsm/kg'},{k:'na',label:'Sodium',t:'n',unit:'mmol/L'},{k:'g',label:'Glucose',t:'n',unit:'mg/dL'},{k:'bun',label:'BUN',t:'n',unit:'mg/dL'},{k:'et',label:'Ethanol (optional)',t:'n',unit:'mg/dL'}],
   calc:function(v){ if(!ok(v.osm,v.na,v.g,v.bun)) return null; var c=2*v.na+v.g/18+v.bun/2.8+(ok(v.et)?v.et/3.7:0), gap=v.osm-c;
