@@ -145,6 +145,12 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 .pdfv .pg{position:relative;background:#fff;border:1px solid var(--line);margin:0 0 10px;min-height:120px}
 .pdfv canvas{display:block;width:100%;height:auto;pointer-events:none}
 .pdfv .pgn{position:absolute;right:8px;bottom:6px;font-size:12px;color:var(--mut)}
+.pdfv .pg{scroll-margin-top:64px}
+.pdfbar{position:sticky;top:0;z-index:5;display:flex;gap:6px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:10px;padding:6px 8px;margin:0 0 10px}
+.pdfbar .pb-pos{font-size:13px;color:var(--mut);min-width:78px}
+.pdfbar input.pb-jump{width:76px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px}
+.pdfbar .pb-btn{padding:5px 10px;font-size:13px;border:1px solid var(--teal);color:var(--teal);background:#fff;border-radius:8px;cursor:pointer}
+.pdfbar .pb-msg{font-size:12px;color:var(--mut);width:100%}
 @media print{body{display:none!important}}
 </style>
 </head>
@@ -614,9 +620,52 @@ async function pdfView(it, box){
     var pdf=await window.pdfjsLib.getDocument({data:r[1]}).promise;
     var p1=await pdf.getPage(1), v1=p1.getViewport({scale:1}), ratio=v1.height/v1.width;
     box.innerHTML='';
+    var bar=document.createElement('div'); bar.className='pdfbar';
+    bar.innerHTML='<span class="pb-pos">Page 1 / '+pdf.numPages+'</span>'+
+      '<input class="pb-jump" type="number" min="1" max="'+pdf.numPages+'" placeholder="Page #">'+
+      '<button type="button" class="pb-btn pb-go">Go</button>'+
+      '<button type="button" class="pb-btn pb-bm">Bookmark this page</button>'+
+      '<button type="button" class="pb-btn pb-cont" style="display:none"></button>'+
+      '<span class="pb-msg"></span>';
+    box.appendChild(bar);
+    var pbPos=bar.querySelector('.pb-pos'), pbMsg=bar.querySelector('.pb-msg'), pbCont=bar.querySelector('.pb-cont');
+    var curPage=1, savedBm=0, visPages={};
+    function pbSay(t){ pbMsg.textContent=t; }
+    function goToPage(n){
+      n=Math.max(1,Math.min(pdf.numPages,Math.round(n)||1));
+      var pg=box.querySelector('.pg[data-n="'+n+'"]');
+      if(pg) pg.scrollIntoView({block:'start'});
+    }
+    function showBm(){ if(savedBm>0){ pbCont.style.display=''; pbCont.textContent='Continue from page '+savedBm; } else pbCont.style.display='none'; }
+    async function loadBm(){
+      if(!me) return;
+      try{ var s=await getDoc(doc(db,'profiles',me.uid)); if(s.exists()) savedBm=+((s.data().bookmarks||{})[key])||0; }catch(e){}
+      showBm();
+    }
+    async function saveBm(n){
+      if(!me){ pbSay('Sign in to save a bookmark.'); return; }
+      pbSay('Saving bookmark...');
+      var b={};
+      try{ var s=await getDoc(doc(db,'profiles',me.uid)); if(s.exists()) b=s.data().bookmarks||{}; }catch(e){}
+      b[key]=n;
+      try{
+        await setDoc(doc(db,'profiles',me.uid), {bookmarks:b}, {merge:true});
+        savedBm=n; showBm(); pbSay('Bookmarked page '+n+'.');
+      }catch(e){ pbSay('Could not save the bookmark.'); }
+    }
+    bar.querySelector('.pb-go').addEventListener('click',function(){ var v=+bar.querySelector('.pb-jump').value; if(v>0) goToPage(v); });
+    bar.querySelector('.pb-jump').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); var v=+this.value; if(v>0) goToPage(v); } });
+    bar.querySelector('.pb-bm').addEventListener('click',function(){ saveBm(curPage); });
+    pbCont.addEventListener('click',function(){ goToPage(savedBm); });
+    loadBm();
     var io=new IntersectionObserver(function(ents){
       ents.forEach(function(en){ var pg=en.target; if(en.isIntersecting) drawPage(pg); else undrawPage(pg); });
     },{rootMargin:'800px 0px'});
+    var vio=new IntersectionObserver(function(ents){
+      ents.forEach(function(en){ var n=+en.target.getAttribute('data-n'); if(en.isIntersecting) visPages[n]=1; else delete visPages[n]; });
+      var ks=Object.keys(visPages);
+      if(ks.length){ curPage=Math.min.apply(null,ks); pbPos.textContent='Page '+curPage+' / '+pdf.numPages; }
+    },{rootMargin:'-70px 0px 0px 0px'});
     async function drawPage(pg){
       if(pg._c||pg._busy) return; pg._busy=true;
       try{
@@ -637,7 +686,7 @@ async function pdfView(it, box){
       var pg=document.createElement('div'); pg.className='pg'; pg.setAttribute('data-n',n);
       pg.style.height=Math.round(box.clientWidth*ratio)+'px';
       pg.innerHTML='<span class="pgn">'+n+' / '+pdf.numPages+'</span>';
-      box.appendChild(pg); io.observe(pg);
+      box.appendChild(pg); io.observe(pg); vio.observe(pg);
     }
   }catch(e){ box.innerHTML='<div class="empty">Could not load this book. '+esc(e.message||'')+'</div>'; }
 }
