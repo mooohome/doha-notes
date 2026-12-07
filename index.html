@@ -257,12 +257,23 @@ function inline(s){
   return s;
 }
 function md(text){
-  var out=[],list=false;
+  var out=[],stack=[];
+  function closeAll(){ while(stack.length){ out.push('</li></ul>'); stack.pop(); } }
   String(text||'').split('\n').forEach(function(l){
-    if(/^\s*[-*] /.test(l)){ if(!list){out.push('<ul>');list=true} out.push('<li>'+inline(l.replace(/^\s*[-*] /,''))+'</li>'); }
-    else { if(list){out.push('</ul>');list=false} if(l.trim()) out.push('<p>'+inline(l)+'</p>'); }
+    var m=/^(\s*)[-*] (.*)$/.exec(l);
+    if(m){
+      var ind=m[1].replace(/\t/g,'    ').length;
+      if(!stack.length){ out.push('<ul>'); stack.push(ind); }
+      else if(ind>stack[stack.length-1]){ out.push('<ul>'); stack.push(ind); }
+      else {
+        while(stack.length && stack[stack.length-1]>ind){ out.push('</li></ul>'); stack.pop(); }
+        if(!stack.length){ out.push('<ul>'); stack.push(ind); } else out.push('</li>');
+      }
+      out.push('<li>'+inline(m[2]));
+    }
+    else { closeAll(); if(l.trim()) out.push('<p>'+inline(l)+'</p>'); }
   });
-  if(list) out.push('</ul>');
+  closeAll();
   return out.join('');
 }
 function ytId(u){var m=String(u).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/))([\w-]{11})/);return m?m[1]:null}
