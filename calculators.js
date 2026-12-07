@@ -848,57 +848,102 @@ score({id:'nvps', title:'Nonverbal Pain Scale (NVPS)', cat:'Pain', desc:'Pain as
   interpret:function(s){ return {lines:[s===0?'0: no pain indicated.':s<=2?'1 to 2: low suspicion of pain. Observe the trend and reassess.':s<=5?'3 to 5: moderate suspicion of pain. Evaluate and adjust analgesia, and exclude other causes (delirium, anxiety, hypoxia).':'6 to 10: strong suspicion of pain. Treat unless there is another explanation, then reassess.'], note:'Range 0 to 10. A behavioral surrogate. Fever, shock, hypoxia and vasopressors can raise the score without pain.'}; }});
 })();
 
-/* ---------- DRUG INFUSIONS (concentrations and ranges from product labels and drug references, see notes on each card) ---------- */
+/* ---------- DRUG INFUSIONS (concentrations and ranges from product labels, hospital drip charts and drug references; see notes on each card) ---------- */
 (function(){
-var P=[
- ['ne|4|250|mg','Norepinephrine 4 mg in 250 mL (16 mcg/mL)'],['ne|8|250|mg','Norepinephrine 8 mg in 250 mL (32 mcg/mL)'],['ne|16|250|mg','Norepinephrine 16 mg in 250 mL (64 mcg/mL)'],['ne|custom','Norepinephrine, custom bag'],
- ['ep|1|250|mg','Adrenaline (epinephrine) 1 mg in 250 mL (4 mcg/mL)'],['ep|2|250|mg','Adrenaline (epinephrine) 2 mg in 250 mL (8 mcg/mL)'],['ep|3|250|mg','Adrenaline (epinephrine) 3 mg in 250 mL (12 mcg/mL)'],['ep|4|250|mg','Adrenaline (epinephrine) 4 mg in 250 mL (16 mcg/mL)'],['ep|4|50|mg','Adrenaline (epinephrine) 4 mg in 50 mL (80 mcg/mL, central line)'],['ep|custom','Adrenaline (epinephrine), custom bag'],
- ['vp|20|100|u','Vasopressin 20 units in 100 mL (0.2 units/mL)'],['vp|40|100|u','Vasopressin 40 units in 100 mL (0.4 units/mL)'],['vp|custom','Vasopressin, custom bag']];
+var S={
+ ne:'DailyMed norepinephrine label (https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ddbef60d-c20a-4ada-928f-e87074c08a54), BC EHS monograph (https://handbook.bcehs.ca/drug-monographs/norepinephrine/), LITFL (https://litfl.com/drug-infusion-doses/).',
+ ep:'CEM Scotland (https://www.cem.scot.nhs.uk/drugs/drgadr.pdf), BC EHS (https://handbook.bcehs.ca/drug-monographs/medication-infusions/epinephrine-infusion/), LITFL (https://litfl.com/drug-infusion-doses/), Downstate drip chart (https://www.downstate.edu/education-training/fellowship-residency-programs/pharmacy/_documents/std-adult-cont-iv-drip-chart-jul-2026.pdf).',
+ vp:'Drugs.com monograph (https://www.drugs.com/monograph/vasopressin.html), GlobalRPh (https://globalrph.com/dilution/vasopressin-pitressin/), LITFL (https://litfl.com/drug-infusion-doses/).',
+ ph:'LITFL (https://litfl.com/drug-infusion-doses/), UW Medicine drip chart (https://occam.uwmedicine.org/media/1768/iv_drip_chart_final_jun13.pdf), Stanford Anesthesia Emergency Manual (https://web.stanford.edu/dept/anesthesia/em/Old/epic-manual_old2020.pdf), ICU Basics (https://icubasics.com/drips/phenylephrine.html).',
+ dop:'UW Medicine drip chart (https://occam.uwmedicine.org/media/1768/iv_drip_chart_final_jun13.pdf), Downstate drip chart, LITFL (https://litfl.com/drug-infusion-doses/).',
+ dob:'UW Medicine drip chart, Downstate drip chart (https://www.downstate.edu/education-training/fellowship-residency-programs/pharmacy/_documents/std-adult-cont-iv-drip-chart-jul-2026.pdf), LITFL (https://litfl.com/drug-infusion-doses/).',
+ mil:'UW Medicine drip chart (https://occam.uwmedicine.org/media/1768/iv_drip_chart_final_jun13.pdf), VUMC CVICU drip guide (https://www.vumc.org/cvicu/sites/default/files/2020-02/Drip-Guide.pdf), LITFL.',
+ ntg:'GasGuide (https://gasguide.app/reference/drips), LITFL (https://litfl.com/drug-infusion-doses/), UW Medicine drip chart.',
+ snp:'LITFL (https://litfl.com/drug-infusion-doses/), GasGuide (https://gasguide.app/reference/drips), Stanford CV Anesthesia (https://cvanes.stanford.edu/preferred-dilutions/).',
+ nic:'UW Medicine drip chart (https://occam.uwmedicine.org/media/1768/iv_drip_chart_final_jun13.pdf), GasGuide (https://gasguide.app/reference/drips), Stanford CV Anesthesia (https://cvanes.stanford.edu/preferred-dilutions/).',
+ esm:'UW Medicine drip chart (https://occam.uwmedicine.org/media/1768/iv_drip_chart_final_jun13.pdf), Downstate drip chart, LITFL (https://litfl.com/drug-infusion-doses/).',
+ pro:'Diprivan FDA label (https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/019627Orig1s077lbl.pdf), UCSF Hospital Handbook (https://hospitalhandbook.ucsf.edu/09-icu-sedation/09-icu-sedation), pKinetic drip chart (https://pkineticdrugdosing.com/documents/drip_rate_charts/propofol.pdf).',
+ proa:'LITFL (https://litfl.com/drug-infusion-doses/), UTHSC anesthesiology pocket reference (https://uthsc.edu/anesthesiology/residency/documents/pocket-reference.pdf), Sinai anesthesia quick reference (http://sinaioms.com/anesrefcard.pdf).',
+ dex:'Precedex FDA label (https://www.accessdata.fda.gov/drugsatfda_docs/label/2026/021038s061lbl.pdf), Downstate drip chart, LITFL.'};
+/* u: dose unit. num mcg|mg|units, per kg|'' , time min|h */
+var U={kgmin:{t:'mcg/kg/min',num:1,kg:1,h:60},min:{t:'mcg/min',num:1,kg:0,h:60},kgh:{t:'mcg/kg/h',num:1,kg:1,h:1},mgh:{t:'mg/h',num:1000,kg:0,h:1},umin:{t:'units/min',num:1,kg:0,h:60}};
 var D={
- ne:{name:'Norepinephrine',kind:'mcg',rk:[0.02,0.5],rf:[2,40],rfmax:80,info:'Use: first-line vasopressor for septic and other distributive shock after fluids, and for hypotension in other shock states. Target set by the team (a MAP of 65 mmHg is a common starting target).',use:'Usual adult range: 0.02 to 0.5 mcg/kg/min, or 2 to 40 mcg/min. The product label starts at 8 to 12 mcg/min with a usual maintenance of 2 to 4 mcg/min, and some protocols go up to 80 mcg/min in refractory shock.',safe:'Give through a central line when possible. Short-term peripheral use through a good proximal vein is accepted in many units while central access is arranged, with the site watched closely for extravasation and skin ischemia. Titrate to the target, then wean slowly. Correct hypovolemia first.',src:'Sources: DailyMed label (https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=ddbef60d-c20a-4ada-928f-e87074c08a54), BC Emergency Health Services monograph (https://handbook.bcehs.ca/drug-monographs/norepinephrine/), EM Pharmacotherapy reference (https://empharmacists.org/semp-quick-tips/).'},
- ep:{name:'Adrenaline (epinephrine)',kind:'mcg',rk:[0.01,0.5],rf:[1,40],rfmax:40,info:'Use: refractory shock, cardiogenic shock with low output, refractory anaphylaxis, and as an add-on in septic shock. It has inotropic, chronotropic and vasoconstrictor effects.',use:'Usual adult range: 0.01 to 0.5 mcg/kg/min, or 1 to 40 mcg/min.',safe:'Concentrated solutions can cause serious harm, so use the unit standard bag. Central access is preferred. A peripheral infusion needs a large proximal vein and close site checks. Expect tachycardia, arrhythmia, hyperglycemia and a rise in lactate that is not always hypoperfusion.',src:'Sources: https://www.cem.scot.nhs.uk/drugs/drgadr.pdf, BC Emergency Health Services (https://handbook.bcehs.ca/drug-monographs/medication-infusions/epinephrine-infusion/), https://empharmacists.org/semp-quick-tips/.'},
- vp:{name:'Vasopressin',kind:'units',rk:null,rf:[0.01,0.04],rfmax:0.04,info:'Use: add-on vasopressor in vasodilatory and septic shock when norepinephrine is escalating, and in post-cardiotomy vasoplegia. It is not weight-based and is usually given as a fixed rate.',use:'Usual adult range: 0.01 to 0.04 units/min. Septic shock is commonly run fixed at 0.03 units/min. The label starts at 0.01 units/min (septic) or 0.03 units/min (post-cardiotomy) and raises by 0.005 units/min every 10 to 15 minutes. Higher doses are linked with ischemia and cardiac arrest.',safe:'Do not titrate rapidly. Taper by about 0.01 units/min steps before stopping, since rebound hypotension is common. Watch for digital, mesenteric and cardiac ischemia and for low sodium.',src:'Sources: Drugs.com monograph (https://www.drugs.com/monograph/vasopressin.html), https://globalrph.com/dilution/vasopressin-pitressin/, https://e3learn.com/education/medical/medications/vasopressin.'}};
-add({id:'drug-infusion', title:'Drug Infusion Calculator (vasopressors)', cat:'Critical care', fav:1.5, desc:'Norepinephrine, adrenaline (epinephrine) and vasopressin. Converts dose to pump rate (mL/h) or pump rate to dose, using a standard bag or your own concentration.',
+ ne:{name:'Norepinephrine',u:'kgmin',lo:0.02,hi:0.5,mx:1,alt:{lo:2,hi:40,mx:80},use:'First-line vasopressor for septic and other distributive shock after fluids, and for hypotension in other shock states. A MAP of 65 mmHg is a common starting target, set by the team.',rng:'Usual adult range: 0.02 to 0.5 mcg/kg/min (2 to 40 mcg/min). Label start is 8 to 12 mcg/min with a usual maintenance of 2 to 4 mcg/min. Some protocols allow up to 80 mcg/min (about 1 mcg/kg/min) in refractory shock.',safe:'Central line preferred. Short-term peripheral use through a good proximal vein is accepted in many units while central access is arranged, with close site checks for extravasation. Wean slowly. Correct hypovolemia first.',src:S.ne},
+ ep:{name:'Adrenaline (epinephrine)',u:'kgmin',lo:0.01,hi:0.5,mx:1,alt:{lo:1,hi:40,mx:40},use:'Refractory shock, cardiogenic shock with low output, refractory anaphylaxis, and add-on therapy in septic shock. Inotrope, chronotrope and vasoconstrictor.',rng:'Usual adult range: 0.01 to 0.5 mcg/kg/min (1 to 40 mcg/min). Some drip charts cap at 10 mcg/min for ward or step-down use, and LITFL lists up to 1 mcg/kg/min in ICU.',safe:'Concentrated bags have caused serious harm, so use the unit standard bag. Central access preferred. Expect tachycardia, arrhythmia, hyperglycemia and a lactate rise that is not always hypoperfusion.',src:S.ep},
+ vp:{name:'Vasopressin',u:'umin',lo:0.01,hi:0.04,mx:0.04,use:'Add-on vasopressor in vasodilatory and septic shock when norepinephrine is escalating, and in post-cardiotomy vasoplegia. Not weight-based, usually a fixed rate.',rng:'Usual adult range: 0.01 to 0.04 units/min. Septic shock is commonly run at a fixed 0.03 units/min. The label starts at 0.01 (septic) or 0.03 (post-cardiotomy) units/min and raises by 0.005 units/min every 10 to 15 minutes. Higher doses are linked with ischemia and cardiac arrest.',safe:'Do not titrate quickly. Taper in about 0.01 units/min steps, since rebound hypotension is common. Watch for digital, mesenteric and cardiac ischemia and for low sodium.',src:S.vp},
+ ph:{name:'Phenylephrine',u:'kgmin',lo:0.1,hi:2,mx:3,use:'Pure alpha-1 vasoconstrictor for hypotension, common in anesthesia (for example after induction or with neuraxial block). It can lower heart rate and cardiac output.',rng:'Usual range: 0.1 to 2 mcg/kg/min (about 5 to 100 mcg/min in many anesthesia references). One drip chart lists 0.05 to 3 mcg/kg/min as the maximum.',safe:'Avoid extravasation: use a free-flowing vein and watch the site. Central access preferred for high concentrations. Reflex bradycardia is common. Bag strengths vary widely between hospitals, so check the label.',src:S.ph},
+ dop:{name:'Dopamine',u:'kgmin',lo:2,hi:20,mx:20,use:'Vasopressor and inotrope, used less often now because of arrhythmias. Useful in symptomatic bradycardia or when other agents are not available.',rng:'Usual range: 2 to 20 mcg/kg/min. Many charts start at 5 mcg/kg/min and cap at 20.',safe:'Central line preferred. Peripheral use with a large vein and low concentration only for a short time, with close site checks. Extravasation can cause tissue necrosis.',src:S.dop},
+ dob:{name:'Dobutamine',u:'kgmin',lo:1,hi:20,mx:20,use:'Inotrope for low cardiac output and cardiogenic shock. It can cause vasodilation and tachyarrhythmia.',rng:'Usual range: 1 to 20 mcg/kg/min (common start 2 to 5). Some charts list a maximum of 20, and one lists 25.',safe:'Watch heart rate, rhythm and blood pressure. Correct volume status first. Tolerance can develop over days.',src:S.dob},
+ mil:{name:'Milrinone',u:'kgmin',lo:0.25,hi:0.75,mx:0.75,use:'Inotrope and vasodilator (PDE3 inhibitor) for low output states and right heart failure. Does not depend on beta receptors.',rng:'Usual range: 0.25 to 0.75 mcg/kg/min. A loading dose of 50 mcg/kg is rarely used because of hypotension.',safe:'Reduce the dose in renal impairment. Expect hypotension and arrhythmia. Long half-life, so effects last after stopping.',src:S.mil},
+ ntg:{name:'Nitroglycerin (glyceryl trinitrate)',u:'min',lo:5,hi:200,mx:200,use:'Venodilator and, at higher doses, arterial dilator for ischemia, heart failure and hypertensive emergency.',rng:'Usual range: 5 to 200 mcg/min (about 0.05 to 4 mcg/kg/min in some charts), titrated to effect.',safe:'Requires non-PVC tubing in many products. Hypotension and tolerance after 24 hours. Avoid with PDE5 inhibitors.',src:S.ntg},
+ snp:{name:'Sodium nitroprusside',u:'kgmin',lo:0.5,hi:10,mx:10,use:'Rapid arterial and venous vasodilator for hypertensive emergency and acute heart failure, with an arterial line recommended.',rng:'Usual range: 0.5 to 10 mcg/kg/min. Start low (about 0.3 to 0.5). Some references advise staying near 2 mcg/kg/min or below if used for more than a few hours.',safe:'Cyanide and thiocyanate toxicity risk, higher with high doses, long use, and renal or hepatic disease. Protect bag and tubing from light. Check the arterial line trace and acid base status.',src:S.snp},
+ nic:{name:'Nicardipine',u:'mgh',lo:1,hi:15,mx:15,use:'Calcium channel blocker for blood pressure control in the OR and ICU, for example after stroke or in hypertensive emergency.',rng:'Usual range: 5 to 15 mg/h in most charts (5 mg/h start, raise by 2.5 mg/h every 15 minutes), and 1 to 15 mg/h in one anesthesia chart.',safe:'Peripheral site rotation per local protocol. Reflex tachycardia and headache are common.',src:S.nic},
+ esm:{name:'Esmolol',u:'kgmin',lo:50,hi:300,mx:300,use:'Short-acting beta blocker for rate control and blood pressure control, including intraoperative tachycardia.',rng:'Usual range: 50 to 300 mcg/kg/min. Start at 25 to 50 mcg/kg/min, optional bolus 500 mcg/kg over 1 minute.',safe:'Hypotension and bradycardia. Vesicant at high concentration, so avoid small veins. Half-life about 9 minutes.',src:S.esm},
+ pro:{name:'Propofol (ICU sedation)',u:'kgmin',lo:5,hi:80,mx:80,use:'Sedation of intubated and ventilated adults in ICU. Titrate to a sedation target such as RASS.',rng:'Usual range: 5 to 80 mcg/kg/min. The label notes maintenance rates of 25 to 75 mcg/kg/min, and other references list 5 to 50 or 10 to 80.',safe:'Hypotension, respiratory depression, hypertriglyceridemia and pancreatitis, and propofol infusion syndrome with high doses over long periods. Count the lipid calories (1.1 kcal/mL). Change tubing and syringe at 12 hours.',src:S.pro},
+ proa:{name:'Propofol (anesthesia maintenance)',u:'kgmin',lo:50,hi:200,mx:200,use:'Maintenance of general anesthesia (TIVA), usually with an opioid such as remifentanil.',rng:'Usual range: 50 to 200 mcg/kg/min. A typical TIVA maintenance is 100 to 200 mcg/kg/min, lower with an opioid, in the elderly or in unstable patients. Rule of thumb: 170 mcg/kg/min is about the weight in kg as mL/h of 1%.',safe:'Hypotension and apnea. Reduce the dose in elderly, frail or hypovolemic patients. Consider target controlled infusion where available.',src:S.proa},
+ dex:{name:'Dexmedetomidine',u:'kgh',lo:0.2,hi:0.7,mx:1.5,use:'Alpha-2 agonist for ICU sedation and as an anesthesia adjunct. Little respiratory depression.',rng:'Label ICU maintenance: 0.2 to 0.7 mcg/kg/h. Some units go up to 1.5 mcg/kg/h. A loading dose of 1 mcg/kg over 10 minutes is optional and can cause hypotension or bradycardia, so many units skip it.',safe:'Bradycardia, hypotension and, with a load, transient hypertension. Titrate every 15 to 30 minutes. Not a reliable deep sedative.',src:S.dex}};
+var P=[
+ ['ne|4|250','Norepinephrine 4 mg in 250 mL (16 mcg/mL)'],['ne|8|250','Norepinephrine 8 mg in 250 mL (32 mcg/mL)'],['ne|16|250','Norepinephrine 16 mg in 250 mL (64 mcg/mL)'],['ne|c','Norepinephrine, custom bag'],
+ ['ep|1|250','Adrenaline (epinephrine) 1 mg in 250 mL (4 mcg/mL)'],['ep|2|250','Adrenaline (epinephrine) 2 mg in 250 mL (8 mcg/mL)'],['ep|3|250','Adrenaline (epinephrine) 3 mg in 250 mL (12 mcg/mL)'],['ep|4|250','Adrenaline (epinephrine) 4 mg in 250 mL (16 mcg/mL)'],['ep|4|50','Adrenaline (epinephrine) 4 mg in 50 mL (80 mcg/mL, central line)'],['ep|c','Adrenaline (epinephrine), custom bag'],
+ ['vp|20|100','Vasopressin 20 units in 100 mL (0.2 units/mL)'],['vp|40|100','Vasopressin 40 units in 100 mL (0.4 units/mL)'],['vp|c','Vasopressin, custom bag'],
+ ['ph|20|250','Phenylephrine 20 mg in 250 mL (80 mcg/mL)'],['ph|50|250','Phenylephrine 50 mg in 250 mL (200 mcg/mL)'],['ph|10|500','Phenylephrine 10 mg in 500 mL (20 mcg/mL)'],['ph|c','Phenylephrine, custom bag'],
+ ['dop|400|250','Dopamine 400 mg in 250 mL (1600 mcg/mL)'],['dop|800|250','Dopamine 800 mg in 250 mL (3200 mcg/mL)'],['dop|c','Dopamine, custom bag'],
+ ['dob|250|250','Dobutamine 250 mg in 250 mL (1000 mcg/mL)'],['dob|500|250','Dobutamine 500 mg in 250 mL (2000 mcg/mL)'],['dob|1000|250','Dobutamine 1000 mg in 250 mL (4000 mcg/mL)'],['dob|c','Dobutamine, custom bag'],
+ ['mil|20|100','Milrinone 20 mg in 100 mL (200 mcg/mL)'],['mil|c','Milrinone, custom bag'],
+ ['ntg|50|250','Nitroglycerin 50 mg in 250 mL (200 mcg/mL)'],['ntg|50|100','Nitroglycerin 50 mg in 100 mL (500 mcg/mL)'],['ntg|c','Nitroglycerin, custom bag'],
+ ['snp|50|250','Nitroprusside 50 mg in 250 mL (200 mcg/mL)'],['snp|50|100','Nitroprusside 50 mg in 100 mL (500 mcg/mL)'],['snp|50|500','Nitroprusside 50 mg in 500 mL (100 mcg/mL)'],['snp|c','Nitroprusside, custom bag'],
+ ['nic|25|250','Nicardipine 25 mg in 250 mL (100 mcg/mL)'],['nic|c','Nicardipine, custom bag'],
+ ['esm|2500|250','Esmolol 2500 mg in 250 mL (10 mg/mL)'],['esm|600|60','Esmolol 600 mg in 60 mL (10 mg/mL)'],['esm|2000|100','Esmolol 2 g in 100 mL (20 mg/mL)'],['esm|c','Esmolol, custom bag'],
+ ['pro|1000|100','Propofol 1% 1000 mg in 100 mL, ICU sedation (10 mg/mL)'],['pro|500|50','Propofol 1% 500 mg in 50 mL, ICU sedation (10 mg/mL)'],
+ ['proa|1000|100','Propofol 1% 1000 mg in 100 mL, anesthesia (10 mg/mL)'],['proa|500|50','Propofol 1% 500 mg in 50 mL, anesthesia (10 mg/mL)'],
+ ['dex|0.2|50','Dexmedetomidine 200 mcg in 50 mL (4 mcg/mL)'],['dex|0.4|100','Dexmedetomidine 400 mcg in 100 mL (4 mcg/mL)'],['dex|1|250','Dexmedetomidine 1000 mcg in 250 mL (4 mcg/mL)'],['dex|c','Dexmedetomidine, custom bag']];
+function r3(x){ return Math.round(x*1000)/1000; }
+function fm(x){ return x>=100?Math.round(x):(x>=10?r1(x):r3(x)); }
+add({id:'drug-infusion', title:'Drug Infusion Calculator (anesthesia and ICU)', cat:'Critical care', fav:1.5, desc:'Pick a drug and bag. Converts dose to pump rate (mL/h) or pump rate to dose, with the usual dose range, safety notes and sources. Norepinephrine, adrenaline, vasopressin, phenylephrine, dopamine, dobutamine, milrinone, nitroglycerin, nitroprusside, nicardipine, esmolol, propofol, dexmedetomidine.',
   fields:[
     {k:'pre',label:'Drug and bag',t:'s',opts:P.map(function(p){return [p[1],p[0]];})},
     {k:'mode',label:'Calculate',t:'s',opts:[['Dose to pump rate (mL/h)','d2r'],['Pump rate (mL/h) to dose','r2d']]},
-    {k:'unit',label:'Dose unit',t:'s',opts:[['mcg/kg/min (norepinephrine, adrenaline)','kg'],['mcg/min (norepinephrine, adrenaline)','min'],['units/min (vasopressin)','u']]},
-    {k:'wt',label:'Weight (needed for mcg/kg/min)',t:'n',unit:'kg'},
-    {k:'dose',label:'Dose (for dose to pump rate)',t:'n'},
+    {k:'unit',label:'Dose unit (norepinephrine and adrenaline only)',t:'s',opts:[['mcg/kg/min','std'],['mcg/min (fixed dose)','fixed']]},
+    {k:'wt',label:'Weight (needed for per kg doses)',t:'n',unit:'kg'},
+    {k:'dose',label:'Dose, in the drug unit shown on the result (for dose to pump rate)',t:'n'},
     {k:'rate',label:'Pump rate (for pump rate to dose)',t:'n',unit:'mL/h'},
-    {k:'camt',label:'Custom bag: drug amount (mg, or units for vasopressin)',t:'n'},
+    {k:'camt',label:'Custom bag: amount of drug (mg; mcg for dexmedetomidine; units for vasopressin)',t:'n'},
     {k:'cvol',label:'Custom bag: total volume',t:'n',unit:'mL'}],
   calc:function(v){
-    var parts=String(v.pre).split('|'), d=D[parts[0]], amt, vol;
-    if(parts[1]==='custom'){ if(!ok(v.camt,v.cvol)||v.camt<=0||v.cvol<=0) return null; amt=v.camt; vol=v.cvol; } else { amt=+parts[1]; vol=+parts[2]; }
-    var perMl=amt/vol, conc=d.kind==='mcg'?perMl*1000:perMl, cu=d.kind==='mcg'?'mcg/mL':'units/mL';
-    var unit=v.unit; if(d.kind==='units'&&unit!=='u') return {main:'',cards:[{title:'Choose the dose unit units/min for vasopressin',tone:'amber',details:['Vasopressin is dosed in units/min, not mcg.']}],note:''};
-    if(d.kind==='mcg'&&unit==='u') return {main:'',cards:[{title:'Choose mcg/kg/min or mcg/min for '+d.name,tone:'amber',details:['Units/min is only used for vasopressin.']}],note:''};
-    var perKg=unit==='kg', wt=v.wt, cards=[];
-    if(perKg&&!ok(wt)) return {main:'',cards:[{title:'Enter the weight',tone:'amber',details:['Weight is needed for a dose in mcg/kg/min.']}],note:''};
-    var rate, dosePerMin; /* mcg/min or units/min */
-    if(v.mode==='d2r'){ if(!ok(v.dose)||v.dose<0) return null; dosePerMin=perKg?v.dose*wt:v.dose; rate=dosePerMin*60/conc; }
-    else { if(!ok(v.rate)||v.rate<0) return null; rate=v.rate; dosePerMin=rate*conc/60; }
-    var kgDose=(d.kind==='mcg'&&ok(wt))?dosePerMin/wt:null;
-    var du=d.kind==='mcg'?'mcg/min':'units/min';
-    /* result card */
-    var main=v.mode==='d2r'?'Pump rate: '+r1(rate)+' mL/h':'Dose delivered: '+(perKg?r3(kgDose)+' mcg/kg/min ('+r1(dosePerMin)+' mcg/min)':(d.kind==='mcg'?r1(dosePerMin)+' mcg/min'+(kgDose!==null?' ('+r3(kgDose)+' mcg/kg/min)':''):r3(dosePerMin)+' units/min'));
-    var rd=['Drug: '+d.name+'. Bag: '+amt+(d.kind==='mcg'?' mg':' units')+' in '+vol+' mL. Concentration: '+(d.kind==='mcg'?r1(conc):r3(conc))+' '+cu+'.',
-      v.mode==='d2r'?'Formula: pump rate (mL/h) = dose per minute x 60 / concentration'+(perKg?' (dose per minute = mcg/kg/min x weight)':'')+'.':'Formula: dose per minute = pump rate x concentration / 60'+(perKg&&ok(wt)?', then divided by weight for mcg/kg/min':'')+'.'];
-    if(v.mode==='d2r') rd.push('Your values: '+(perKg?v.dose+' mcg/kg/min x '+wt+' kg = '+r1(dosePerMin)+' mcg/min. ':'')+r2(dosePerMin)+' '+du+' x 60 / '+(d.kind==='mcg'?r1(conc):r3(conc))+' = '+r1(rate)+' mL/h.');
-    else rd.push('Your values: '+r1(rate)+' mL/h x '+(d.kind==='mcg'?r1(conc):r3(conc))+' / 60 = '+(d.kind==='mcg'?r2(dosePerMin)+' mcg/min':r3(dosePerMin)+' units/min')+(kgDose!==null?'; / '+wt+' kg = '+r3(kgDose)+' mcg/kg/min.':'.'));
-    rd.push('Drug per hour: '+(d.kind==='mcg'?r2(dosePerMin*60/1000)+' mg':r2(dosePerMin*60)+' units')+'. The bag lasts about '+r1(vol/(rate||1e-9)>999?999:vol/(rate||1e-9))+' hours at this rate.');
-    cards.push({title:main,tone:'grey',details:rd});
-    /* range card */
-    var tone='green', title, rl=[d.use];
-    if(d.kind==='units'){ var x=dosePerMin; tone=x<d.rf[0]?'amber':x<=d.rf[1]?'green':'red'; title='Dose '+r3(x)+' units/min: '+(x<d.rf[0]?'below the usual range':x<=d.rf[1]?'within the usual range':'above the usual range'); rl.push('Your dose: '+r3(x)+' units/min'+(x>d.rf[1]?'. This is above 0.04 units/min. Higher doses carry a risk of ischemia and cardiac arrest, so confirm the order and the concentration.':'.')); }
-    else if(kgDose!==null){ var y=kgDose; tone=y<d.rk[0]?'amber':y<=d.rk[1]?'green':(y<=1?'red':'red'); title='Dose '+r3(y)+' mcg/kg/min: '+(y<d.rk[0]?'below the usual range':y<=d.rk[1]?'within the usual range':y<=1?'above the usual range':'very high'); rl.push('Your dose: '+r3(y)+' mcg/kg/min ('+r1(dosePerMin)+' mcg/min).'+(y>d.rk[1]?' Above the usual range. This may be used in refractory shock under close monitoring. Check the order, the concentration and the weight, and consider adding another agent.':'')); }
-    else { var z=dosePerMin; tone=z<d.rf[0]?'amber':z<=d.rf[1]?'green':'red'; title='Dose '+r1(z)+' mcg/min: '+(z<d.rf[0]?'below the usual range':z<=d.rf[1]?'within the usual range':'above the usual range'); rl.push('Your dose: '+r1(z)+' mcg/min. Enter the weight to also see mcg/kg/min.'); }
-    rl.push(d.info); rl.push('Safety: '+d.safe); rl.push(d.src);
+    var p=String(v.pre).split('|'), d=D[p[0]], amt, vol;
+    if(p[1]==='c'){ if(!ok(v.camt,v.cvol)||v.camt<=0||v.cvol<=0) return null; amt=v.camt; vol=v.cvol; } else { amt=+p[1]; vol=+p[2]; }
+    var uk=d.u, rg={lo:d.lo,hi:d.hi,mx:d.mx};
+    if(v.unit==='fixed'&&d.alt){ uk='min'; rg=d.alt; }
+    var U1=U[uk], kgd=!!U1.kg, wt=v.wt;
+    if(kgd&&!ok(wt)) return {main:'',cards:[{title:'Enter the weight',tone:'amber',details:['A weight is needed for '+U1.t+'.']}],note:''};
+    var massMcg=(p[0]==='vp')?1:(p[0]==='dex'?1:1000); /* amount unit to mcg (mg) , dex bag entered in mg for custom? */
+    var amtBase = p[0]==='vp'? amt : (p[0]==='dex'? (p[1]==='c'? amt : amt*1000) : amt*1000); /* mcg or units */
+    if(p[0]==='dex'&&p[1]!=='c') amtBase=amt*1000; /* preset dex amounts are mg: 0.2 mg = 200 mcg */
+    if(p[0]==='dex'&&p[1]==='c') amtBase=amt; /* custom dex amount is mcg */
+    var conc=amtBase/vol, cu=p[0]==='vp'?'units/mL':'mcg/mL';
+    var fac=U1.num*(kgd?wt:1)*(U1.h); /* base per hour per dose unit */
+    var rate,dose;
+    if(v.mode==='d2r'){ if(!ok(v.dose)||v.dose<0) return null; dose=v.dose; rate=dose*fac/conc; }
+    else { if(!ok(v.rate)||v.rate<0) return null; rate=v.rate; dose=rate*conc/fac; }
+    var perHr=dose*fac;
+    var mainT=v.mode==='d2r'?'Pump rate: '+fm(rate)+' mL/h':'Dose delivered: '+fm(dose)+' '+U1.t;
+    var ampShow=p[0]==='vp'?amt+' units':(p[0]==='dex'?(amtBase)+' mcg':amt+' mg');
+    var det=['Drug: '+d.name+'. Bag: '+ampShow+' in '+vol+' mL. Concentration: '+fm(conc)+' '+cu+'.',
+     v.mode==='d2r'?'Formula: pump rate (mL/h) = dose x '+(kgd?'weight x ':'')+(U1.h===60?'60 x ':'')+(U1.num===1000?'1000 x ':'')+'1 / concentration.':'Formula: dose = pump rate x concentration / ('+(kgd?'weight x ':'')+(U1.h===60?'60':'1')+(U1.num===1000?' x 1000':'')+').',
+     v.mode==='d2r'?'Your values: '+dose+' '+U1.t+(kgd?' x '+wt+' kg':'')+' = '+fm(perHr)+' '+(p[0]==='vp'?'units':'mcg')+' per hour; / '+fm(conc)+' = '+fm(rate)+' mL/h.':'Your values: '+fm(rate)+' mL/h x '+fm(conc)+' = '+fm(rate*conc)+' '+(p[0]==='vp'?'units':'mcg')+' per hour = '+fm(dose)+' '+U1.t+(kgd?' at '+wt+' kg':'')+'.',
+     'The bag lasts about '+(rate>0?Math.min(999,r1(vol/rate)):'more than 999')+' hours at this rate.'];
+    var cards=[{title:mainT,tone:'grey',details:det}];
+    var tone,title;
+    if(dose<rg.lo){tone='amber';title='Dose '+fm(dose)+' '+U1.t+': below the usual range';}
+    else if(dose<=rg.hi){tone='green';title='Dose '+fm(dose)+' '+U1.t+': within the usual range';}
+    else if(dose<=rg.mx){tone='amber';title='Dose '+fm(dose)+' '+U1.t+': above the usual range, within the published maximum';}
+    else {tone='red';title='Dose '+fm(dose)+' '+U1.t+': above the published maximum';}
+    var rl=['Usual range for this unit: '+rg.lo+' to '+rg.hi+' '+U1.t+(rg.mx>rg.hi?' (published maximum '+rg.mx+')':'')+'. Your dose: '+fm(dose)+' '+U1.t+'.'];
+    if(tone==='red'||tone==='amber'&&dose>rg.hi) rl.push('Check the order, the bag concentration, the weight and the pump programming before going on.');
+    rl.push(d.rng); rl.push('Use: '+d.use); rl.push('Safety: '+d.safe); rl.push('Sources and range notes: '+d.src+' Ranges differ between institutions, so confirm against your local protocol.');
     cards.push({title:title,tone:tone,details:rl});
-    return {main:'', cards:cards, note:'Education and quick reference only. Check the drug, concentration, weight, units and pump programming with a second person, and follow your local protocol and drug library. Pump rates are not a substitute for the order.'};
+    return {main:'',cards:cards,note:'Education and quick reference only. Check the drug, concentration, weight, units and pump programming with a second person, and follow your local protocol and drug library. The calculator does not replace the order.'};
   }});
-function r3(x){ return Math.round(x*1000)/1000; }
 })();
 
 /* build the public interface */
