@@ -243,7 +243,7 @@ var app = initializeApp({"apiKey":"AIzaSyDEe2C2kGwBuvDYF4wuU9YVTRcIrz_Mu0I","aut
 var auth = getAuth(app), db = getFirestore(app);
 var $ = function(i){return document.getElementById(i)};
 var STATIC = {}, DATA = null, sec = 'all', term = '', me = null, view = 'home', TIER = null, sub = '';
-var RESTRICTED_SECTIONS = {summary10:1, mcq:1, picquiz:1, videos:1, topics:1, sound:1, calculators:1, az:1};
+var RESTRICTED_SECTIONS = {summary10:1, mcq:1, picquiz:1, videos:1, topics:1, sound:1, calculators:1, az:1, library:1};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function inline(s){
   s=esc(s);
@@ -569,8 +569,10 @@ function loadContent(){
     if(!(DATA.sections||[]).some(function(x){return x.id==='links'})){ DATA.sections=DATA.sections||[]; var yi=DATA.sections.findIndex(function(x){return x.id==='youtube'}); DATA.sections.splice(yi>-1?yi+1:DATA.sections.length,0,{id:'links',title:'Anesthesia Links',items:[]}); }
     (function(){ var S=DATA.sections, f=function(id){return S.findIndex(function(x){return x.id===id})}; var si=f('summary10'), mi=f('mcq'); if(si>-1&&mi>-1){ var mc=S.splice(mi,1)[0]; S.splice(f('summary10')+1,0,mc); var ni=f('mnemonics'); if(ni>-1){ var mn=S.splice(ni,1)[0]; S.splice(f('mcq')+1,0,mn); } } })();
     if(!(DATA.sections||[]).some(function(x){return x.id==='picquiz'})){ var pq=DATA.sections.findIndex(function(x){return x.id==='mcq'}); DATA.sections.splice(pq>-1?pq+1:DATA.sections.length,0,{id:'picquiz',title:'Picture Quiz',items:[]}); }
+    (function(){ var S=DATA.sections, f=function(id){return S.findIndex(function(x){return x.id===id})}; var pi=f('picquiz'), mi=f('mcq'); if(pi>-1&&mi>-1&&pi!==mi+1){ var pq=S.splice(pi,1)[0]; S.splice(f('mcq')+1,0,pq); } })();
     if(window.CALCS){ STATIC.calculators = CALCS.list.map(function(c){ return {title:c.title, body:c.desc, calc:c.id, tags:[c.cat]}; }); DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='calculators'}); var ci=DATA.sections.findIndex(function(x){return x.id==='picquiz'}); DATA.sections.splice(ci>-1?ci+1:DATA.sections.length,0,{id:'calculators',title:'Calculators',items:[]}); }
     DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='az'}); var ai=DATA.sections.findIndex(function(x){return x.id==='mnemonics'}); DATA.sections.splice(ai>-1?ai+1:DATA.sections.length,0,{id:'az',title:'A to Z',items:[]});
+    DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='library'}); var li=DATA.sections.findIndex(function(x){return x.id==='az'}); DATA.sections.splice(li>-1?li+1:DATA.sections.length,0,{id:'library',title:'Library',items:[]});
     DATA.sections=(DATA.sections||[]).filter(function(s){ return !HIDDEN_SECTIONS[s.id]; });
     render();
   })}).catch(function(){
