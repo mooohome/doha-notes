@@ -361,6 +361,7 @@ function loadStatic(){
     if(list.length) STATIC.mcq=list;
     var pqs=[];
     res.forEach(function(d){ if(d&&d.questions&&d.section==='picquiz'){ d.questions.forEach(function(q,qi){ pqs.push({title: d.questions.length>1 ? d.title+' ('+(qi+1)+')' : d.title, body: q.stem||'', images: q.image?[q.image]:[], options: q.options||[], answer: q.answer|0, explanation: q.explanation||'', more: q.more||'', _file: d._file}); }); } });
+    pqs.sort(function(x,y){ var p=(x.title.match(/\d+/g)||[]).map(Number), q=(y.title.match(/\d+/g)||[]).map(Number); for(var i=0;i<Math.max(p.length,q.length);i++){ var d=(p[i]||0)-(q[i]||0); if(d) return d; } return 0; });
     if(pqs.length) STATIC.picquiz=pqs;
     var tp=[];
     res.forEach(function(d){ if(d&&d.body&&!d.questions&&!d.section) tp.push({title:d.title,body:d.body,_file:d._file}); });
