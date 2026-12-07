@@ -925,7 +925,7 @@ var P=[
  ['esm|2500|250','Esmolol 2500 mg in 250 mL (10 mg/mL)'],['esm|600|60','Esmolol 600 mg in 60 mL (10 mg/mL)'],['esm|2000|100','Esmolol 2 g in 100 mL (20 mg/mL)'],['esm|c','Esmolol, custom bag (enter amount in mg)'],
  ['pro|1000|100','Propofol 1% 1000 mg in 100 mL, ICU sedation (10 mg/mL)'],['pro|500|50','Propofol 1% 500 mg in 50 mL, ICU sedation (10 mg/mL)'],
  ['proa|1000|100','Propofol 1% 1000 mg in 100 mL, anesthesia (10 mg/mL)'],['proa|500|50','Propofol 1% 500 mg in 50 mL, anesthesia (10 mg/mL)'],
- ['dex|200|50','Dexmedetomidine (Precedex) 200 mcg in 50 mL (4 mcg/mL)'],['dex|400|100','Dexmedetomidine 400 mcg in 100 mL (4 mcg/mL)'],['dex|1000|250','Dexmedetomidine 1000 mcg in 250 mL (4 mcg/mL)'],['dex|c','Dexmedetomidine (Precedex), custom bag (enter amount in mcg)'],
+ ['dex|200|50','Dexmedetomidine (Precedex) 200 mcg in 50 mL (4 mcg/mL)'],['dex|400|100','Dexmedetomidine (Precedex) 400 mcg in 100 mL (4 mcg/mL)'],['dex|1000|250','Dexmedetomidine (Precedex) 1000 mcg in 250 mL (4 mcg/mL)'],['dex|c','Dexmedetomidine (Precedex), custom bag (enter amount in mcg)'],
  ['mdz|100|100','Midazolam 100 mg in 100 mL (1 mg/mL)'],['mdz|50|50','Midazolam 50 mg in 50 mL (1 mg/mL)'],['mdz|c','Midazolam, custom bag (enter amount in mg)'],
  ['fen|1250|250','Fentanyl 1250 mcg in 250 mL (5 mcg/mL)'],['fen|500|50','Fentanyl 500 mcg in 50 mL (10 mcg/mL)'],['fen|c','Fentanyl, custom bag (enter amount in mcg)'],
  ['rem|5|100','Remifentanil 5 mg in 100 mL (50 mcg/mL)'],['rem|c','Remifentanil, custom bag (enter amount in mg)'],
@@ -955,6 +955,7 @@ var P=[
  ['levo|12.5|250','Levosimendan 12.5 mg in 250 mL (50 mcg/mL)'],['levo|c','Levosimendan, custom bag (enter amount in mg)'],
  ['nimo|10|50','Nimodipine 10 mg in 50 mL (200 mcg/mL)'],['nimo|c','Nimodipine, custom bag (enter amount in mg)'],
  ['thio|2500|50','Thiopentone 2.5 g in 50 mL (50 mg/mL)'],['thio|c','Thiopentone, custom bag (enter amount in mg)']];
+P=P.map(function(p,i){return {p:p,i:i,n:p[1].replace(/(,| \d).*$/,'').toLowerCase()};}).sort(function(x,y){return x.n<y.n?-1:x.n>y.n?1:x.i-y.i;}).map(function(o){return o.p;});
 function r3(x){ return Math.round(x*1000)/1000; }
 function fm(x){ return x>=100?Math.round(x):(x>=10?r1(x):r3(x)); }
 add({id:'drug-infusion', title:'Drug Infusion Calculator (anesthesia and ICU)', cat:'Critical care', fav:1.5, desc:'Pick a drug and bag. Drugs without a verified usual range (sufentanil, rocuronium, vecuronium, heparin and others) are plain converters with a note. Converts dose to pump rate (mL/h) or pump rate to dose, with the usual dose range, safety notes and sources. Vasopressors, inotropes, vasodilators, sedatives, opioids, neuromuscular blockers, antiarrhythmics, insulin and furosemide.',
