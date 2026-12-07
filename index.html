@@ -614,7 +614,6 @@ async function pdfView(it, box){
     var pdf=await window.pdfjsLib.getDocument({data:r[1]}).promise;
     var p1=await pdf.getPage(1), v1=p1.getViewport({scale:1}), ratio=v1.height/v1.width;
     box.innerHTML='';
-    var wm=(me&&me.email)||'';
     var io=new IntersectionObserver(function(ents){
       ents.forEach(function(en){ var pg=en.target; if(en.isIntersecting) drawPage(pg); else undrawPage(pg); });
     },{rootMargin:'800px 0px'});
@@ -627,12 +626,6 @@ async function pdfView(it, box){
         cv.width=Math.floor(vp.width); cv.height=Math.floor(vp.height);
         var cx=cv.getContext('2d');
         await page.render({canvasContext:cx, viewport:vp}).promise;
-        if(wm){
-          cx.save(); cx.globalAlpha=0.09; cx.fillStyle='#000'; cx.font='bold '+Math.round(18*dpr)+'px sans-serif';
-          cx.rotate(-Math.PI/6);
-          for(var y=-cv.width; y<cv.height+cv.width; y+=Math.round(150*dpr)){ for(var x=-cv.width; x<cv.width*1.5; x+=Math.round(340*dpr)){ cx.fillText(wm,x,y); } }
-          cx.restore();
-        }
         if(pg._gone){ pg._busy=false; return; }
         pg.style.height=(w*v0.height/v0.width)+'px';
         pg.insertBefore(cv,pg.firstChild); pg._c=cv;
@@ -1297,4 +1290,3 @@ if('serviceWorker' in navigator){
 </script>
 </body>
 </html>
-
