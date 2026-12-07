@@ -30,6 +30,7 @@ var CAT = {an:'Anesthesia', cc:'Critical care', pain:'Pain', em:'Emergency medic
 
 /* ---------- ANESTHESIA ---------- */
 add({id:'intraop-fluid', title:'Intraoperative Fluid Dosing in Adult Patients', cat:'Anesthesia', fav:1,
+  top:'This calculator uses the historical 4-2-1 maintenance, fasting deficit and third-space method. It is shown for education. Current guidance favors individualized fluid therapy based on the type of surgery, volume status and comorbidities. Sources: Ostermann et al, Br J Anaesth 2024 (POQI consensus, https://www.bjanaesthesia.org/article/S0007-0912(24)00506-3/fulltext); Eichlseder et al, narrative review, 2026 (https://pmc.ncbi.nlm.nih.gov/articles/PMC12934445/).',
   desc:'Estimates the intravenous fluid to give during surgery: maintenance (4-2-1 rule), fasting deficit, surgical (third space) loss and blood loss replacement.',
   fields:[
     {k:'wt', label:'Weight', t:'n', unit:'kg', min:1},
@@ -1043,6 +1044,7 @@ function get(id){ for(var i=0;i<C.length;i++) if(C[i].id===id) return C[i]; retu
 function html(id){
   var c = get(id); if(!c) return '';
   var h = '<div class="calc" data-calc="'+esc(id)+'"><p class="calcdesc">'+esc(c.desc)+'</p>';
+  if(c.top) h += '<div class="cnote">'+esc(c.top)+'</div>';
   c.fields.forEach(function(f){
     if(f.t==='n') h += '<label class="clab">'+esc(f.label)+(f.unit?' ('+esc(f.unit)+')':'')+'</label><input class="in" type="number" inputmode="decimal" step="any" data-k="'+f.k+'"'+(f.def!=null?' placeholder="'+f.def+'"':'')+'>';
     else if(f.t==='s'){ h += '<label class="clab">'+esc(f.label)+'</label><select class="in" data-k="'+f.k+'">'; if(c.fields.length&&f.opts&&/^f\d+$/.test(f.k)) h += '<option value="0">Select</option>'; f.opts.forEach(function(o){ h += '<option value="'+esc(o[1])+'">'+esc(o[0])+'</option>'; }); h += '</select>'; }
