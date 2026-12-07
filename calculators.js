@@ -1006,6 +1006,16 @@ add({id:'drug-infusion', title:'Drug Infusion Calculator (anesthesia and ICU)', 
   }});
 })();
 
+/* MET: estimated cardiac functional capacity by activity */
+add({id:'met-capacity', title:'MET, estimated cardiac functional capacity', cat:'Anesthesia', fav:0.5,
+  desc:'Estimated cardiac functional capacity by activity (METs*). *1 MET (metabolic equivalent) = volume of oxygen consumed at rest (3.5 mL O2 uptake/kg/min).',
+  fields:[{k:'f0', label:'Capacity', t:'s', opts:[['<4 METs','1'],['\u22654 METs','2']]}],
+  calc:function(v){
+    if(v.f0==='1') return {main:'<4 METs', lines:['* Eat, dress, use toilet','* Walk indoors in the house','* Do light housework (eg, vacuuming)']};
+    if(v.f0==='2') return {main:'\u22654 METs', lines:['* Climb a flight of stairs','* Run a short distance','* Do yardwork (eg, raking leaves)','* Participate in golf, tennis, or dancing']};
+    return null;
+  }});
+
 /* build the public interface */
 var order = {'Anesthesia':0,'Critical care':1,'Pain':2,'Emergency medicine':3};
 C.sort(function(a,b){ return Number(b.fav||0)-Number(a.fav||0) || (order[a.cat]-order[b.cat]); });
