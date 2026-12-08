@@ -736,7 +736,7 @@ async function pdfView(it, box){
     delBtn.addEventListener('click',function(){ if(!selId) return; var prev=anns; anns=anns.filter(function(x){return x.id!==selId}); selId=''; commit(prev); });
     cropBtn.addEventListener('click',function(){ cropMode=!cropMode; cropBtn.textContent='Crop photo: '+(cropMode?'on':'off'); cropBtn.classList.toggle('on',cropMode); pbSay(cropMode?'Drag the round handles to trim the photo.':'Drag the round handle to resize the photo.'); refreshSel(); });
     var markBtn=document.createElement('button'); markBtn.type='button'; markBtn.className='pb-btn'; markBtn.textContent='Mark selection'; markBtn.style.display='none'; markBtn.addEventListener('click',applySel); ['mousedown','touchstart','pointerdown'].forEach(function(ev){ markBtn.addEventListener(ev,function(e){ e.preventDefault(); },{passive:false}); }); tb.appendChild(markBtn);
-    var vtag=document.createElement('span'); vtag.textContent='tools v5'; vtag.style.cssText='font-size:11px;color:#999;margin-left:auto'; tb.appendChild(vtag);
+    var vtag=document.createElement('span'); vtag.textContent='tools v6'; vtag.style.cssText='font-size:11px;color:#999;margin-left:auto'; tb.appendChild(vtag);
     function setTool(t){
       tool=t;
       [].forEach.call(tb.querySelectorAll('.pb-btn[data-t]'),function(b){ b.classList.toggle('on',b.getAttribute('data-t')===t); });
@@ -761,7 +761,15 @@ async function pdfView(it, box){
       [].forEach.call(box.querySelectorAll('.pg'),renderAnn);
     }
     function renderAll(){ [].forEach.call(box.querySelectorAll('.pg'),function(p){ try{ renderAnn(p); }catch(e){ pbSay('Display error: '+e.message); } }); }
-    async function commit(prev){ renderAll(); if(!(await saveAnn())){ anns=prev; renderAll(); } }
+    var undoS=[], redoS=[], undoBtn=document.createElement('button'), redoBtn=document.createElement('button');
+    undoBtn.type='button'; redoBtn.type='button'; undoBtn.className='pb-btn'; redoBtn.className='pb-btn'; undoBtn.textContent='\u21b6 Undo'; redoBtn.textContent='\u21b7 Redo';
+    tb.insertBefore(redoBtn,tb.firstChild); tb.insertBefore(undoBtn,tb.firstChild);
+    function updHist(){ undoBtn.disabled=!undoS.length; redoBtn.disabled=!redoS.length; undoBtn.style.opacity=undoS.length?'1':'.4'; redoBtn.style.opacity=redoS.length?'1':'.4'; fitBar(); }
+    updHist();
+    async function commit(prev){ undoS.push(prev); if(undoS.length>50) undoS.shift(); redoS=[]; renderAll(); updHist(); if(!(await saveAnn())){ anns=prev; undoS.pop(); renderAll(); updHist(); } }
+    async function stepHist(from,to,msg){ if(!from.length) return; to.push(anns); anns=from.pop(); if(selId&&!anns.some(function(x){return x.id===selId})) selId=''; renderAll(); updHist(); pbSay(msg); if(!(await saveAnn())){ pbSay('Could not save. Check your connection.'); } }
+    undoBtn.addEventListener('click',function(){ stepHist(undoS,redoS,'Undone.'); });
+    redoBtn.addEventListener('click',function(){ stepHist(redoS,undoS,'Redone.'); });
     function newId(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
     function showPhoto(a){
       var o=document.createElement('div'); o.className='pdfshow';
