@@ -175,6 +175,7 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 .pdfv .ov .drag{pointer-events:none;border:1px dashed #36a}
 .pdfv.ed .ov .a{pointer-events:auto;touch-action:none;cursor:move;outline:1px dashed #36a}
 .pdfv.ed .ov .a.sel{outline:2px solid #e33}
+.pdfv.ed .ov .a::after{content:'';position:absolute;left:-10px;right:-10px;top:-12px;bottom:-12px}
 .pdfv .ov .hdl{position:absolute;width:30px;height:30px;border-radius:50%;background:#fff;border:3px solid #e33;pointer-events:auto;touch-action:none;transform:translate(-50%,-50%);z-index:6;box-sizing:border-box;cursor:nwse-resize}
 .pdfv .ov .ph2w{overflow:hidden;border:1px solid #ccc;background:#fff}
 .pdfv .ov .ph2w img{position:absolute;display:block;max-width:none;pointer-events:none}
@@ -735,6 +736,7 @@ async function pdfView(it, box){
     delBtn.addEventListener('click',function(){ if(!selId) return; var prev=anns; anns=anns.filter(function(x){return x.id!==selId}); selId=''; commit(prev); });
     cropBtn.addEventListener('click',function(){ cropMode=!cropMode; cropBtn.textContent='Crop photo: '+(cropMode?'on':'off'); cropBtn.classList.toggle('on',cropMode); pbSay(cropMode?'Drag the round handles to trim the photo.':'Drag the round handle to resize the photo.'); refreshSel(); });
     var markBtn=document.createElement('button'); markBtn.type='button'; markBtn.className='pb-btn'; markBtn.textContent='Mark selection'; markBtn.style.display='none'; markBtn.addEventListener('click',applySel); ['mousedown','touchstart','pointerdown'].forEach(function(ev){ markBtn.addEventListener(ev,function(e){ e.preventDefault(); },{passive:false}); }); tb.appendChild(markBtn);
+    var vtag=document.createElement('span'); vtag.textContent='tools v4'; vtag.style.cssText='font-size:11px;color:#999;margin-left:auto'; tb.appendChild(vtag);
     function setTool(t){
       tool=t;
       [].forEach.call(tb.querySelectorAll('.pb-btn[data-t]'),function(b){ b.classList.toggle('on',b.getAttribute('data-t')===t); });
@@ -776,7 +778,7 @@ async function pdfView(it, box){
         else if(a.t==='note'||a.t==='text'){ e.style.left=(a.x*100)+'%'; e.style.top=(a.y*100)+'%'; }
         else if(a.t==='photo'){
           var cw=a.cw||1, ch=a.ch||1, cl=a.cl||0, ct=a.ct||0, iw=a.iw||4, ih=a.ih||3;
-          e.style.left=(a.x*100)+'%'; e.style.top=(a.y*100)+'%'; e.style.width=((a.w||.3)*100)+'%'; e.style.aspectRatio=String((cw*iw)/(ch*ih));
+          e.style.left=(a.x*100)+'%'; e.style.top=(a.y*100)+'%'; e.style.width=((a.w||.3)*100)+'%'; var sp=e.querySelector('.spc'); if(!sp){ sp=document.createElement('div'); sp.className='spc'; e.insertBefore(sp,e.firstChild); } sp.style.paddingTop=(100*(ch*ih)/(cw*iw))+'%';
           var im=e.querySelector('img'); if(im){ im.style.width=(100/cw)+'%'; im.style.left=(-cl/cw*100)+'%'; im.style.top=(-ct/ch*100)+'%'; }
         }
       });
@@ -792,22 +794,26 @@ async function pdfView(it, box){
     function refreshSel(){ clearSel(); if(tool!=='ed'||!selId) return; var a=anns.filter(function(x){return x.id===selId})[0]; if(!a) return; var els=aEls(a.id); if(!els.length) return; els.forEach(function(e){ e.classList.add('sel'); });
       var ov=els[0].parentNode, fl=[];
       if(a.t==='photo'){ fl=cropMode?['nw','se']:['se']; } else if((a.t==='hl'||a.t==='ul'||a.t==='so')&&a.r&&a.r.length===1){ fl=['nw','se']; }
-      fl.forEach(function(f){ var h=document.createElement('div'); h.className='hdl'; h.setAttribute('data-hid',a.id); h.setAttribute('data-hf',f); ov.appendChild(h); h.addEventListener('pointerdown',function(e){ e.stopPropagation(); e.preventDefault(); startDrag(e,a.id,f); }); });
+      fl.forEach(function(f){ var h=document.createElement('div'); h.className='hdl'; h.setAttribute('data-hid',a.id); h.setAttribute('data-hf',f); ov.appendChild(h); h.addEventListener('pointerdown',function(e){ e.stopPropagation(); e.preventDefault(); startDrag(e,a.id,f); }); h.addEventListener('touchstart',function(e){ e.stopPropagation(); e.preventDefault(); startDrag(e,a.id,f); },{passive:false}); });
       cropBtn.style.display=(a.t==='photo')?'':'none';
       geom(a); }
     function recolor(){ if(!selId) return; var a=anns.filter(function(x){return x.id===selId})[0]; if(!a||!(a.t==='hl'||a.t==='ul'||a.t==='so')) return; var prev=anns; anns=anns.map(function(x){ if(x.id!==selId) return x; var y=Object.assign({},x); y.c=(x.t==='hl'?COL[color]:DARK[color]); return y; }); commit(prev); }
     var dg=null;
+    function pt(e){ return (e.touches&&e.touches[0])||(e.changedTouches&&e.changedTouches[0])||e; }
     function startDrag(e,id,mode){
       var a=anns.filter(function(x){return x.id===id})[0]; if(!a) return;
       var pg=box.querySelector('[data-aid="'+id+'"]'); pg=pg&&pg.closest('.pg'); if(!pg) return;
       var pr=pg.getBoundingClientRect();
-      dg={id:id,mode:mode,orig:JSON.parse(JSON.stringify(a)),pid:e.pointerId,sx:e.clientX,sy:e.clientY,pw:pr.width,ph:pr.height,prev:anns,moved:false};
+      if(dg) return;
+      var p0=pt(e);
+      dg={id:id,mode:mode,orig:JSON.parse(JSON.stringify(a)),pid:(e.pointerId!==undefined?e.pointerId:-1),sx:p0.clientX,sy:p0.clientY,pw:pr.width,ph:pr.height,prev:anns,moved:false};
       window.addEventListener('pointermove',onDrag,{passive:false}); window.addEventListener('pointerup',endDragE); window.addEventListener('pointercancel',endDragE);
+      window.addEventListener('touchmove',onDrag,{passive:false}); window.addEventListener('touchend',endDragE); window.addEventListener('touchcancel',endDragE);
     }
     function clamp(v,lo,hi){ return Math.max(lo,Math.min(hi,v)); }
     function onDrag(e){
-      if(!dg||e.pointerId!==dg.pid) return; e.preventDefault();
-      var dx=(e.clientX-dg.sx)/dg.pw, dy=(e.clientY-dg.sy)/dg.ph, o=dg.orig, a=JSON.parse(JSON.stringify(o));
+      if(!dg) return; if(e.pointerId!==undefined&&e.pointerId!==dg.pid) return; e.preventDefault();
+      var pp=pt(e); var dx=(pp.clientX-dg.sx)/dg.pw, dy=(pp.clientY-dg.sy)/dg.ph, o=dg.orig, a=JSON.parse(JSON.stringify(o));
       if(Math.abs(dx)+Math.abs(dy)>0.002) dg.moved=true;
       if(a.t==='hl'||a.t==='ul'||a.t==='so'){
         if(dg.mode==='move'){ a.r=o.r.map(function(r){ return {x:r.x+dx,y:r.y+dy,w:r.w,h:r.h}; }); }
@@ -830,7 +836,8 @@ async function pdfView(it, box){
       geom(a);
     }
     function endDragE(e){
-      if(!dg||(e&&e.pointerId!==dg.pid)) return;
+      if(!dg) return; if(e&&e.pointerId!==undefined&&e.pointerId!==dg.pid) return;
+      window.removeEventListener('touchmove',onDrag); window.removeEventListener('touchend',endDragE); window.removeEventListener('touchcancel',endDragE);
       window.removeEventListener('pointermove',onDrag); window.removeEventListener('pointerup',endDragE); window.removeEventListener('pointercancel',endDragE);
       var d=dg; dg=null;
       if(d.moved) commit(d.prev); 
@@ -843,7 +850,7 @@ async function pdfView(it, box){
         if(a.p!==n) return;
         function addEl(cls,st){ var e=document.createElement('div'); e.className='a '+cls; for(var k in st) e.style[k]=st[k]; e.setAttribute('data-aid',a.id); ov.appendChild(e); return e; }
         function del(){ var prev=anns; anns=anns.filter(function(x){return x.id!==a.id}); commit(prev); }
-        function edHook(e){ e.addEventListener('pointerdown',function(ev){ if(tool!=='ed') return; ev.stopPropagation(); ev.preventDefault(); selectAnn(a); startDrag(ev,a.id,'move'); }); }
+        function edHook(e){ e.addEventListener('pointerdown',function(ev){ if(tool!=='ed') return; ev.stopPropagation(); ev.preventDefault(); selectAnn(a); startDrag(ev,a.id,'move'); }); e.addEventListener('touchstart',function(ev){ if(tool!=='ed') return; ev.stopPropagation(); ev.preventDefault(); if(selId!==a.id) selectAnn(a); startDrag(ev,a.id,'move'); },{passive:false}); }
         function editTxt(e){ e.addEventListener('click',function(ev){ ev.stopPropagation(); if(tool==='ed') return; if(tool==='er'){ del(); return; } var v=prompt((a.t==='note'?'Note':'Text')+' (clear it to delete):',a.txt); if(v===null) return; var prev=anns; if(!v.trim()) anns=anns.filter(function(x){return x.id!==a.id}); else anns=anns.map(function(x){ if(x.id===a.id){ var y=Object.assign({},x); y.txt=v; return y; } return x; }); commit(prev); }); }
         if(a.t==='hl'||a.t==='ul'||a.t==='so'){
           (a.r||[]).forEach(function(r,ri){
