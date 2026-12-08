@@ -731,12 +731,12 @@ async function pdfView(it, box){
     async function saveAnn(){
       if(!me){ pbSay('Sign in to save your marks.'); return false; }
       if(annSize()>900000){ pbSay('Too much saved on this profile. Remove a photo first.'); return false; }
-      try{ var o={}; o[key]=anns; await setDoc(doc(db,'profiles',me.uid),{annots:o},{merge:true}); return true; }
+      try{ var o={}; o['a_'+key]=anns; await setDoc(doc(db,'profiles',me.uid),{bookmarks:o},{merge:true}); return true; }
       catch(e){ pbSay('Could not save your marks. '+(e&&e.code?e.code:'')); return false; }
     }
     async function loadAnn(){
       if(!me) return;
-      try{ var s=await getDoc(doc(db,'profiles',me.uid)); if(s.exists()){ var a=(s.data().annots||{})[key]; if(Array.isArray(a)) anns=a; } }catch(e){}
+      try{ var s=await getDoc(doc(db,'profiles',me.uid)); if(s.exists()){ var a=(s.data().bookmarks||{})['a_'+key]; if(Array.isArray(a)) anns=a; } }catch(e){}
       [].forEach.call(box.querySelectorAll('.pg'),renderAnn);
     }
     function renderAll(){ [].forEach.call(box.querySelectorAll('.pg'),function(p){ try{ renderAnn(p); }catch(e){ pbSay('Display error: '+e.message); } }); }
