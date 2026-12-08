@@ -727,7 +727,7 @@ async function pdfView(it, box){
     var tb=bar.querySelector('.pb-tools');
     TOOLS.forEach(function(t){ var b=document.createElement('button'); b.type='button'; b.className='pb-btn'+(t[0]===''?' on':''); b.textContent=t[1]; b.setAttribute('data-t',t[0]); b.addEventListener('click',function(){ setTool(t[0]); }); tb.appendChild(b); });
     COL.forEach(function(c,i){ var b=document.createElement('button'); b.type='button'; b.className='pb-sw'+(i===0?' on':''); b.style.background=c; b.setAttribute('aria-label','Color '+(i+1)); b.addEventListener('click',function(){ color=i; [].forEach.call(tb.querySelectorAll('.pb-sw'),function(x,j){ x.classList.toggle('on',j===i); }); if(tool==='ed'){ recolor(); return; } if(!tool||tool==='note'||tool==='text'||tool==='photo'||tool==='er') setTool('hl'); }); tb.appendChild(b); });
-    var areaMode=false, boxBtn=document.createElement('button'); boxBtn.type='button'; boxBtn.className='pb-btn'; boxBtn.textContent='Drag box: off'; boxBtn.style.display='none';
+    var autoBoxed=false, areaMode=false, boxBtn=document.createElement('button'); boxBtn.type='button'; boxBtn.className='pb-btn'; boxBtn.textContent='Drag box: off'; boxBtn.style.display='none';
     boxBtn.addEventListener('click',function(){ areaMode=!areaMode; boxBtn.textContent='Drag box: '+(areaMode?'on':'off'); boxBtn.classList.toggle('on',areaMode); box.classList.toggle('box',areaMode); pbSay(areaMode?'Drag a box over the page to mark it (for scanned pages).':'Select words to mark.'); }); tb.appendChild(boxBtn);
     var selId='', cropMode=false, editRow=document.createElement('div'); editRow.style.cssText='display:none;width:100%;gap:6px;flex-wrap:wrap'; editRow.className='pb-tools';
     var delBtn=document.createElement('button'); delBtn.type='button'; delBtn.className='pb-btn'; delBtn.textContent='Delete selected'; delBtn.style.borderColor='#a33'; delBtn.style.color='#a33';
@@ -736,13 +736,13 @@ async function pdfView(it, box){
     delBtn.addEventListener('click',function(){ if(!selId) return; var prev=anns; anns=anns.filter(function(x){return x.id!==selId}); selId=''; commit(prev); });
     cropBtn.addEventListener('click',function(){ cropMode=!cropMode; cropBtn.textContent='Crop photo: '+(cropMode?'on':'off'); cropBtn.classList.toggle('on',cropMode); pbSay(cropMode?'Drag the round handles to trim the photo.':'Drag the round handle to resize the photo.'); refreshSel(); });
     var markBtn=document.createElement('button'); markBtn.type='button'; markBtn.className='pb-btn'; markBtn.textContent='Mark selection'; markBtn.style.display='none'; markBtn.addEventListener('click',applySel); ['mousedown','touchstart','pointerdown'].forEach(function(ev){ markBtn.addEventListener(ev,function(e){ e.preventDefault(); },{passive:false}); }); tb.appendChild(markBtn);
-    var vtag=document.createElement('span'); vtag.textContent='tools v4'; vtag.style.cssText='font-size:11px;color:#999;margin-left:auto'; tb.appendChild(vtag);
+    var vtag=document.createElement('span'); vtag.textContent='tools v5'; vtag.style.cssText='font-size:11px;color:#999;margin-left:auto'; tb.appendChild(vtag);
     function setTool(t){
       tool=t;
       [].forEach.call(tb.querySelectorAll('.pb-btn[data-t]'),function(b){ b.classList.toggle('on',b.getAttribute('data-t')===t); });
       var mk=(t==='hl'||t==='ul'||t==='so');
       box.classList.toggle('mk',mk); box.classList.toggle('er',t==='er'); box.classList.toggle('ed',t==='ed'); editRow.style.display=(t==='ed')?'':'none'; if(t!=='ed'){ selId=''; cropMode=false; } box.classList.toggle('pl',t==='note'||t==='text'||t==='photo');
-      markBtn.style.display=mk?'':'none'; boxBtn.style.display=mk?'':'none';
+      markBtn.style.display=mk?'':'none'; boxBtn.style.display=mk?'':'none'; if(mk&&!autoBoxed&&('ontouchstart' in window)){ autoBoxed=true; areaMode=true; boxBtn.textContent='Drag box: on'; boxBtn.classList.add('on'); box.classList.add('box'); }
       var hints={ed:'Tap a mark or photo to select it. Drag to move, drag the round handles to resize. Pick a color to recolor.',hl:'Select words to highlight.',ul:'Select words to underline.',so:'Select words to strike out.',note:'Tap a spot on a page to add a note.',text:'Tap a spot on a page to type text on it.',photo:'Tap a spot on a page to add a photo.',er:'Tap a mark, note, text or photo to delete it.','':''};
       pbSay(hints[t]||'');
       var sl=window.getSelection(); if(sl) sl.removeAllRanges();
@@ -890,33 +890,36 @@ async function pdfView(it, box){
     }
     box.addEventListener('mouseup',function(){ setTimeout(applySel,40); });
     var drag=null;
-    box.addEventListener('pointerdown',function(e){
+    function boxStart(e){
+      if(drag) return;
       if(!(tool==='hl'||tool==='ul'||tool==='so')) return;
       var pg=e.target.closest&&e.target.closest('.pg'); if(!pg) return;
       if(!(areaMode||pg.hasAttribute('data-nt'))) return;
       if(!me){ pbSay('Sign in to save your marks.'); return; }
-      var pr=pg.getBoundingClientRect(); var x=(e.clientX-pr.left)/pr.width, y=(e.clientY-pr.top)/pr.height;
+      var p=pt(e), pr=pg.getBoundingClientRect(); var x=(p.clientX-pr.left)/pr.width, y=(p.clientY-pr.top)/pr.height;
       var ov=pg.querySelector('.ov'); var d=document.createElement('div'); d.className='a drag'; ov.appendChild(d);
-      drag={pg:pg,x:x,y:y,el:d,w:0,h:0,id:e.pointerId};
-      try{ pg.setPointerCapture(e.pointerId); }catch(er){}
+      drag={pg:pg,x:x,y:y,el:d,w:0,h:0,id:(e.pointerId!==undefined?e.pointerId:-1)};
+      try{ if(e.pointerId!==undefined) pg.setPointerCapture(e.pointerId); }catch(er){}
       e.preventDefault();
-    });
-    box.addEventListener('pointermove',function(e){
-      if(!drag||e.pointerId!==drag.id) return;
-      var pr=drag.pg.getBoundingClientRect(); var x=(e.clientX-pr.left)/pr.width, y=(e.clientY-pr.top)/pr.height;
+    }
+    function boxMove(e){
+      if(!drag) return; if(e.pointerId!==undefined&&e.pointerId!==drag.id) return;
+      var p=pt(e), pr=drag.pg.getBoundingClientRect(); var x=(p.clientX-pr.left)/pr.width, y=(p.clientY-pr.top)/pr.height;
       var l=Math.min(drag.x,x), t=Math.min(drag.y,y); drag.w=Math.abs(x-drag.x); drag.h=Math.abs(y-drag.y); drag.l=l; drag.t=t;
       drag.el.style.left=(l*100)+'%'; drag.el.style.top=(t*100)+'%'; drag.el.style.width=(drag.w*100)+'%'; drag.el.style.height=(drag.h*100)+'%';
       e.preventDefault();
-    });
+    }
     function endDrag(e){
-      if(!drag||(e&&e.pointerId!==drag.id)) return;
+      if(!drag||(e&&e.pointerId!==undefined&&e.pointerId!==drag.id)) return;
       var d=drag; drag=null; d.el.remove();
       if(d.w<0.01||d.h<0.004) return;
       var prev=anns, n=+d.pg.getAttribute('data-n');
       anns=anns.concat([{id:newId(),p:n,t:tool,c:(tool==='hl'?COL[color]:DARK[color]),r:[{x:d.l,y:d.t,w:d.w,h:d.h}]}]);
       pbSay('Saved.'); commit(prev);
     }
-    box.addEventListener('pointerup',endDrag); box.addEventListener('pointercancel',endDrag);
+    box.addEventListener('pointerdown',boxStart); box.addEventListener('pointermove',boxMove,{passive:false});
+    box.addEventListener('touchstart',boxStart,{passive:false}); box.addEventListener('touchmove',boxMove,{passive:false});
+    box.addEventListener('pointerup',endDrag); box.addEventListener('pointercancel',endDrag); box.addEventListener('touchend',endDrag); box.addEventListener('touchcancel',endDrag);
     var selT=null;
     document.addEventListener('selectionchange',function(){
       if(!(tool==='hl'||tool==='ul'||tool==='so')) return;
