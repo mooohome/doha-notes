@@ -151,6 +151,10 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 .pdfbar input.pb-jump{width:76px;padding:5px 8px;border:1px solid var(--line);border-radius:8px;font:inherit;font-size:14px}
 .pdfbar .pb-btn{padding:5px 10px;font-size:13px;border:1px solid var(--teal);color:var(--teal);background:#fff;border-radius:8px;cursor:pointer}
 .pdfbar .pb-msg{font-size:12px;color:var(--mut);width:100%}
+.pdfbar .pb-list{width:100%;display:flex;flex-wrap:wrap;gap:6px}
+.pdfbar .pb-chip{display:inline-flex;align-items:center;border:1px solid var(--teal);border-radius:16px;overflow:hidden;font-size:14px}
+.pdfbar .pb-chip button{border:0;background:#fff;color:var(--teal);font:inherit;padding:6px 10px;cursor:pointer;min-height:36px}
+.pdfbar .pb-chip .pb-x{color:#a33;border-left:1px solid var(--line);padding:6px 9px}
 @media(max-width:600px){.pdfbar{gap:8px;padding:8px}.pdfbar .pb-pos{font-size:15px;font-weight:600;width:100%}.pdfbar input.pb-jump{width:84px;min-height:44px;font-size:16px}.pdfbar .pb-btn{min-height:44px;padding:8px 14px;font-size:15px}.pdfbar .pb-bm{flex:1 1 auto}.pdfbar .pb-cont{flex:1 1 100%}}
 @media print{body{display:none!important}}
 </style>
@@ -629,39 +633,61 @@ async function pdfView(it, box){
       '<button type="button" class="pb-btn pb-go">Go</button>'+
       '<button type="button" class="pb-btn pb-bm">Bookmark this page</button>'+
       '<button type="button" class="pb-btn pb-cont" style="display:none"></button>'+
+      '<div class="pb-list"></div>'+
       '<span class="pb-msg"></span>';
     box.appendChild(bar);
     function fitBar(){ var h=document.querySelector('#itemview .ivhead'); if(h) document.getElementById('itemview').style.setProperty('--ivh',h.offsetHeight+'px'); document.getElementById('itemview').style.setProperty('--barh',bar.offsetHeight+'px'); }
     fitBar(); window.addEventListener('resize',fitBar); setTimeout(fitBar,300);
+    var pbList=bar.querySelector('.pb-list'), pbBmBtn=bar.querySelector('.pb-bm');
     var pbPos=bar.querySelector('.pb-pos'), pbMsg=bar.querySelector('.pb-msg'), pbCont=bar.querySelector('.pb-cont');
-    var curPage=1, savedBm=0, visPages={};
+    var curPage=1, savedBm=0, visPages={}, bms=[];
     function pbSay(t){ pbMsg.textContent=t; }
     function goToPage(n){
       n=Math.max(1,Math.min(pdf.numPages,Math.round(n)||1));
       var pg=box.querySelector('.pg[data-n="'+n+'"]');
       if(pg) pg.scrollIntoView({block:'start'});
     }
-    function showBm(){ if(savedBm>0){ pbCont.style.display=''; pbCont.textContent='Continue from page '+savedBm; } else pbCont.style.display='none'; fitBar(); }
+    function asList(v){ if(Array.isArray(v)) return v.map(Number).filter(function(n){return n>0}); v=+v; return v>0?[v]:[]; }
+    function showBm(){
+      var sorted=bms.slice().sort(function(a,b){return a-b});
+      pbList.innerHTML='';
+      sorted.forEach(function(n){
+        var c=document.createElement('span'); c.className='pb-chip';
+        var g=document.createElement('button'); g.type='button'; g.textContent='Page '+n;
+        g.addEventListener('click',function(){ goToPage(n); });
+        var d=document.createElement('button'); d.type='button'; d.className='pb-x'; d.textContent='\u00d7'; d.setAttribute('aria-label','Remove bookmark on page '+n);
+        d.addEventListener('click',function(){ removeBm(n); });
+        c.appendChild(g); c.appendChild(d); pbList.appendChild(c);
+      });
+      if(bms.length){ pbCont.style.display=''; pbCont.textContent='Continue from page '+bms[bms.length-1]; } else pbCont.style.display='none';
+      pbBmBtn.textContent=bms.indexOf(curPage)>=0?'Remove bookmark (page '+curPage+')':'Bookmark this page';
+      fitBar();
+    }
     async function loadBm(){
       if(!me) return;
-      try{ var s=await getDoc(doc(db,'profiles',me.uid)); if(s.exists()) savedBm=+((s.data().bookmarks||{})[key])||0; }catch(e){}
+      try{ var s=await getDoc(doc(db,'profiles',me.uid)); if(s.exists()) bms=asList((s.data().bookmarks||{})[key]); }catch(e){}
       showBm();
     }
-    async function saveBm(n){
+    async function writeBm(list,okMsg){
       if(!me){ pbSay('Sign in to save a bookmark.'); return; }
       pbSay('Saving bookmark...');
       var b={};
       try{ var s=await getDoc(doc(db,'profiles',me.uid)); if(s.exists()) b=s.data().bookmarks||{}; }catch(e){}
-      b[key]=n;
+      b[key]=list;
       try{
         await setDoc(doc(db,'profiles',me.uid), {bookmarks:b}, {merge:true});
-        savedBm=n; showBm(); pbSay('Bookmarked page '+n+'.');
+        bms=list; showBm(); pbSay(okMsg);
       }catch(e){ pbSay('Could not save the bookmark.'); }
     }
+    function saveBm(n){
+      if(bms.indexOf(n)>=0) return removeBm(n);
+      return writeBm(bms.concat([n]),'Bookmarked page '+n+'. '+(bms.length+1)+' saved.');
+    }
+    function removeBm(n){ return writeBm(bms.filter(function(m){return m!==n}),'Removed the bookmark on page '+n+'.'); }
     bar.querySelector('.pb-go').addEventListener('click',function(){ var v=+bar.querySelector('.pb-jump').value; if(v>0) goToPage(v); });
     bar.querySelector('.pb-jump').addEventListener('keydown',function(e){ if(e.key==='Enter'){ e.preventDefault(); var v=+this.value; if(v>0) goToPage(v); } });
     bar.querySelector('.pb-bm').addEventListener('click',function(){ saveBm(curPage); });
-    pbCont.addEventListener('click',function(){ goToPage(savedBm); });
+    pbCont.addEventListener('click',function(){ if(bms.length) goToPage(bms[bms.length-1]); });
     loadBm();
     var io=new IntersectionObserver(function(ents){
       ents.forEach(function(en){ var pg=en.target; if(en.isIntersecting) drawPage(pg); else undrawPage(pg); });
@@ -669,7 +695,7 @@ async function pdfView(it, box){
     var vio=new IntersectionObserver(function(ents){
       ents.forEach(function(en){ var n=+en.target.getAttribute('data-n'); if(en.isIntersecting) visPages[n]=1; else delete visPages[n]; });
       var ks=Object.keys(visPages);
-      if(ks.length){ curPage=Math.min.apply(null,ks); pbPos.textContent='Page '+curPage+' / '+pdf.numPages; }
+      if(ks.length){ curPage=Math.min.apply(null,ks); pbPos.textContent='Page '+curPage+' / '+pdf.numPages; pbBmBtn.textContent=bms.indexOf(curPage)>=0?'Remove bookmark (page '+curPage+')':'Bookmark this page'; }
     },{rootMargin:'-140px 0px 0px 0px'});
     async function drawPage(pg){
       if(pg._c||pg._busy) return; pg._busy=true;
