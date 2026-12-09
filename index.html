@@ -319,10 +319,12 @@ import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/fireba
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, sendPasswordResetEmail, reauthenticateWithCredential, updatePassword, EmailAuthProvider, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, doc, getDoc, setDoc, collection, getDocs, addDoc, updateDoc, deleteDoc, query, orderBy, Bytes, serverTimestamp, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
+import { getStorage, ref as sref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js';
+
 var ADMIN_UID = 'r2a6UAgZWhgIAfMVHbhaUHpFvwJ2';
 var app = initializeApp({"apiKey":"AIzaSyDEe2C2kGwBuvDYF4wuU9YVTRcIrz_Mu0I","authDomain":"doha-anesthesiology.firebaseapp.com","projectId":"doha-anesthesiology","storageBucket":"doha-anesthesiology.firebasestorage.app","messagingSenderId":"1076484208899","appId":"1:1076484208899:web:2b3e9d152197ae590c1136"});
 /* App Check is switched off in the page: its failed token requests delayed every start by about 5 seconds. Enforcement was never on. To bring it back, use the reCAPTCHA Enterprise key from the Firebase console: initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider('KEY'), isTokenAutoRefreshEnabled: true }) */
-var auth = getAuth(app), db = getFirestore(app);
+var auth = getAuth(app), db = getFirestore(app), storage = getStorage(app);
 var $ = function(i){return document.getElementById(i)};
 var STATIC = {}, DATA = null, sec = 'all', term = '', me = null, view = 'home', TIER = null, sub = '';
 var RESTRICTED_SECTIONS = {crqs:1, summary10:1, mcq:1, picquiz:1, videos:1, topics:1, sound:1, calculators:1, az:1, tips:1, library:1};
@@ -424,7 +426,7 @@ function resolveMediaIn(el){
     if(n.getAttribute('data-done')) return;
     n.setAttribute('data-done','1');
     var key = n.getAttribute('data-media');
-    var go = function(){ loadMedia(key).then(function(u){
+    var go = function(){ (key.indexOf('gs:')===0 ? getDownloadURL(sref(storage, key.slice(3))) : loadMedia(key)).then(function(u){
       n.src = u;
       if(n.tagName==='VIDEO') n.load();
       var ld = n.parentNode && n.parentNode.querySelector('.loading');
@@ -1521,6 +1523,17 @@ $('a-go').addEventListener('click', async function(){
     if(f){
       var key = (/^image\//.test(f.type)?'img-':(f.type==='application/pdf'?'pdf-':'vid-')) + (secId==='mybooks'?'mybooks-':'') + title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'') + '-' + Date.now().toString(36);
       var up = /^image\//.test(f.type) ? await shrinkImage(f) : f;
+      var viaStorage = false;
+      if(/^image\//.test(f.type)){
+        try{
+          var ext = /webp/.test(up.type)?'webp':(/png/.test(up.type)?'png':(/gif/.test(up.type)?'gif':'jpg'));
+          var spath = 'img/' + key + '.' + ext;
+          msg.textContent = 'Uploading...';
+          await uploadBytes(sref(storage, spath), up, {contentType: up.type || f.type});
+          key = 'gs:' + spath; viaStorage = true;
+        }catch(se){ viaStorage = false; }
+      }
+      if(!viaStorage){
       var CH = 900*1024, n = Math.max(1, Math.ceil(up.size/CH));
       for(var i=0;i<n;i++){
         var b = new Uint8Array(await up.slice(i*CH,(i+1)*CH).arrayBuffer());
@@ -1528,6 +1541,7 @@ $('a-go').addEventListener('click', async function(){
         msg.textContent = 'Uploading ' + Math.round((i+1)/n*100) + '%';
       }
       await setDoc(doc(db,'media',key), {mime: up.type||f.type||'application/octet-stream', size: up.size, chunks: n});
+      }
       if(/^image\//.test(f.type)) item.images = ['media:'+key]; else if(f.type==='application/pdf') item.pdf = 'media:'+key; else item.url = 'media:'+key;
     } else if(url){
       item.url = url;
