@@ -668,6 +668,7 @@ function render(){
       n++;
       var s10items = allItems(s), s10names = [];
       s10items.forEach(function(it){ var su=it.sub||''; if(su && s10names.indexOf(su)<0) s10names.push(su); });
+      s10names.sort(function(a,b){return a.localeCompare(b,undefined,{sensitivity:'base',numeric:true});});
       if(s10names.length){
         var s10rows = '';
         if(!sub){
