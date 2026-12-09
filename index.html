@@ -451,7 +451,7 @@ function loadStatic(ver){
     }).then(function(d){ if(d) d._file=f; return d; }).catch(function(){return null});
   })).then(function(res){
     var list=[];
-    res.forEach(function(d){ if(d&&d.questions&&d.section!=='picquiz') list.push({title:d.title,quizset:d,sub:d.sub||(PHARM_FILES.indexOf(d._file)>-1?'Pharmacology':CLIN_FILES.indexOf(d._file)>-1?'Clinical anesthesia':'')}); });
+    res.forEach(function(d){ if(d&&d.questions&&d.section!=='picquiz') list.push({title:d.title,quizset:d,sub:d.sub||(PHARM_FILES.indexOf(d._file)>-1?'Pharmacology':CLIN_FILES.indexOf(d._file)>-1?'Clinical anesthesia > Clinical 2':'')}); });
     if(list.length) STATIC.mcq=list;
     var pqs=[];
     res.forEach(function(d){ if(d&&d.questions&&d.section==='picquiz'){ d.questions.forEach(function(q,qi){ pqs.push({title: d.questions.length>1 ? d.title+' ('+(qi+1)+')' : d.title, body: q.stem||'', images: q.image?[q.image]:[], options: q.options||[], answer: q.answer|0, explanation: q.explanation||'', more: q.more||'', _file: d._file}); }); } });
