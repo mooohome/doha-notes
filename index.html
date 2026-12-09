@@ -129,6 +129,13 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 .qex{margin:6px 0;padding:8px 10px;border-radius:8px;background:#eef6f9;font-size:15px}
 .qex.ok{background:#e6f6ec}
 .qteach{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#fff6dc;border:1px solid #f0dca0;font-size:15px}
+.qztime{font-weight:700;color:var(--acc);font-size:17px}
+.qzprog{height:6px;background:#e3ebf1;border-radius:3px;overflow:hidden;margin:6px 0 12px}
+.qzprog i{display:block;height:100%;background:var(--teal)}
+.qzscore{background:var(--acc);color:#fff;border-radius:12px;padding:14px 16px;font-size:18px;font-weight:700;margin-bottom:12px}
+.qzdel{background:none;border:1px solid #c0392b;color:#c0392b;border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer}
+.qzgrp{font-weight:700;margin:12px 0 2px;font-size:14px;color:var(--acc)}
+.qzsub2{margin-inline-start:20px}
 /* calculators */
 .calcdesc{color:var(--mut);font-size:14px;margin:0 0 6px}
 .clab{margin-top:12px}
@@ -608,6 +615,7 @@ function render(){
           n++;
           rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>';
         });
+        if(s.id==='mcq'){ rows = '<button class="row" data-quiz="home">Quiz<span class="cnt">Build your own quiz &rsaquo;</span></button>' + rows; }
         html += '<h2>'+esc(s.title)+'</h2>'+rows;
         return;
       }
@@ -1512,6 +1520,195 @@ $('del-go').addEventListener('click', async function(){
   }catch(e){ msg.textContent='Error: '+(e.code||'')+' '+e.message; }
 });
 
+/* quiz builder: make a quiz from the MCQ bank, save results per user */
+var QUIZZES=null, QZ=null;
+function mcqPool(){
+  var s=(DATA.sections||[]).find(function(x){return x.id==='mcq'}); if(!s) return [];
+  var pool=[];
+  allItems(s).forEach(function(it){
+    var sub=it.sub||'';
+    if(it.quizset){
+      var f=it.quizset._file||it.title;
+      it.quizset.questions.forEach(function(q,qi){
+        pool.push({k:f+'#'+qi, stem:q.stem||'', options:q.options||[], answer:q.answer|0, why:q.why||'', wrong:q.wrong||{}, teaching:q.teaching||'', more:q.more||'', image:q.image||'', sub:sub, src:it.title});
+      });
+    } else if(it.options&&it.options.length){
+      pool.push({k:'it:'+it.title, stem:it.body?(it.title+'\n'+it.body):it.title, options:it.options, answer:+it.answer||0, why:it.explanation||'', wrong:{}, teaching:'', more:'', image:'', sub:sub, src:it.title});
+    }
+  });
+  return pool;
+}
+function qzUsed(){ var u={}; (QUIZZES||[]).forEach(function(r){ (r.keys||[]).forEach(function(k){ u[k]=1; }); }); return u; }
+async function quizHome(){
+  if(!me) return;
+  if(QZ&&QZ.timer){ clearInterval(QZ.timer); QZ=null; }
+  $('ivtitle').textContent='Quiz';
+  $('ivbody').innerHTML='<div class="loading">Loading your quizzes...</div>';
+  $('itemview').style.display='block'; $('itemview').scrollTop=0;
+  try{
+    if(!QUIZZES){ QUIZZES=[]; var qs=await getDocs(query(collection(db,'quizzes',me.uid,'runs'), orderBy('at','desc'))); qs.forEach(function(d){ var r=d.data(); r._id=d.id; QUIZZES.push(r); }); }
+  }catch(e){ $('ivbody').innerHTML='<div class="err">Could not load your quizzes.</div>'; return; }
+  var h='<div style="padding-top:4px"><button class="go" id="qz-new">Create a quiz</button>';
+  h+='<h2>Saved quizzes ('+QUIZZES.length+')</h2>';
+  if(!QUIZZES.length) h+='<div class="empty">No quizzes yet. Create your first one.</div>';
+  QUIZZES.forEach(function(r){
+    var d=r.at&&r.at.toDate?r.at.toDate():null;
+    var when=d?d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'';
+    h+='<button class="row" data-qzrun="'+esc(r._id)+'">'+esc(r.title||'Quiz')+'<span class="cnt">'+r.score+'/'+r.total+(r.timed?' · Timed':' · Not timed')+(when?' · '+when:'')+'</span></button>';
+  });
+  $('ivbody').innerHTML=h+'</div>';
+  $('qz-new').addEventListener('click', quizBuilder);
+}
+function quizBuilder(){
+  var pool=mcqPool();
+  var groups={}, order=[];
+  pool.forEach(function(q){
+    var parts=q.sub?q.sub.split(' > '):['Other'];
+    var g1=parts[0], g2=parts.length>1?parts[0]+' > '+parts[1]:null;
+    if(!groups[g1]){ groups[g1]={n:0,kids:{}}; order.push(g1); }
+    groups[g1].n++;
+    if(g2) groups[g1].kids[g2]=(groups[g1].kids[g2]||0)+1;
+  });
+  var h='<div style="padding-top:4px">';
+  h+='<p class="calcdesc">Build a quiz from the MCQ bank ('+pool.length+' questions). Questions are picked at random.</p>';
+  h+='<div class="qzgrp">Subsections</div><div id="qz-subs">';
+  order.forEach(function(g){
+    h+='<label class="cchk"><input type="checkbox" value="'+esc(g)+'" checked><span>'+esc(g)+' <span style="color:var(--mut)">('+groups[g].n+')</span></span></label>';
+    Object.keys(groups[g].kids).forEach(function(g2){
+      h+='<label class="cchk qzsub2"><input type="checkbox" value="'+esc(g2)+'" checked><span>'+esc(g2.split(' > ')[1])+' <span style="color:var(--mut)">('+groups[g].kids[g2]+')</span></span></label>';
+    });
+  });
+  h+='</div>';
+  h+='<div class="qzgrp">Questions in the block</div><input class="in" id="qz-n" type="number" min="1" value="10">';
+  h+='<div class="qzgrp">Questions</div><label class="cchk"><input type="radio" name="qz-mode" value="all" checked><span>All questions</span></label><label class="cchk"><input type="radio" name="qz-mode" value="unused"><span>Only questions not used in my previous quizzes</span></label>';
+  h+='<div class="qzgrp">Timer</div><label class="cchk"><input type="radio" name="qz-t" value="1"><span>Timed: 90 seconds for each question</span></label><label class="cchk"><input type="radio" name="qz-t" value="0" checked><span>Not timed</span></label>';
+  h+='<div class="hint" id="qz-avail" style="margin:10px 0 2px"></div>';
+  h+='<button class="go" id="qz-start">Start the quiz</button><div class="amsg" id="qz-msg"></div></div>';
+  $('ivtitle').textContent='Create a quiz';
+  $('ivbody').innerHTML=h;
+  function sel(){ return [].map.call($('qz-subs').querySelectorAll('input:checked'),function(c){return c.value;}); }
+  function avail(){
+    var s=sel();
+    var p=pool.filter(function(q){ var qs=q.sub||'Other'; return s.some(function(g){ return qs===g||qs.indexOf(g+' > ')===0; }); });
+    var m=$('ivbody').querySelector('input[name="qz-mode"]:checked').value;
+    if(m==='unused'){ var u=qzUsed(); p=p.filter(function(q){ return !u[q.k]; }); }
+    return p;
+  }
+  function upd(){ var p=avail(); $('qz-avail').textContent=p.length+' questions available with these choices.'; if(p.length>0&&+$('qz-n').value>p.length) $('qz-n').value=Math.min(10,p.length); }
+  $('qz-subs').addEventListener('change',upd);
+  [].forEach.call($('ivbody').querySelectorAll('input[name="qz-mode"]'),function(r){ r.addEventListener('change',upd); });
+  upd();
+  $('qz-start').addEventListener('click',function(){
+    var p=avail();
+    if(!p.length){ $('qz-msg').textContent='No questions match these choices. Pick more subsections or switch to All questions.'; return; }
+    var n=Math.max(1,Math.min(p.length,+$('qz-n').value||10));
+    var sh=p.slice();
+    for(var i=sh.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), t=sh[i]; sh[i]=sh[j]; sh[j]=t; }
+    QZ={qs:sh.slice(0,n), i:0, picks:[], timed:$('ivbody').querySelector('input[name="qz-t"]:checked').value==='1', mode:$('ivbody').querySelector('input[name="qz-mode"]:checked').value, subs:sel(), t0:Date.now(), left:0, timer:null};
+    runQuestion();
+  });
+}
+function runQuestion(){
+  var q=QZ.qs[QZ.i], n=QZ.qs.length;
+  if(QZ.timer){ clearInterval(QZ.timer); QZ.timer=null; }
+  $('ivtitle').textContent='Question '+(QZ.i+1)+' of '+n;
+  var h='<div style="padding-top:4px">';
+  if(QZ.timed) h+='<div class="qztime" id="qz-clock">1:30</div><div class="qzprog"><i id="qz-bar" style="width:100%"></i></div>';
+  else h+='<div class="qzprog"><i style="width:'+Math.round(QZ.i/n*100)+'%"></i></div>';
+  h+='<div class="qcard"><p class="qstem">'+esc(q.stem)+'</p>'+(q.image?'<img class="ph" data-media="'+esc(q.image)+'" alt="Figure for this question"><div class="loading">Loading figure...</div>':'');
+  q.options.forEach(function(o,i){ h+='<label class="qopt" data-i="'+i+'"><input type="radio" name="qzopt" value="'+i+'"><span><b>'+L[i]+'.</b> '+esc(o)+'</span></label>'; });
+  h+='<button class="qsub" id="qz-next" disabled>'+(QZ.i+1===n?'Finish the quiz':'Next question')+'</button>';
+  h+='<div style="margin-top:14px"><button class="qzdel" id="qz-quit">Quit without saving</button></div></div></div>';
+  $('ivbody').innerHTML=h; $('itemview').scrollTop=0;
+  resolveMediaIn($('ivbody'));
+  [].forEach.call($('ivbody').querySelectorAll('.qopt'),function(o){
+    o.addEventListener('click',function(){
+      [].forEach.call($('ivbody').querySelectorAll('.qopt'),function(x){ x.classList.toggle('sel',x===o); });
+      $('qz-next').disabled=false;
+    });
+  });
+  $('qz-next').addEventListener('click', advance);
+  $('qz-quit').addEventListener('click',function(){
+    if(QZ.timer) clearInterval(QZ.timer);
+    if(window.confirm('Quit this quiz? It will not be saved.')){ QZ=null; quizHome(); }
+    else if(QZ&&QZ.timed&&!QZ.timer){ runQuestion(); }
+  });
+  if(QZ.timed){
+    QZ.left=90;
+    QZ.timer=setInterval(function(){
+      QZ.left--;
+      var c=$('qz-clock'); if(!c){ clearInterval(QZ.timer); QZ.timer=null; return; }
+      c.textContent=Math.floor(QZ.left/60)+':'+String(Math.max(0,QZ.left)%60).padStart(2,'0');
+      var b=$('qz-bar'); if(b) b.style.width=Math.max(0,QZ.left/90*100)+'%';
+      if(QZ.left<=0){ clearInterval(QZ.timer); QZ.timer=null; advance(); }
+    },1000);
+  }
+}
+function advance(){
+  var ch=$('ivbody').querySelector('input[name="qzopt"]:checked');
+  QZ.picks.push(ch?+ch.value:-1);
+  QZ.i++;
+  if(QZ.i<QZ.qs.length) runQuestion(); else finishQuiz();
+}
+async function finishQuiz(){
+  if(QZ.timer){ clearInterval(QZ.timer); QZ.timer=null; }
+  var score=0; QZ.qs.forEach(function(q,i){ if(QZ.picks[i]===q.answer) score++; });
+  var d=new Date();
+  var title='Quiz '+d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+  var rec={at:null, title:title, subs:QZ.subs, count:QZ.qs.length, timed:QZ.timed, mode:QZ.mode, score:score, total:QZ.qs.length, secs:Math.round((Date.now()-QZ.t0)/1000),
+    keys:QZ.qs.map(function(q){return q.k;}), picks:QZ.picks,
+    questions:QZ.qs.map(function(q){ return {k:q.k,s:q.stem,o:q.options,a:q.answer,w:q.why,x:q.wrong,t:q.teaching,m:q.more,im:q.image,src:q.src,sub:q.sub}; })};
+  var err='';
+  try{
+    var wr=Object.assign({},rec,{at:serverTimestamp()});
+    var ref=await addDoc(collection(db,'quizzes',me.uid,'runs'), wr);
+    rec.at={toDate:function(){ return d; }}; rec._id=ref.id;
+    QUIZZES=QUIZZES||[]; QUIZZES.unshift(rec);
+  }catch(e){ rec.at={toDate:function(){ return d; }}; err='The quiz finished but could not be saved ('+(e.code||e.message)+').'; }
+  var r=rec; QZ=null;
+  renderQuizResult(r, err);
+}
+function renderQuizResult(r, err){
+  $('ivtitle').textContent=r.title||'Quiz result';
+  var pct=r.total?Math.round(r.score/r.total*100):0;
+  var h='<div style="padding-top:4px"><div class="qzscore">Score: '+r.score+' / '+r.total+' ('+pct+'%)</div>';
+  if(err) h+='<div class="amsg">'+esc(err)+'</div>';
+  h+='<div style="margin:0 0 14px"><button class="go" id="qz-back">Back to quizzes</button></div>';
+  (r.questions||[]).forEach(function(q,qi){
+    var pick=(r.picks||[])[qi]; if(pick===undefined) pick=-1;
+    var a=q.a;
+    h+='<div class="qcard"><div class="qnum">Question '+(qi+1)+' of '+r.total+'</div><p class="qstem">'+esc(q.s)+'</p>'+(q.im?'<img class="ph" data-media="'+esc(q.im)+'" alt="Figure for this question"><div class="loading">Loading figure...</div>':'');
+    q.o.forEach(function(o,i){
+      var cls='qopt'; if(i===a) cls+=' ok'; else if(i===pick) cls+=' no';
+      h+='<label class="'+cls+'"><input type="radio" disabled'+(i===pick?' checked':'')+'><span><b>'+L[i]+'.</b> '+esc(o)+'</span></label>';
+    });
+    h+='<div class="qres" style="display:block">';
+    h+='<div class="qverdict '+(pick===a?'ok':'no')+'">'+(pick===a?'Correct.':(pick<0?'No answer. The best answer is '+L[a]+'.':'Not correct. The best answer is '+L[a]+'.'))+'</div>';
+    q.o.forEach(function(o,i){ var t=i===a?q.w:((q.x||{})[String(i)]||''); if(t) h+='<div class="qex'+(i===a?' ok':'')+'"><b>'+L[i]+(i===a?' (correct answer)':'')+'.</b> '+esc(t)+'</div>'; });
+    if(q.t) h+='<div class="qteach"><b>Teaching point:</b> '+esc(q.t)+'</div>';
+    h+=moreLink(q.m);
+    h+='</div></div>';
+  });
+  h+='<div style="margin:14px 0"><button class="go" id="qz-back2">Back to quizzes</button></div>';
+  if(r._id) h+='<button class="qzdel" id="qz-del">Delete this saved quiz</button>';
+  h+='</div>';
+  $('ivbody').innerHTML=h; $('itemview').scrollTop=0;
+  resolveMediaIn($('ivbody'));
+  $('qz-back').addEventListener('click', quizHome);
+  $('qz-back2').addEventListener('click', quizHome);
+  var del=$('qz-del');
+  if(del) del.addEventListener('click', async function(){
+    if(!window.confirm('Delete this saved quiz? This cannot be undone.')) return;
+    try{ await deleteDoc(doc(db,'quizzes',me.uid,'runs',r._id)); QUIZZES=(QUIZZES||[]).filter(function(x){ return x._id!==r._id; }); quizHome(); }
+    catch(e){ window.alert('Could not delete: '+(e.code||e.message)); }
+  });
+}
+function openSavedQuiz(id){
+  var r=(QUIZZES||[]).find(function(x){ return x._id===id; });
+  if(!r){ quizHome(); return; }
+  renderQuizResult(r,'');
+}
+
 /* events */
 function handleQuizTap(e){
   var b = e.target.closest('.opt'); if(!b) return;
@@ -1530,6 +1727,8 @@ $('ivbody').addEventListener('click', handleImgTap);
 $('zoom').addEventListener('click', function(e){ if(e.target.tagName==='BUTTON'||e.target.tagName==='DIV') this.style.display='none'; });
 $('main').addEventListener('click', function(e){
   if(e.target && e.target.id==='ct-open'){ openContact(); return; }
+  if(e.target.closest('[data-quiz]')){ quizHome(); return; }
+  var qzr = e.target.closest('[data-qzrun]'); if(qzr){ openSavedQuiz(qzr.getAttribute('data-qzrun')); return; }
   var tl = e.target.closest('.tile');
   if(tl){ sec = tl.getAttribute('data-sec'); sub=''; view = 'list'; render(); return; }
   var bk = e.target.closest('.backrow');
@@ -1683,7 +1882,6 @@ if('serviceWorker' in navigator){
 </script>
 </body>
 </html>
-
 
 
 
