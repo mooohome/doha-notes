@@ -1558,6 +1558,7 @@ async function quizHome(){
   });
   $('ivbody').innerHTML=h+'</div>';
   $('qz-new').addEventListener('click', quizBuilder);
+  [].forEach.call($('ivbody').querySelectorAll('[data-qzrun]'),function(b){ b.addEventListener('click',function(){ openSavedQuiz(b.getAttribute('data-qzrun')); }); });
 }
 function quizBuilder(){
   var pool=mcqPool();
@@ -1728,7 +1729,6 @@ $('zoom').addEventListener('click', function(e){ if(e.target.tagName==='BUTTON'|
 $('main').addEventListener('click', function(e){
   if(e.target && e.target.id==='ct-open'){ openContact(); return; }
   if(e.target.closest('[data-quiz]')){ quizHome(); return; }
-  var qzr = e.target.closest('[data-qzrun]'); if(qzr){ openSavedQuiz(qzr.getAttribute('data-qzrun')); return; }
   var tl = e.target.closest('.tile');
   if(tl){ sec = tl.getAttribute('data-sec'); sub=''; view = 'list'; render(); return; }
   var bk = e.target.closest('.backrow');
