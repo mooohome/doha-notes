@@ -669,15 +669,16 @@ function render(){
       var s10items = allItems(s), s10names = [];
       s10items.forEach(function(it){ var su=it.sub||''; if(su && s10names.indexOf(su)<0) s10names.push(su); });
       s10names.sort(function(a,b){return a.localeCompare(b,undefined,{sensitivity:'base',numeric:true});});
+      var s10ord = s10items.map(function(x,i){return i;}).sort(function(a,b){return String(s10items[a].title||'').localeCompare(String(s10items[b].title||''),undefined,{sensitivity:'base',numeric:true});});
       if(s10names.length){
         var s10rows = '';
         if(!sub){
           s10names.forEach(function(nm){ var c=s10items.filter(function(it){return (it.sub||'')===nm;}).length; s10rows += '<button class="row subrow" data-s10sub="'+esc(nm)+'">'+esc(nm)+'<span class="cnt">'+c+' &rsaquo;</span></button>'; });
-          s10items.forEach(function(it, idx){ if(it.sub) return; n++; s10rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>'; });
+          s10ord.forEach(function(idx){ var it=s10items[idx]; if(it.sub) return; n++; s10rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>'; });
           html += '<h2>'+esc(s.title)+'</h2>'+s10rows;
         } else {
           s10rows = '<button class="row backrow" data-back="1">&lsaquo; Back</button>';
-          s10items.forEach(function(it, idx){ if((it.sub||'')!==sub) return; n++; s10rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>'; });
+          s10ord.forEach(function(idx){ var it=s10items[idx]; if((it.sub||'')!==sub) return; n++; s10rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>'; });
           html += '<h2>'+esc(s.title)+' &rsaquo; '+esc(sub)+'</h2>'+s10rows;
         }
         return;
