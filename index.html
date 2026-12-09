@@ -457,32 +457,14 @@ function pqCmp(x,y){ var p=pqNum(x), q=pqNum(y); for(var i=0;i<Math.max(p.length
 function jnlKey(it){ return String((it&&it.title)||'').trim().replace(/^the\s+/i,'').toLowerCase(); }
 function jnlCmp(a,b){ var x=jnlKey(a), y=jnlKey(b); return x<y?-1:x>y?1:0; }
 function allItems(s){ if(s && s.id==='journals') return (s.items||[]).concat(STATIC[s.id]||[]).sort(jnlCmp); if(s && s.id==='picquiz') return (s.items||[]).concat(STATIC.picquiz||[]).sort(pqCmp); return isTopics(s) ? (STATIC.topics||[]).concat(s.items||[]) : (s.items||[]).concat(STATIC[s.id]||[]); }
-function loadStatic(ver){
+function loadStatic(ver, onProg){
   var files = TIER==='free' ? STUDY_JSON.filter(function(f){ return /^(mnemonics|yt|links)-/.test(f); }) : STUDY_JSON.concat(PICQUIZ_SETS.map(function(s){return s.json}));
   return Promise.all([idbGet('dfver'), idbGet('dfchk')]).then(function(vv){
   var cver = vv[0], lastChk = vv[1] || 0;
   var useCache = !!(ver && cver === ver);
   var fresh = !!(cver && (Date.now()-lastChk) < 600000), stale = false;
-  return Promise.all(files.map(function(f){
-    var key = 'data-'+f.replace(/\.json$/,'');
-    return idbGet('df:'+key).then(function(cached){
-      var has = cached !== undefined && cached !== null;
-      if(has && useCache) return cached;
-      if(has && fresh){ stale = true; return cached; }
-      /* version changed: check only the 1-read media meta; re-download chunks only if this file's size/chunks changed */
-      return getDoc(doc(db,'media',key)).catch(function(){ return null; }).then(function(ms){
-        var m = (ms && ms.exists()) ? ms.data() : null;
-        if(!m) return null;
-        return idbGet('dm:'+key).then(function(cm){
-          if(has && cm && cm.size===m.size && cm.chunks===m.chunks) return cached;
-          return loadJsonMedia(key, m).then(function(d){ if(d && ver) idbSet('dm:'+key, {size:m.size, chunks:m.chunks}); return d; });
-        });
-      }).then(function(d){
-        if(d){ if(ver) idbSet('df:'+key, d); return d; }
-        return fetch(f,{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(d2){ if(d2 && ver) idbSet('df:'+key, d2); return d2; });
-      });
-    }).then(function(d){ if(d) d._file=f; return d; }).catch(function(){return null});
-  })).then(function(res){
+  var partial = new Array(files.length);
+  function buildStatic(res, fin){
     var list=[];
     res.forEach(function(d){ if(d&&d.questions&&d.section!=='picquiz') list.push({title:d.title,quizset:d,sub:d.sub||(PHARM_FILES.indexOf(d._file)>-1?'Pharmacology':CLIN_FILES.indexOf(d._file)>-1?'Clinical anesthesia > Clinical 2':'')}); });
     if(list.length) STATIC.mcq=list;
@@ -508,8 +490,28 @@ function loadStatic(ver){
     var ln=[];
     res.forEach(function(d){ if(d&&d.section==='links') ln.push({title:d.title,url:d.url||'',body:d.body||'',_file:d._file}); });
     if(ln.length) STATIC.links=ln;
-    if(ver && !stale){ idbSet('dfver', ver); idbSet('dfchk', Date.now()); }
-  });
+    if(fin && ver && !stale){ idbSet('dfver', ver); idbSet('dfchk', Date.now()); }
+  }
+  return Promise.all(files.map(function(f,fi){
+    var key = 'data-'+f.replace(/\.json$/,'');
+    return idbGet('df:'+key).then(function(cached){
+      var has = cached !== undefined && cached !== null;
+      if(has && useCache) return cached;
+      if(has && fresh){ stale = true; return cached; }
+      /* version changed: check only the 1-read media meta; re-download chunks only if this file's size/chunks changed */
+      return getDoc(doc(db,'media',key)).catch(function(){ return null; }).then(function(ms){
+        var m = (ms && ms.exists()) ? ms.data() : null;
+        if(!m) return null;
+        return idbGet('dm:'+key).then(function(cm){
+          if(has && cm && cm.size===m.size && cm.chunks===m.chunks) return cached;
+          return loadJsonMedia(key, m).then(function(d){ if(d && ver) idbSet('dm:'+key, {size:m.size, chunks:m.chunks}); return d; });
+        });
+      }).then(function(d){
+        if(d){ if(ver) idbSet('df:'+key, d); return d; }
+        return fetch(f,{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(d2){ if(d2 && ver) idbSet('df:'+key, d2); return d2; });
+      });
+    }).then(function(d){ if(d) d._file=f; partial[fi]=d; if(onProg) onProg(function(){ buildStatic(partial,false); }); return d; }).catch(function(){ partial[fi]=null; return null; });
+  })).then(function(res){ buildStatic(res,true); });
   });
 }
 function quizset(it){
@@ -1134,8 +1136,9 @@ function loadContent(){
     if(me && me.uid===ADMIN_UID){ var mbd=rr[2]; var mbi=DATA.sections.findIndex(function(x){return x.id==='library'}); DATA.sections.splice(mbi>-1?mbi+1:DATA.sections.length,0,{id:'mybooks',title:'My Books',items:(mbd&&mbd.exists&&mbd.exists()?(mbd.data().items||[]):[])}); }
     HID_STASH=(DATA.sections||[]).filter(function(s){ return HIDDEN_SECTIONS[s.id]; }); DATA.sections=(DATA.sections||[]).filter(function(s){ return !HIDDEN_SECTIONS[s.id]; });
     var _ver = (DATA.updated && DATA.updated.toMillis) ? DATA.updated.toMillis() : 0;
-    return loadStatic(_ver);
-  }).then(function(){ render(); }).catch(function(){
+    render();
+    return loadStatic(_ver, function(fn){ clearTimeout(window.__ptm); window.__ptm=setTimeout(function(){ var iv=document.getElementById('itemview'); if(iv && iv.style.display==='block') return; try{ fn(); render(); }catch(e){} }, 700); });
+  }).then(function(){ clearTimeout(window.__ptm); render(); }).catch(function(){
     $('main').innerHTML = '<div class="err">Could not load content.</div>';
   });
 }
