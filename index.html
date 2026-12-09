@@ -292,7 +292,7 @@ var app = initializeApp({"apiKey":"AIzaSyDEe2C2kGwBuvDYF4wuU9YVTRcIrz_Mu0I","aut
 var auth = getAuth(app), db = getFirestore(app);
 var $ = function(i){return document.getElementById(i)};
 var STATIC = {}, DATA = null, sec = 'all', term = '', me = null, view = 'home', TIER = null, sub = '';
-var RESTRICTED_SECTIONS = {summary10:1, mcq:1, picquiz:1, videos:1, topics:1, sound:1, calculators:1, az:1, tips:1, library:1, mybooks:1};
+var RESTRICTED_SECTIONS = {summary10:1, mcq:1, picquiz:1, videos:1, topics:1, sound:1, calculators:1, az:1, tips:1, library:1};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function inline(s){
   s=esc(s);
@@ -1004,14 +1004,16 @@ async function pdfView(it, box){
   }catch(e){ box.innerHTML='<div class="empty">Could not load this book. '+esc(e.message||'')+'</div>'; }
 }
 function saveSite(){
-  var free = {title: DATA.title, updated: serverTimestamp(), sections: (DATA.sections||[]).map(function(x){ return RESTRICTED_SECTIONS[x.id] ? {id:x.id, title:x.title, items:[]} : x; })};
+  var free = {title: DATA.title, updated: serverTimestamp(), sections: (DATA.sections||[]).filter(function(x){ return x.id!=='mybooks'; }).map(function(x){ return RESTRICTED_SECTIONS[x.id] ? {id:x.id, title:x.title, items:[]} : x; })};
   var rest = {sections: (DATA.sections||[]).filter(function(x){ return RESTRICTED_SECTIONS[x.id]; }).map(function(x){ return {id:x.id, title:x.title, items:x.items||[]}; })};
-  return setDoc(doc(db,'site','content'), free).then(function(){ return setDoc(doc(db,'site','restricted'), rest); }).then(function(){ DATA.updated = new Date(); });
+  var mb = (DATA.sections||[]).find(function(x){ return x.id==='mybooks'; });
+  return setDoc(doc(db,'site','content'), free).then(function(){ return setDoc(doc(db,'site','restricted'), rest); }).then(function(){ return (mb && me && me.uid===ADMIN_UID) ? setDoc(doc(db,'site','mybooks'), {items: mb.items||[]}) : null; }).then(function(){ DATA.updated = new Date(); });
 }
 function loadContent(){
   return loadStatic().then(function(){
-  var reads = [getDoc(doc(db,'site','content'))];
+  var reads = [getDoc(doc(db,'site','content'))]; var isAdm = !!(me && me.uid===ADMIN_UID);
   if(TIER !== 'free') reads.push(getDoc(doc(db,'site','restricted')).catch(function(){ return null; }));
+  if(isAdm) reads.push(getDoc(doc(db,'site','mybooks')).catch(function(){ return null; }));
   return Promise.all(reads).then(function(rr){
     var s = rr[0], rs = rr[1];
     DATA = s.exists() ? s.data() : {title:"Doha's anesthesiology", sections:[]};
@@ -1027,8 +1029,8 @@ function loadContent(){
     DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='az'}); var ai=DATA.sections.findIndex(function(x){return x.id==='mnemonics'}); DATA.sections.splice(ai>-1?ai+1:DATA.sections.length,0,{id:'az',title:'A to Z',items:[]});
     var oldLib=(DATA.sections||[]).find(function(x){return x.id==='library'}); DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='library'}); var li=DATA.sections.findIndex(function(x){return x.id==='az'}); DATA.sections.splice(li>-1?li+1:DATA.sections.length,0,{id:'library',title:'Library',items:(oldLib&&oldLib.items)||[]});
     var oldTips=(DATA.sections||[]).find(function(x){return x.id==='tips'}); DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='tips'}); var tpi=DATA.sections.findIndex(function(x){return x.id==='summary10'}); DATA.sections.splice(tpi>-1?tpi+1:DATA.sections.length,0,{id:'tips',title:'Anesthesia Tips',items:(oldTips&&oldTips.items)||[]});
-    var oldMb=(DATA.sections||[]).find(function(x){return x.id==='mybooks'}); DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='mybooks'});
-    if(me && me.uid===ADMIN_UID){ var mbi=DATA.sections.findIndex(function(x){return x.id==='library'}); DATA.sections.splice(mbi>-1?mbi+1:DATA.sections.length,0,{id:'mybooks',title:'My Books',items:(oldMb&&oldMb.items)||[]}); }
+    DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='mybooks'});
+    if(me && me.uid===ADMIN_UID){ var mbd=rr[2]; var mbi=DATA.sections.findIndex(function(x){return x.id==='library'}); DATA.sections.splice(mbi>-1?mbi+1:DATA.sections.length,0,{id:'mybooks',title:'My Books',items:(mbd&&mbd.exists&&mbd.exists()?(mbd.data().items||[]):[])}); }
     DATA.sections=(DATA.sections||[]).filter(function(s){ return !HIDDEN_SECTIONS[s.id]; });
     render();
   })}).catch(function(){
@@ -1392,7 +1394,7 @@ $('a-go').addEventListener('click', async function(){
   try{
     if(secId==='journals' && url){ item.link = true; }
     if(f){
-      var key = (/^image\//.test(f.type)?'img-':(f.type==='application/pdf'?'pdf-':'vid-')) + title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'') + '-' + Date.now().toString(36);
+      var key = (/^image\//.test(f.type)?'img-':(f.type==='application/pdf'?'pdf-':'vid-')) + (secId==='mybooks'?'mybooks-':'') + title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'') + '-' + Date.now().toString(36);
       var CH = 900*1024, n = Math.max(1, Math.ceil(f.size/CH));
       for(var i=0;i<n;i++){
         var b = new Uint8Array(await f.slice(i*CH,(i+1)*CH).arrayBuffer());
