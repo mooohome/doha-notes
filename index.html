@@ -198,6 +198,7 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 .pdfshow img{max-width:94vw;max-height:80vh}
 .pdfshow button{padding:10px 18px;font-size:16px;border-radius:8px;border:0}
 @media print{body{display:none!important}}
+.crqbar{background:#173c66;color:#fff;border-radius:12px;padding:20px 24px;font-size:18px;margin-top:12px}
 </style>
 </head>
 <body>
@@ -301,7 +302,7 @@ var app = initializeApp({"apiKey":"AIzaSyDEe2C2kGwBuvDYF4wuU9YVTRcIrz_Mu0I","aut
 var auth = getAuth(app), db = getFirestore(app);
 var $ = function(i){return document.getElementById(i)};
 var STATIC = {}, DATA = null, sec = 'all', term = '', me = null, view = 'home', TIER = null, sub = '';
-var RESTRICTED_SECTIONS = {summary10:1, mcq:1, picquiz:1, videos:1, topics:1, sound:1, calculators:1, az:1, tips:1, library:1};
+var RESTRICTED_SECTIONS = {crqs:1, summary10:1, mcq:1, picquiz:1, videos:1, topics:1, sound:1, calculators:1, az:1, tips:1, library:1};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function inline(s){
   s=esc(s);
@@ -547,6 +548,7 @@ function itemMatches(it, t){
 }
 function secIcon(s){
   var k=(s.id+' '+s.title).toLowerCase();
+  if(k.indexOf('crq')>-1) return '\ud83d\udcdd';
   if(k.indexOf('mnemonic')>-1) return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="38" height="38" aria-hidden="true"><path d="M48 8 L82 22 V50 C82 68 66 82 48 89 C30 82 14 68 14 50 V22 Z" fill="#0f2a3d"/><path d="M24 28 H72 a6 6 0 0 1 6 6 V56 a6 6 0 0 1 -6 6 H46 L32 74 V62 H24 a6 6 0 0 1 -6 -6 V34 a6 6 0 0 1 6 -6 Z" fill="#fff"/><g fill="#f5a623"><circle cx="35" cy="45" r="4.5"/><circle cx="48" cy="45" r="4.5"/><circle cx="61" cy="45" r="4.5"/></g></svg>';
   if(k.indexOf('library')>-1) return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="38" height="38" aria-hidden="true"><circle cx="48" cy="48" r="38" fill="#f5a623"/><rect x="20" y="24" width="10" height="42" rx="2" fill="#0f2a3d"/><rect x="33" y="30" width="10" height="36" rx="2" fill="#fff"/><rect x="46" y="22" width="10" height="44" rx="2" fill="#0f2a3d"/><rect x="59" y="28" width="10" height="38" rx="2" fill="#fff" transform="rotate(12 64 66)"/><rect x="16" y="68" width="64" height="6" rx="3" fill="#0f2a3d"/></svg>';
   if((k.indexOf('my books')>-1||k.indexOf('mybooks')>-1||k.indexOf('my-books')>-1)) return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" width="38" height="38" aria-hidden="true"><rect x="10" y="10" width="76" height="76" rx="20" fill="#1b9c8f"/><path d="M14 28 H38 L44 36 H82 V72 a4 4 0 0 1 -4 4 H18 a4 4 0 0 1 -4 -4 Z" fill="#fff"/><rect x="30" y="26" width="30" height="34" rx="3" fill="#f5a623" transform="rotate(-8 45 43)"/><path d="M36 38 H54 M36 46 H50" stroke="#0f2a3d" stroke-width="3" stroke-linecap="round" transform="rotate(-8 45 43)"/><path d="M14 44 H82 V72 a4 4 0 0 1 -4 4 H18 a4 4 0 0 1 -4 -4 Z" fill="#fff" opacity=".92"/></svg>';
@@ -604,6 +606,7 @@ function render(){
       if(sec===s.id && !t){ n++; html += '<h2>'+esc(s.title)+'</h2>'+lockedHtml(); }
       return;
     }
+    if(s.id==='crqs'){ if(sec===s.id && !t){ n++; html += '<h2>'+esc(s.title)+'</h2><div class="crqbar">the Constructed Response Questions (CRQs)</div>'; } return; }
     var subDef = SUBSECTIONS[s.id];
     if(subDef && sec===s.id && !t){
       n++;
@@ -1058,6 +1061,7 @@ function loadContent(){
     if(!(DATA.sections||[]).some(function(x){return x.id==='picquiz'})){ var pq=DATA.sections.findIndex(function(x){return x.id==='mcq'}); DATA.sections.splice(pq>-1?pq+1:DATA.sections.length,0,{id:'picquiz',title:'Picture Quiz',items:[]}); }
     (function(){ var S=DATA.sections, f=function(id){return S.findIndex(function(x){return x.id===id})}; var pi=f('picquiz'), mi=f('mcq'); if(pi>-1&&mi>-1&&pi!==mi+1){ var pq=S.splice(pi,1)[0]; S.splice(f('mcq')+1,0,pq); } })();
     if(window.CALCS){ STATIC.calculators = CALCS.list.map(function(c){ return {title:c.title, body:c.desc, calc:c.id, tags:[c.cat]}; }); DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='calculators'}); var ci=DATA.sections.findIndex(function(x){return x.id==='picquiz'}); DATA.sections.splice(ci>-1?ci+1:DATA.sections.length,0,{id:'calculators',title:'Calculators',items:[]}); }
+    DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='crqs'}); var qi=DATA.sections.findIndex(function(x){return x.id==='picquiz'}); DATA.sections.splice(qi>-1?qi+1:DATA.sections.length,0,{id:'crqs',title:'CRQs',items:[]});
     DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='az'}); var ai=DATA.sections.findIndex(function(x){return x.id==='mnemonics'}); DATA.sections.splice(ai>-1?ai+1:DATA.sections.length,0,{id:'az',title:'A to Z',items:[]});
     var oldLib=(DATA.sections||[]).find(function(x){return x.id==='library'}); DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='library'}); var li=DATA.sections.findIndex(function(x){return x.id==='az'}); DATA.sections.splice(li>-1?li+1:DATA.sections.length,0,{id:'library',title:'Library',items:(oldLib&&oldLib.items)||[]});
     var oldTips=(DATA.sections||[]).find(function(x){return x.id==='tips'}); DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='tips'}); var tpi=DATA.sections.findIndex(function(x){return x.id==='summary10'}); DATA.sections.splice(tpi>-1?tpi+1:DATA.sections.length,0,{id:'tips',title:'Anesthesia Tips',items:(oldTips&&oldTips.items)||[]});
