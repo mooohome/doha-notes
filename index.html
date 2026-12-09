@@ -292,7 +292,7 @@ var app = initializeApp({"apiKey":"AIzaSyDEe2C2kGwBuvDYF4wuU9YVTRcIrz_Mu0I","aut
 var auth = getAuth(app), db = getFirestore(app);
 var $ = function(i){return document.getElementById(i)};
 var STATIC = {}, DATA = null, sec = 'all', term = '', me = null, view = 'home', TIER = null, sub = '';
-var RESTRICTED_SECTIONS = {summary10:1, mcq:1, picquiz:1, videos:1, topics:1, sound:1, calculators:1, az:1, library:1, mybooks:1};
+var RESTRICTED_SECTIONS = {summary10:1, mcq:1, picquiz:1, videos:1, topics:1, sound:1, calculators:1, az:1, tips:1, library:1, mybooks:1};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function inline(s){
   s=esc(s);
@@ -1019,6 +1019,7 @@ function loadContent(){
     if(window.CALCS){ STATIC.calculators = CALCS.list.map(function(c){ return {title:c.title, body:c.desc, calc:c.id, tags:[c.cat]}; }); DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='calculators'}); var ci=DATA.sections.findIndex(function(x){return x.id==='picquiz'}); DATA.sections.splice(ci>-1?ci+1:DATA.sections.length,0,{id:'calculators',title:'Calculators',items:[]}); }
     DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='az'}); var ai=DATA.sections.findIndex(function(x){return x.id==='mnemonics'}); DATA.sections.splice(ai>-1?ai+1:DATA.sections.length,0,{id:'az',title:'A to Z',items:[]});
     var oldLib=(DATA.sections||[]).find(function(x){return x.id==='library'}); DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='library'}); var li=DATA.sections.findIndex(function(x){return x.id==='az'}); DATA.sections.splice(li>-1?li+1:DATA.sections.length,0,{id:'library',title:'Library',items:(oldLib&&oldLib.items)||[]});
+    DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='tips'}); var tpi=DATA.sections.findIndex(function(x){return x.id==='az'}); DATA.sections.splice(tpi>-1?tpi+1:DATA.sections.length,0,{id:'tips',title:'Anesthesia Tips',items:[]});
     var oldMb=(DATA.sections||[]).find(function(x){return x.id==='mybooks'}); DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='mybooks'});
     if(me && me.uid===ADMIN_UID){ var mbi=DATA.sections.findIndex(function(x){return x.id==='library'}); DATA.sections.splice(mbi>-1?mbi+1:DATA.sections.length,0,{id:'mybooks',title:'My Books',items:(oldMb&&oldMb.items)||[]}); }
     DATA.sections=(DATA.sections||[]).filter(function(s){ return !HIDDEN_SECTIONS[s.id]; });
