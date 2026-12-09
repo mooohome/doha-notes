@@ -4,6 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Doha's anesthesiology</title>
+<link rel="preconnect" href="https://firestore.googleapis.com" crossorigin>
+<link rel="preconnect" href="https://www.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://www.google.com" crossorigin>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
@@ -380,6 +383,18 @@ async function loadJsonMedia(key, pre){
   parts.forEach(function(p){ buf.set(p,off); off += p.length; });
   return JSON.parse(new TextDecoder().decode(buf));
 }
+async function shrinkImage(f){
+  try{
+    if(!/^image\/(jpeg|png|webp|heic|heif)$/i.test(f.type) || f.size < 250*1024) return f;
+    var bm = await createImageBitmap(f);
+    var k = Math.min(1, 1600/Math.max(bm.width, bm.height));
+    var c = document.createElement('canvas'); c.width = Math.round(bm.width*k); c.height = Math.round(bm.height*k);
+    var cx = c.getContext('2d'); cx.fillStyle='#fff'; cx.fillRect(0,0,c.width,c.height); cx.drawImage(bm,0,0,c.width,c.height);
+    var out = await new Promise(function(res){ c.toBlob(res,'image/webp',0.82); });
+    if(!out || out.type!=='image/webp') out = await new Promise(function(res){ c.toBlob(res,'image/jpeg',0.84); });
+    return (out && out.size < f.size) ? out : f;
+  }catch(e){ return f; }
+}
 async function putMedia(key, bytes, mime, onp){
   var CH = 900*1024, n = Math.max(1, Math.ceil(bytes.length/CH));
   for(var i=0;i<n;i++){
@@ -392,7 +407,7 @@ function resolveMediaIn(el){
     if(n.getAttribute('data-done')) return;
     n.setAttribute('data-done','1');
     var key = n.getAttribute('data-media');
-    loadMedia(key).then(function(u){
+    var go = function(){ loadMedia(key).then(function(u){
       n.src = u;
       if(n.tagName==='VIDEO') n.load();
       var ld = n.parentNode && n.parentNode.querySelector('.loading');
@@ -400,7 +415,10 @@ function resolveMediaIn(el){
     }).catch(function(){
       var ld = n.parentNode && n.parentNode.querySelector('.loading');
       if(ld) ld.textContent = 'Could not load media.';
-    });
+    }); };
+    if(n.tagName==='VIDEO' || !('IntersectionObserver' in window)){ go(); return; }
+    if(!window.__mio) window.__mio = new IntersectionObserver(function(es){ es.forEach(function(en){ if(en.isIntersecting){ window.__mio.unobserve(en.target); if(en.target.__go) en.target.__go(); } }); }, {rootMargin:'600px 0px'});
+    n.__go = go; window.__mio.observe(n);
   });
 }
 function media(it){
@@ -689,8 +707,19 @@ function render(){
     else if(sec===s.id && !t){ n++; html += '<h2>'+esc(s.title)+'</h2>'+libNote(s)+'<div class="empty">No content yet.</div>'; }
   });
   $('main').innerHTML = n?html:'<div class="empty">Nothing found.</div>';
+  var _pk = sec+'|'+sub+'|'+term; if(_pk!==PAGE_KEY){ PAGE_KEY=_pk; PAGE_LIMIT=80; } paginateRows();
   $('nav').style.setProperty('--hh', document.querySelector('header').offsetHeight+'px');
   $('nav').style.top = document.querySelector('header').offsetHeight+'px';
+}
+var PAGE_LIMIT=80, PAGE_KEY='';
+function paginateRows(){
+  var m=$('main'), kids=[].slice.call(m.children), cnt=0, hid=0, last=null;
+  function flush(){ if(hid>0 && last){ var b=document.createElement('button'); b.className='row more'; b.setAttribute('data-more','1'); b.textContent='Show more ('+hid+' more)'; last.parentNode.insertBefore(b,last.nextSibling); } cnt=0; hid=0; last=null; }
+  kids.forEach(function(el){
+    if(el.tagName==='H2'){ flush(); return; }
+    if(el.matches && el.matches('button.row[data-i]')){ cnt++; if(cnt>PAGE_LIMIT){ el.remove(); hid++; } else last=el; }
+  });
+  flush();
 }
 function libNote(s){ return (s.id==='library' && sec===s.id) ? '<div class="libnote" style="background:#fff;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:10px;padding:12px 14px;margin:0 0 12px;color:var(--mut);font-size:14px;line-height:1.5">All books in this Library are open access and free to read. Each one is published under a Creative Commons license (CC BY), with the authors and license shown on each book. All rights remain with the original authors and publishers. For educational use only.</div>' : ''; }
 
@@ -1470,13 +1499,14 @@ $('a-go').addEventListener('click', async function(){
     if(secId==='journals' && url){ item.link = true; }
     if(f){
       var key = (/^image\//.test(f.type)?'img-':(f.type==='application/pdf'?'pdf-':'vid-')) + (secId==='mybooks'?'mybooks-':'') + title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'') + '-' + Date.now().toString(36);
-      var CH = 900*1024, n = Math.max(1, Math.ceil(f.size/CH));
+      var up = /^image\//.test(f.type) ? await shrinkImage(f) : f;
+      var CH = 900*1024, n = Math.max(1, Math.ceil(up.size/CH));
       for(var i=0;i<n;i++){
-        var b = new Uint8Array(await f.slice(i*CH,(i+1)*CH).arrayBuffer());
+        var b = new Uint8Array(await up.slice(i*CH,(i+1)*CH).arrayBuffer());
         await setDoc(doc(db,'media',key,'chunks',String(i).padStart(4,'0')), {i:i, d: Bytes.fromUint8Array(b)});
         msg.textContent = 'Uploading ' + Math.round((i+1)/n*100) + '%';
       }
-      await setDoc(doc(db,'media',key), {mime: f.type||'application/octet-stream', size: f.size, chunks: n});
+      await setDoc(doc(db,'media',key), {mime: up.type||f.type||'application/octet-stream', size: up.size, chunks: n});
       if(/^image\//.test(f.type)) item.images = ['media:'+key]; else if(f.type==='application/pdf') item.pdf = 'media:'+key; else item.url = 'media:'+key;
     } else if(url){
       item.url = url;
@@ -1771,6 +1801,7 @@ $('ivbody').addEventListener('click', handleImgTap);
 $('zoom').addEventListener('click', function(e){ if(e.target.tagName==='BUTTON'||e.target.tagName==='DIV') this.style.display='none'; });
 $('main').addEventListener('click', function(e){
   if(e.target && e.target.id==='ct-open'){ openContact(); return; }
+  if(e.target.closest && e.target.closest('[data-more]')){ PAGE_LIMIT += 150; render(); return; }
   if(e.target.closest('[data-quiz]')){ quizHome(); return; }
   var tl = e.target.closest('.tile');
   if(tl){ sec = tl.getAttribute('data-sec'); sub=''; view = 'list'; render(); return; }
