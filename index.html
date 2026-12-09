@@ -248,6 +248,7 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
   <label>Section</label>
   <select class="in" id="a-sec"></select>
   <label>Title</label><input class="in" id="a-title">
+  <div id="subfield" style="display:none"><label>Subsection (optional, e.g. Migraine and Headache)</label><input class="in" id="a-sub" type="text"></div>
   <label>Text</label><textarea class="in" id="a-body" rows="4"></textarea>
   <label>Link (YouTube, audio or web link, optional)</label><input class="in" id="a-url" type="url">
   <label>File (video, audio or image, optional)</label><input class="in" id="a-file" type="file" accept="video/*,audio/*,image/*,application/pdf">
@@ -467,7 +468,7 @@ function loadStatic(ver){
     res.forEach(function(d){ if(d&&d.section==='az'){ var ex=azl.find(function(z){return z.title===d.title}); if(ex){ ex.body+='\n\n---\n\n'+d.body; } else azl.push({title:d.title,body:d.body,_file:d._file}); } });
     if(azl.length){ azl.sort(function(a,b){return a.title<b.title?-1:1}); STATIC.az=azl; }
     var s10=[];
-    res.forEach(function(d){ if(d&&d.section==='summary10') s10.push({title:d.title,body:d.body,_file:d._file}); });
+    res.forEach(function(d){ if(d&&d.section==='summary10') s10.push({title:d.title,body:d.body,sub:d.sub||'',_file:d._file}); });
     if(s10.length) STATIC.summary10=s10;
     var yt=[];
     res.forEach(function(d){ if(d&&d.section==='youtube') yt.push({title:d.title,url:d.url||'',body:d.body||'',_file:d._file}); });
@@ -609,6 +610,24 @@ function render(){
       return;
     }
     if(s.id==='crqs'){ if(sec===s.id && !t){ n++; html += '<h2>'+esc(s.title)+'</h2><div class="crqbar">the Constructed Response Questions (CRQs)</div>'; } return; }
+    if(s.id==='summary10' && sec===s.id && !t){
+      n++;
+      var s10items = allItems(s), s10names = [];
+      s10items.forEach(function(it){ var su=it.sub||''; if(su && s10names.indexOf(su)<0) s10names.push(su); });
+      if(s10names.length){
+        var s10rows = '';
+        if(!sub){
+          s10names.forEach(function(nm){ var c=s10items.filter(function(it){return (it.sub||'')===nm;}).length; s10rows += '<button class="row subrow" data-s10sub="'+esc(nm)+'">'+esc(nm)+'<span class="cnt">'+c+' &rsaquo;</span></button>'; });
+          s10items.forEach(function(it, idx){ if(it.sub) return; n++; s10rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>'; });
+          html += '<h2>'+esc(s.title)+'</h2>'+s10rows;
+        } else {
+          s10rows = '<button class="row backrow" data-back="1">&lsaquo; Back</button>';
+          s10items.forEach(function(it, idx){ if((it.sub||'')!==sub) return; n++; s10rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>'; });
+          html += '<h2>'+esc(s.title)+' &rsaquo; '+esc(sub)+'</h2>'+s10rows;
+        }
+        return;
+      }
+    }
     var subDef = SUBSECTIONS[s.id];
     if(subDef && sec===s.id && !t){
       n++;
@@ -1411,12 +1430,13 @@ function setupAdmin(){
   sel.innerHTML = (DATA.sections||[]).map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.title)+'</option>'}).join('');
   getDoc(doc(db,'config','invite')).then(function(s){ if(s.exists()) $('inv-code').value = s.data().code || ''; }).catch(function(){});
 }
-$('a-sec').addEventListener('change', function(){ var v=$('a-sec').value; $('mcqfields').style.display = (v==='mcq'||v==='picquiz') ? 'block' : 'none'; $('pqfields').style.display = v==='picquiz' ? 'block' : 'none'; });
+$('a-sec').addEventListener('change', function(){ var v=$('a-sec').value; $('subfield').style.display = v==='summary10' ? 'block' : 'none'; $('mcqfields').style.display = (v==='mcq'||v==='picquiz') ? 'block' : 'none'; $('pqfields').style.display = v==='picquiz' ? 'block' : 'none'; });
 $('a-go').addEventListener('click', async function(){
   var msg = $('a-msg'); msg.textContent = '';
   var title = $('a-title').value.trim();
   if(!title){ msg.textContent = 'Title is required.'; return; }
   var item = {title: title};
+  if($('a-sec').value==='summary10'){ var sv0=$('a-sub').value.trim(); if(sv0) item.sub = sv0; }
   if($('a-body').value.trim()) item.body = $('a-body').value.trim();
   var url = $('a-url').value.trim();
   var f = $('a-file').files[0];
@@ -1741,6 +1761,8 @@ $('main').addEventListener('click', function(e){
   if(tl){ sec = tl.getAttribute('data-sec'); sub=''; view = 'list'; render(); return; }
   var bk = e.target.closest('.backrow');
   if(bk){ var li = sub.lastIndexOf(' > '); sub = li>-1 ? sub.slice(0, li) : ''; render(); return; }
+  var s10r = e.target.closest('[data-s10sub]');
+  if(s10r){ sub = s10r.getAttribute('data-s10sub'); render(); return; }
   var sr = e.target.closest('.subrow');
   if(sr){ var sd = SUBSECTIONS[sec]; if(sd){ sub = sr.getAttribute('data-subtitle2') ? sub+' > '+sr.getAttribute('data-subtitle2') : sr.getAttribute('data-subx') ? sr.getAttribute('data-subx') : sr.getAttribute('data-sub') ? sd.title : sd.title+' > '+sr.getAttribute('data-subtitle'); render(); } return; }
   var r = e.target.closest('.row'); if(!r) return;
