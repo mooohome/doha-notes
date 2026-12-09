@@ -615,6 +615,7 @@ function homeTiles(){
 }
 function render(){
   if(!DATA) return;
+  try{ if(!window.__m1){ window.__m1=1; performance.mark('menu-shown'); } }catch(e){}
   $('t').textContent = DATA.title||"Doha's anesthesiology";
   document.title = DATA.title||document.title;
   var upd = DATA.updated;
@@ -1138,7 +1139,7 @@ function loadContent(){
     var _ver = (DATA.updated && DATA.updated.toMillis) ? DATA.updated.toMillis() : 0;
     render();
     return loadStatic(_ver, function(fn){ clearTimeout(window.__ptm); window.__ptm=setTimeout(function(){ var iv=document.getElementById('itemview'); if(iv && iv.style.display==='block') return; try{ fn(); render(); }catch(e){} }, 700); });
-  }).then(function(){ clearTimeout(window.__ptm); render(); }).catch(function(){
+  }).then(function(){ clearTimeout(window.__ptm); render(); try{ performance.mark('content-ready'); }catch(e){} }).catch(function(){
     $('main').innerHTML = '<div class="err">Could not load content.</div>';
   });
 }
