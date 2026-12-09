@@ -70,14 +70,15 @@ mark{background:#fff0a8}
 .refbar svg{width:18px;height:18px}
 .ucount{font-size:18px;margin:4px 0 12px}.ulist{display:flex;flex-direction:column;gap:8px}.urow{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}.uname{font-weight:600}.umail{color:var(--mut);font-size:14px;word-break:break-all}.udate{color:var(--mut);font-size:12px;margin-top:2px}
 /* wide screens: use the space (phones unchanged) */
-@media(min-width:1000px){
-  main{max-width:1180px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;align-items:start}
+@media(min-width:700px){
+  main{max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:14px;align-items:start}
   main>*:not(.row){grid-column:1/-1}
   main>.row.backrow,main>.row.more{grid-column:1/-1}
   .ivbody{max-width:920px}
   nav{flex-wrap:wrap;overflow-x:visible;justify-content:center}
   .home{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
 }
+@media(min-width:1000px){ main{max-width:1180px} }
 @media(min-width:1500px){
   main{max-width:1500px;grid-template-columns:repeat(3,minmax(0,1fr))}
   .home{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
