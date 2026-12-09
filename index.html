@@ -225,7 +225,7 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 <footer class="foot">Copyright @Doha's anesthesiology 12/2026</footer>
 </div>
 <div id="app" style="display:none">
-<div class="refbar"><span>To get the latest updates, always refresh the website.</span><button type="button" aria-label="Refresh" onclick="location.reload()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button></div>
+<div class="refbar"><span>To get the latest updates, always refresh the website.</span><button type="button" aria-label="Refresh" onclick="hardRefresh()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button></div>
 <header>
   <div class="brand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1 id="t">Doha's anesthesiology</h1></div>
   <small id="u"></small>
@@ -329,16 +329,30 @@ function ytId(u){var m=String(u).match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(
 
 /* media from Firestore chunks */
 var blobCache = {};
+/* persistent cache (IndexedDB) for study JSON and images: cuts Firestore reads; invalidated by the site/content "updated" timestamp */
+var _idbP = null;
+function idb(){ if(_idbP) return _idbP; _idbP = new Promise(function(res,rej){ try{ var rq = indexedDB.open('dhcache',1); rq.onupgradeneeded = function(){ rq.result.createObjectStore('kv'); }; rq.onsuccess = function(){ res(rq.result); }; rq.onerror = function(){ rej(rq.error); }; }catch(e){ rej(e); } }); return _idbP; }
+function idbGet(k){ return idb().then(function(d){ return new Promise(function(res,rej){ var rq = d.transaction('kv','readonly').objectStore('kv').get(k); rq.onsuccess = function(){ res(rq.result); }; rq.onerror = function(){ rej(rq.error); }; }); }).catch(function(){ return undefined; }); }
+function idbSet(k,v){ return idb().then(function(d){ return new Promise(function(res,rej){ var rq = d.transaction('kv','readwrite').objectStore('kv').put(v,k); rq.onsuccess = function(){ res(); }; rq.onerror = function(){ rej(rq.error); }; }); }).catch(function(){}); }
+function idbDel(k){ return idb().then(function(d){ return new Promise(function(res,rej){ var rq = d.transaction('kv','readwrite').objectStore('kv').delete(k); rq.onsuccess = function(){ res(); }; rq.onerror = function(){ rej(rq.error); }; }); }).catch(function(){}); }
+async function syncDataVer(){ try{ var s = await getDoc(doc(db,'site','content')); var v = s.exists() && s.data().updated; if(v && v.toMillis) await idbSet('dfver', v.toMillis()); }catch(e){} }
+window.hardRefresh = function(){ idbDel('dfver').then(function(){ location.reload(); }); };
 function loadMedia(key){
   if(blobCache[key]) return blobCache[key];
   blobCache[key] = (async function(){
     var meta = (await getDoc(doc(db,'media',key))).data();
     if(!meta) throw new Error('missing media ' + key);
+    var cacheable = /^img-/.test(key) && (meta.size||0) > 0 && (meta.size||0) <= 3*1024*1024;
+    if(cacheable){
+      var hit = await idbGet('mb:'+key);
+      if(hit && hit.s === meta.size && hit.n === (meta.chunks||1) && hit.b) return URL.createObjectURL(new Blob([hit.b],{type: meta.mime}));
+    }
     var qs = await getDocs(query(collection(db,'media',key,'chunks'), orderBy('i')));
     var parts = [];
     qs.forEach(function(d){ if(d.data().i < (meta.chunks||1e9)) parts.push(d.data().d.toUint8Array()); });
     var buf = new Uint8Array(meta.size), off = 0;
     parts.forEach(function(p){ buf.set(p,off); off += p.length; });
+    if(cacheable) idbSet('mb:'+key, {s: meta.size, n: meta.chunks||1, b: buf});
     return URL.createObjectURL(new Blob([buf],{type: meta.mime}));
   })();
   return blobCache[key];
@@ -410,12 +424,18 @@ function isTopics(s){ return /topic/i.test(s.id+' '+s.title); }
 function pqNum(it){ return ((it&&it.title||'').match(/\d+/g)||[]).map(Number); }
 function pqCmp(x,y){ var p=pqNum(x), q=pqNum(y); for(var i=0;i<Math.max(p.length,q.length);i++){ var d=(p[i]||0)-(q[i]||0); if(d) return d; } return 0; }
 function allItems(s){ if(s && s.id==='picquiz') return (s.items||[]).concat(STATIC.picquiz||[]).sort(pqCmp); return isTopics(s) ? (STATIC.topics||[]).concat(s.items||[]) : (s.items||[]).concat(STATIC[s.id]||[]); }
-function loadStatic(){
+function loadStatic(ver){
   var files = TIER==='free' ? STUDY_JSON.filter(function(f){ return /^(mnemonics|yt|links)-/.test(f); }) : STUDY_JSON.concat(PICQUIZ_SETS.map(function(s){return s.json}));
+  return idbGet('dfver').then(function(cver){
+  var useCache = !!(ver && cver === ver);
   return Promise.all(files.map(function(f){
-    return loadJsonMedia('data-'+f.replace(/\.json$/,'')).then(function(d){
-      if(d) return d;
-      return fetch(f,{cache:'no-store'}).then(function(r){return r.ok?r.json():null});
+    var key = 'data-'+f.replace(/\.json$/,'');
+    return (useCache ? idbGet('df:'+key) : Promise.resolve(undefined)).then(function(cached){
+      if(cached !== undefined && cached !== null) return cached;
+      return loadJsonMedia(key).then(function(d){
+        if(d) return d;
+        return fetch(f,{cache:'no-store'}).then(function(r){return r.ok?r.json():null});
+      }).then(function(d){ if(d && ver) idbSet('df:'+key, d); return d; });
     }).then(function(d){ if(d) d._file=f; return d; }).catch(function(){return null});
   })).then(function(res){
     var list=[];
@@ -443,6 +463,8 @@ function loadStatic(){
     var ln=[];
     res.forEach(function(d){ if(d&&d.section==='links') ln.push({title:d.title,url:d.url||'',body:d.body||'',_file:d._file}); });
     if(ln.length) STATIC.links=ln;
+    if(ver) idbSet('dfver', ver);
+  });
   });
 }
 function quizset(it){
@@ -1007,11 +1029,11 @@ function saveSite(){
   var free = {title: DATA.title, updated: serverTimestamp(), sections: (DATA.sections||[]).filter(function(x){ return x.id!=='mybooks'; }).map(function(x){ return RESTRICTED_SECTIONS[x.id] ? {id:x.id, title:x.title, items:[]} : x; })};
   var rest = {sections: (DATA.sections||[]).filter(function(x){ return RESTRICTED_SECTIONS[x.id]; }).map(function(x){ return {id:x.id, title:x.title, items:x.items||[]}; })};
   var mb = (DATA.sections||[]).find(function(x){ return x.id==='mybooks'; });
-  return setDoc(doc(db,'site','content'), free).then(function(){ return setDoc(doc(db,'site','restricted'), rest); }).then(function(){ return (mb && me && me.uid===ADMIN_UID) ? setDoc(doc(db,'site','mybooks'), {items: mb.items||[]}) : null; }).then(function(){ DATA.updated = new Date(); });
+  return setDoc(doc(db,'site','content'), free).then(function(){ return setDoc(doc(db,'site','restricted'), rest); }).then(function(){ return (mb && me && me.uid===ADMIN_UID) ? setDoc(doc(db,'site','mybooks'), {items: mb.items||[]}) : null; }).then(function(){ DATA.updated = new Date(); return syncDataVer(); });
 }
 function loadContent(){
-  return loadStatic().then(function(){
-  var reads = [getDoc(doc(db,'site','content'))]; var isAdm = !!(me && me.uid===ADMIN_UID);
+  var isAdm = !!(me && me.uid===ADMIN_UID);
+  var reads = [getDoc(doc(db,'site','content'))];
   if(TIER !== 'free') reads.push(getDoc(doc(db,'site','restricted')).catch(function(){ return null; }));
   if(isAdm) reads.push(getDoc(doc(db,'site','mybooks')).catch(function(){ return null; }));
   return Promise.all(reads).then(function(rr){
@@ -1032,8 +1054,9 @@ function loadContent(){
     DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='mybooks'});
     if(me && me.uid===ADMIN_UID){ var mbd=rr[2]; var mbi=DATA.sections.findIndex(function(x){return x.id==='library'}); DATA.sections.splice(mbi>-1?mbi+1:DATA.sections.length,0,{id:'mybooks',title:'My Books',items:(mbd&&mbd.exists&&mbd.exists()?(mbd.data().items||[]):[])}); }
     DATA.sections=(DATA.sections||[]).filter(function(s){ return !HIDDEN_SECTIONS[s.id]; });
-    render();
-  })}).catch(function(){
+    var _ver = (DATA.updated && DATA.updated.toMillis) ? DATA.updated.toMillis() : 0;
+    return loadStatic(_ver);
+  }).then(function(){ render(); }).catch(function(){
     $('main').innerHTML = '<div class="err">Could not load content.</div>';
   });
 }
@@ -1105,6 +1128,7 @@ async function deleteItem(s, it, msgEl){
       var dels=[]; qs.forEach(function(d){ dels.push(deleteDoc(d.ref)); });
       await Promise.all(dels);
       await deleteDoc(doc(db,'media',key));
+      try{ await idbDel('df:'+key); await setDoc(doc(db,'site','content'), {updated: serverTimestamp()}, {merge:true}); await syncDataVer(); }catch(be){}
       ['mcq','topics','mnemonics','summary10','picquiz'].forEach(function(k){
         if(STATIC[k]) STATIC[k]=STATIC[k].filter(function(x){ return x!==it; });
       });
@@ -1436,7 +1460,7 @@ $('imp-go').addEventListener('click', async function(){
     }catch(e){ bad.push(it.f); }
   }
   msg.textContent = 'Imported '+ok+' of '+files.length+'.'+(bad.length?' Failed: '+bad.join(', '):'');
-  if(ok>0){ try{ await setDoc(doc(db,'site','content'), {updated: serverTimestamp()}, {merge:true}); }catch(ue){} }
+  if(ok>0){ try{ await setDoc(doc(db,'site','content'), {updated: serverTimestamp()}, {merge:true}); await syncDataVer(); }catch(ue){} }
   if(!bad.length) loadContent();
 });
 
@@ -1454,6 +1478,7 @@ $('dev-go').addEventListener('click', async function(){
     msg.textContent='Saving '+name+' to the protected database...';
     await putMedia('data-'+name.replace(/\.json$/i,''), new TextEncoder().encode(JSON.stringify(data)), 'application/json');
     await setDoc(doc(db,'site','content'), {updated: serverTimestamp()}, {merge:true});
+    try{ await idbSet('df:'+'data-'+name.replace(/\.json$/i,''), data); await syncDataVer(); }catch(ce){}
     inp.value='';
     msg.textContent='Saved '+name+' to the protected database. Reloading...';
     setTimeout(function(){ location.reload(); }, 800);
@@ -1480,6 +1505,7 @@ $('del-go').addEventListener('click', async function(){
     for(const d of qs.docs){ await deleteDoc(d.ref); }
     await deleteDoc(doc(db,'media',key));
     await setDoc(doc(db,'site','content'), {updated: serverTimestamp()}, {merge:true});
+    try{ await idbDel('df:'+key); await syncDataVer(); }catch(ce){}
     $('del-name').value='';
     msg.textContent='Removed '+name+' from the database. Reloading...';
     setTimeout(function(){ location.reload(); }, 800);
@@ -1657,7 +1683,6 @@ if('serviceWorker' in navigator){
 </script>
 </body>
 </html>
-
 
 
 
