@@ -1126,23 +1126,40 @@ async function pdfView(it, box){
     [].forEach.call(box.querySelectorAll('.pg'),renderAnn);
   }catch(e){ box.innerHTML='<div class="empty">Could not load this book. '+esc(e.message||'')+'</div>'; }
 }
+var S10SIG=null, S10CH=0; /* 10-Lines Summary items live in protected chunk docs site/s10-000, s10-001 ...; site/restricted keeps only {id,title,items:[],chunks:N} for that section */
 function saveSite(){
   var ALLS=(DATA.sections||[]).concat(HID_STASH.filter(function(h){ return !(DATA.sections||[]).some(function(x){return x.id===h.id}); }));
   var free = {title: DATA.title, updated: serverTimestamp(), sections: ALLS.filter(function(x){ return x.id!=='mybooks'; }).map(function(x){ return RESTRICTED_SECTIONS[x.id] ? {id:x.id, title:x.title, items:[]} : x; })};
-  var rest = {sections: ALLS.filter(function(x){ return RESTRICTED_SECTIONS[x.id]; }).map(function(x){ return {id:x.id, title:x.title, items:x.items||[]}; })};
+  var s10s = ALLS.find(function(x){ return x.id==='summary10'; }), s10items = s10s ? (s10s.items||[]) : [], s10sig = JSON.stringify(s10items);
+  var needS10 = (s10sig!==S10SIG) || (s10items.length>0 && !S10CH), parts = [], cur = [], csz = 0, enc = new TextEncoder();
+  if(needS10){ s10items.forEach(function(it){ var b = enc.encode(JSON.stringify(it)).length + 8; if(cur.length && csz+b>650000){ parts.push(cur); cur=[]; csz=0; } cur.push(it); csz+=b; }); if(cur.length) parts.push(cur); }
+  var nCh = needS10 ? parts.length : S10CH;
+  var rest = {sections: ALLS.filter(function(x){ return RESTRICTED_SECTIONS[x.id]; }).map(function(x){ return x.id==='summary10' ? {id:x.id, title:x.title, items:[], chunks:nCh} : {id:x.id, title:x.title, items:x.items||[]}; })};
+  var pre = Promise.resolve();
+  if(needS10){ parts.forEach(function(arr,i){ pre = pre.then(function(){ return setDoc(doc(db,'site','s10-'+String(i).padStart(3,'0')), {n:i, items:arr}); }); }); }
   var mb = (DATA.sections||[]).find(function(x){ return x.id==='mybooks'; });
-  return setDoc(doc(db,'site','content'), free).then(function(){ return setDoc(doc(db,'site','restricted'), rest); }).then(function(){ return (mb && me && me.uid===ADMIN_UID) ? setDoc(doc(db,'site','mybooks'), {items: mb.items||[]}) : null; }).then(function(){ DATA.updated = new Date(); return syncDataVer(); });
+  return pre.then(function(){ return setDoc(doc(db,'site','content'), free); }).then(function(){ return setDoc(doc(db,'site','restricted'), rest); }).then(function(){ if(!needS10) return null; var old = S10CH, dl = Promise.resolve(); for(var i=nCh;i<old;i++){ (function(k){ dl = dl.then(function(){ return deleteDoc(doc(db,'site','s10-'+String(k).padStart(3,'0'))).catch(function(){}); }); })(i); } S10SIG = s10sig; S10CH = nCh; return dl; }).then(function(){ return (mb && me && me.uid===ADMIN_UID) ? setDoc(doc(db,'site','mybooks'), {items: mb.items||[]}) : null; }).then(function(){ DATA.updated = new Date(); return syncDataVer(); });
 }
 function loadContent(){
   var isAdm = !!(me && me.uid===ADMIN_UID);
   var reads = [getDoc(doc(db,'site','content'))];
-  if(TIER !== 'free') reads.push(getDoc(doc(db,'site','restricted')).catch(function(){ return null; }));
+  if(TIER !== 'free') reads.push(getDoc(doc(db,'site','restricted')).catch(function(){ return null; }).then(function(rs0){
+    S10CH = 0; if(!rs0 || !rs0.exists()) return rs0;
+    var d0 = rs0.data(), sc = (d0.sections||[]).find(function(x){ return x.id==='summary10'; });
+    if(!sc || !(sc.chunks>0)) return rs0;
+    var ids = []; for(var i=0;i<sc.chunks;i++) ids.push('s10-'+String(i).padStart(3,'0'));
+    return Promise.all(ids.map(function(id){ return getDoc(doc(db,'site',id)); })).then(function(cs){
+      var items = []; cs.forEach(function(c){ if(!c.exists()) throw new Error('missing summary chunk'); items = items.concat(c.data().items||[]); });
+      sc.items = items; S10CH = sc.chunks; return {exists:function(){ return true; }, data:function(){ return d0; }};
+    });
+  }));
   if(isAdm) reads.push(getDoc(doc(db,'site','mybooks')).catch(function(){ return null; }));
   return Promise.all(reads).then(function(rr){
     var s = rr[0], rs = rr[1];
     DATA = s.exists() ? s.data() : {title:"Doha's anesthesiology", sections:[]};
     if(rs && rs.exists()){ (rs.data().sections||[]).forEach(function(rsec){ var ex = (DATA.sections||[]).find(function(x){ return x.id===rsec.id; }); if(ex){ ex.items = rsec.items || []; } else { DATA.sections.push(rsec); } }); }
     if(!(DATA.sections||[]).some(function(x){return x.id==='mnemonics'})){ DATA.sections=DATA.sections||[]; var mi=DATA.sections.findIndex(function(x){return x.id==='mcq'}); DATA.sections.splice(mi>-1?mi+1:DATA.sections.length,0,{id:'mnemonics',title:'Mnemonics',items:[]}); }
+    (function(){ var q=(DATA.sections||[]).find(function(x){return x.id==='summary10'}); S10SIG = JSON.stringify(q ? (q.items||[]) : []); })();
     if(!(DATA.sections||[]).some(function(x){return x.id==='summary10'})){ DATA.sections=DATA.sections||[]; var ti=DATA.sections.findIndex(function(x){return isTopics(x)}); DATA.sections.splice(ti>-1?ti+1:DATA.sections.length,0,{id:'summary10',title:'10-Lines Summary',items:[]}); }
     if(!(DATA.sections||[]).some(function(x){return x.id==='youtube'})){ DATA.sections=DATA.sections||[]; var ji=DATA.sections.findIndex(function(x){return /journal/i.test(x.id+' '+x.title)}); DATA.sections.splice(ji>-1?ji+1:DATA.sections.length,0,{id:'youtube',title:'Youtube Education',items:[]}); }
     if(!(DATA.sections||[]).some(function(x){return x.id==='links'})){ DATA.sections=DATA.sections||[]; var yi=DATA.sections.findIndex(function(x){return x.id==='youtube'}); DATA.sections.splice(yi>-1?yi+1:DATA.sections.length,0,{id:'links',title:'Anesthesia Links',items:[]}); }
