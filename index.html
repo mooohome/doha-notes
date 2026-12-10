@@ -95,6 +95,30 @@ mark{background:#fff0a8}
 #itemview .admdel{margin:28px 0 8px;padding-top:16px;border-top:1px solid var(--line)}
 #itemview .admdel button{background:#fff;color:#b3261e;border:1px solid #b3261e;border-radius:10px;padding:10px 16px;font:inherit;font-weight:600}
 #itemview .admdel .dmsg{margin-top:8px;color:var(--mut);font-size:14px}
+/* manage mode (admin only): rename, hide, delete, create, edit */
+#mngbtn{flex:none}
+#mngbtn.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.mngrow{display:inline-flex;gap:6px;flex:none;margin-inline-start:10px}
+.mngrow .mbtn{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:12.5px;font-weight:600;color:var(--ink);cursor:pointer}
+.mngrow .mbtn.mhide{color:#8a6d00;border-color:#e5d189}
+.mngrow .mbtn.mdel{color:#b3261e;border-color:#e0b4b4}
+.row.hid,.tile.hid{opacity:.55}
+.hidtag{font-size:11px;font-weight:700;color:#8a6d00;background:#fdf6dd;border:1px solid #e5d189;border-radius:6px;padding:2px 6px;margin-inline-start:6px}
+.mngadd{display:block;width:100%;margin:0 0 10px;padding:10px;border:1px dashed var(--teal);border-radius:12px;background:#fff;color:var(--teal);font:inherit;font-weight:600;cursor:pointer;text-align:center}
+#itemview .admdel button.amedit{color:var(--teal);border-color:var(--teal);margin-inline-end:8px}
+.mform{padding:16px}
+.mform label{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:12px 0 4px}
+.picklist{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#f8fbfb}
+.picklist label{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);font-weight:400;margin:6px 0;cursor:pointer}
+.mdel-list{background:#f8fbfb;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px;max-height:200px;overflow:auto}
+.mdel-list div{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+.mdel-list span{color:var(--mut);flex:none}
+.mwarn{color:#7a1f1a;font-size:14px;margin:10px 0}
+.mfoot{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.mfoot button{flex:1 1 auto;border-radius:10px;padding:11px 12px;font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.mfoot .mprimary{background:var(--teal);border-color:var(--teal);color:#fff}
+.mfoot .mdanger{background:#b3261e;border-color:#b3261e;color:#fff}
+.mfoot .mhidealt{color:#8a6d00;border-color:#e5d189;background:#fdf6dd}
 #itemview{display:none;position:fixed;inset:0;z-index:15;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
 .ivhead{position:sticky;top:0;background:var(--acc);color:#fff;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;display:flex;gap:12px;align-items:center;z-index:16}
 #ivback{flex:none;background:none;border:1px solid #4a6a7d;color:#fff;border-radius:8px;padding:7px 13px;font:inherit;font-size:14px}
@@ -273,10 +297,19 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
   <label>Text</label><textarea class="in" id="a-body" rows="4"></textarea>
   <label>Link (YouTube, audio or web link, optional)</label><input class="in" id="a-url" type="url">
   <label>File (video, audio or image, optional)</label><input class="in" id="a-file" type="file" accept="video/*,audio/*,image/*,application/pdf">
+  <div id="mcqdest" style="display:none">
+    <label>1. Which subsection does it go in?</label>
+    <select class="in" id="a-dest"></select>
+    <div id="a-destnew" style="display:none">
+      <label>New subsection name</label><input class="in" id="a-destname" placeholder="e.g. Obstetric anesthesia">
+      <label>Inside</label><select class="in" id="a-destparent"></select>
+    </div>
+  </div>
   <div id="mcqfields">
-    <label>Options (one per line)</label><textarea class="in" id="a-opts" rows="4"></textarea>
-    <label>Correct option number (1 = first)</label><input class="in" id="a-ans" type="number" min="1" value="1">
-    <label>Explanation</label><textarea class="in" id="a-expl" rows="2"></textarea>
+    <label>2. Options (one per line)</label><textarea class="in" id="a-opts" rows="4"></textarea>
+    <label>Correct answer &mdash; tap the option itself</label><div class="picklist" id="a-pick"></div>
+    <label>Explanation (shown after Submit)</label><textarea class="in" id="a-expl" rows="2"></textarea>
+    <label>Teaching point (optional, shown after Submit)</label><textarea class="in" id="a-teach" rows="2"></textarea>
     <div id="pqfields">
       <label>More details link (optional, shown after Submit)</label><input class="in" id="a-more" type="url" placeholder="https://">
     </div>
@@ -327,6 +360,8 @@ var app = initializeApp({"apiKey":"AIzaSyDEe2C2kGwBuvDYF4wuU9YVTRcIrz_Mu0I","aut
 var auth = getAuth(app), db = getFirestore(app), storage = getStorage(app);
 var $ = function(i){return document.getElementById(i)};
 var STATIC = {}, DATA = null, sec = 'all', term = '', me = null, view = 'home', TIER = null, sub = '';
+var SUBS=null, SUB_RENAMES={}, HIDDEN_SUBS={}, HID_SECS=null, HID_POS={};
+var MANAGE=(function(){ try{ return localStorage.getItem('mng')!=='0'; }catch(e){ return true; } })();
 var RESTRICTED_SECTIONS = {crqs:1, summary10:1, mcq:1, picquiz:1, videos:1, topics:1, sound:1, calculators:1, az:1, tips:1, library:1};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function inline(s){
@@ -460,13 +495,7 @@ function pics(it){
     return '<img class="ph" src="'+esc(p)+'" alt="">';
   }).join('');
 }
-function quiz(it){
-  if(!it.options||!it.options.length) return '';
-  var h='<div class="mcq" data-a="'+(+it.answer)+'">';
-  it.options.forEach(function(o,i){h+='<button class="opt" data-i="'+i+'">'+inline(o)+'</button>'});
-  h+='<div class="expl">'+(it.explanation?md(it.explanation):'')+'</div></div>';
-  return h;
-}
+function quiz(it){ return pquiz(it); } /* single questions now wait for Submit, like the picture quiz */
 
 /* fixed question sets and topics: stored in the database (media/data-*), old static files only as a fallback */
 var L='ABCDEF';
@@ -562,6 +591,7 @@ function handlePq(e){
     h+='<div class="qverdict '+(good?'ok':'no')+'">'+(good?'Correct.':'Not correct. The correct answer is '+L[a]+'.')+'</div>';
     h+='<div class="qex ok"><b>Correct answer: '+L[a]+'.</b> '+inline(it.options[a])+'</div>';
     if(it.explanation) h+='<div class="qex">'+md(it.explanation)+'</div>';
+    if(it.teaching) h+='<div class="qteach"><b>Teaching point:</b> '+esc(it.teaching)+'</div>';
     h+=moreLink(it.more);
     var res=box.querySelector('.qres'); res.innerHTML=h; res.style.display='block';
     [].forEach.call(box.querySelectorAll('.qopt'),function(o){var i=+o.getAttribute('data-i');o.classList.remove('ok','no','sel');if(i===a)o.classList.add('ok');else if(i===pick)o.classList.add('no');o.querySelector('input').disabled=true});
@@ -628,8 +658,14 @@ function homeTiles(){
   (DATA.sections||[]).forEach(function(s){
     var locked = TIER==='free' && RESTRICTED_SECTIONS[s.id];
     var n=allItems(s).length;
-    h+='<button class="tile" data-sec="'+esc(s.id)+'"><span class="tico">'+secIcon(s)+'</span><span class="tname">'+esc(s.title)+'</span><span class="tcount">'+(locked?'Full access':n+(n===1?' item':' items'))+'</span></button>';
+    h+='<button class="tile" data-sec="'+esc(s.id)+'"><span class="tico">'+secIcon(s)+'</span><span class="tname">'+esc(s.title)+'</span><span class="tcount">'+(locked?'Full access':n+(n===1?' item':' items'))+'</span>'+(adminMode()?mngRow('sec',s.id,'',false):'')+'</button>';
   });
+  if(adminMode()){
+    (HID_STASH||[]).forEach(function(s){
+      h+='<button class="tile hid" data-sec="'+esc(s.id)+'"><span class="tico">'+secIcon(s)+'</span><span class="tname">'+esc(s.title)+'<span class="hidtag">Hidden</span></span><span class="tcount">'+(s.items||[]).length+' items</span>'+mngRow('sec',s.id,'',true)+'</button>';
+    });
+    return h+'</div><button class="mngadd" id="mng-newsec">+ New section</button>';
+  }
   return h+'</div>';
 }
 function render(){
@@ -645,6 +681,7 @@ function render(){
   nav += '<button data-s="all" class="'+(view==='list'&&sec==='all'?'on':'')+'">All</button>';
   (DATA.sections||[]).forEach(function(s){nav += '<button data-s="'+esc(s.id)+'" class="'+(view==='list'&&sec===s.id?'on':'')+'">'+esc(s.title)+'</button>'});
   if(me) nav += '<button id="profbtn">Profile</button>';
+  if(me && me.uid === ADMIN_UID) nav += '<button id="mngbtn"'+(MANAGE?' class="on"':'')+'>Manage</button>';
   if(me && me.uid === ADMIN_UID) nav += '<button id="addbtn">+ Add</button>';
   if(me && me.uid === ADMIN_UID) nav += '<button id="usersbtn">Users</button>';
   if(me) nav += '<button id="msgsbtn">Messages<span class="badge" id="msgsbadge" style="display:none"></span></button>';
@@ -667,37 +704,44 @@ function render(){
     if(s.id==='summary10' && sec===s.id && !t){
       n++;
       var s10items = allItems(s), s10names = [];
-      s10items.forEach(function(it){ var su=it.sub||''; if(su && s10names.indexOf(su)<0) s10names.push(su); });
+      s10items.forEach(function(it){ var su=canonSub('summary10',it.sub); if(su && s10names.indexOf(su)<0 && (adminMode() || !subHidden('summary10',su))) s10names.push(su); });
       s10names.sort(function(a,b){return a.localeCompare(b,undefined,{sensitivity:'base',numeric:true});});
       var s10ord = s10items.map(function(x,i){return i;}).sort(function(a,b){return String(s10items[a].title||'').localeCompare(String(s10items[b].title||''),undefined,{sensitivity:'base',numeric:true});});
       if(s10names.length){
         var s10rows = '';
         if(!sub){
-          s10names.forEach(function(nm){ var c=s10items.filter(function(it){return (it.sub||'')===nm;}).length; s10rows += '<button class="row subrow" data-s10sub="'+esc(nm)+'">'+esc(nm)+'<span class="cnt">'+c+' &rsaquo;</span></button>'; });
+          s10names.forEach(function(nm){ var c=s10items.filter(function(it){return canonSub('summary10',it.sub)===nm;}).length; var h9=subHidden('summary10',nm); s10rows += '<button class="row subrow'+(h9?' hid':'')+'" data-s10sub="'+esc(nm)+'">'+esc(nm)+(h9?'<span class="hidtag">Hidden</span>':'')+'<span class="cnt">'+c+' &rsaquo;</span>'+(adminMode()?mngRow('sub','summary10',nm,h9):'')+'</button>'; });
           s10ord.forEach(function(idx){ var it=s10items[idx]; if(it.sub) return; n++; s10rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>'; });
           html += '<h2>'+esc(s.title)+'</h2>'+s10rows;
         } else {
           s10rows = '<button class="row backrow" data-back="1">&lsaquo; Back</button>';
-          s10ord.forEach(function(idx){ var it=s10items[idx]; if((it.sub||'')!==sub) return; n++; s10rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>'; });
+          s10ord.forEach(function(idx){ var it=s10items[idx]; if(canonSub('summary10',it.sub)!==sub) return; n++; s10rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>'; });
           html += '<h2>'+esc(s.title)+' &rsaquo; '+esc(sub)+'</h2>'+s10rows;
         }
         return;
       }
     }
-    var subDef = SUBSECTIONS[s.id];
+    var subDef = subsOf(s.id);
     if(subDef && sec===s.id && !t){
       n++;
       var items = allItems(s);
-      var countPath = function(p){ return items.filter(function(it){ var su=it.sub||''; return su===p || su.indexOf(p+' > ')===0; }).length; };
+      var countPath = function(p){ return items.filter(function(it){ var su=canonSub(s.id,it.sub); return su===p || su.indexOf(p+' > ')===0; }).length; };
       if(!sub){
-        var rows = '<button class="row subrow" data-sub="1">'+esc(subDef.title)+'<span class="cnt">'+countPath(subDef.title)+' &rsaquo;</span></button>';
-        (subDef.extra||[]).forEach(function(xn){ rows += '<button class="row subrow" data-subx="'+esc(xn)+'">'+esc(xn)+'<span class="cnt">'+countPath(xn)+' &rsaquo;</span></button>'; });
+        var hid0 = subHidden(s.id, subDef.title);
+        var rows = '';
+        if(!hid0 || adminMode()) rows = '<button class="row subrow'+(hid0?' hid':'')+'" data-sub="1">'+esc(subDef.title)+(hid0?'<span class="hidtag">Hidden</span>':'')+'<span class="cnt">'+countPath(subDef.title)+' &rsaquo;</span>'+(adminMode()?mngRow('sub',s.id,subDef.title,hid0):'')+'</button>';
+        (subDef.extra||[]).forEach(function(xn){
+          var hx = subHidden(s.id, xn);
+          if(hx && !adminMode()) return;
+          rows += '<button class="row subrow'+(hx?' hid':'')+'" data-subx="'+esc(xn)+'">'+esc(xn)+(hx?'<span class="hidtag">Hidden</span>':'')+'<span class="cnt">'+countPath(xn)+' &rsaquo;</span>'+(adminMode()?mngRow('sub',s.id,xn,hx):'')+'</button>';
+        });
         items.forEach(function(it, idx){
           if(it.sub) return;
           n++;
           rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>';
         });
         if(s.id==='mcq'){ rows = '<button class="row" data-quiz="home">Quiz<span class="cnt">Build your own quiz &rsaquo;</span></button>' + rows; }
+        if(adminMode() && (s.id==='mcq'||s.id==='tips')) rows += '<button class="mngadd" data-mngnew="sub" data-sec="'+esc(s.id)+'" data-p="">+ New subsection inside &ldquo;'+esc(s.title)+'&rdquo;</button>';
         html += '<h2>'+esc(s.title)+'</h2>'+rows;
         return;
       }
@@ -706,24 +750,29 @@ function render(){
       if(sub===subDef.title){
         subDef.subs.forEach(function(sn){
           var p = subDef.title+' > '+sn;
-          rows += '<button class="row subrow" data-subtitle="'+esc(sn)+'">'+esc(sn)+'<span class="cnt">'+countPath(p)+' &rsaquo;</span></button>';
+          var hs1 = subHidden(s.id, p);
+          if(hs1 && !adminMode()) return;
+          rows += '<button class="row subrow'+(hs1?' hid':'')+'" data-subtitle="'+esc(sn)+'">'+esc(sn)+(hs1?'<span class="hidtag">Hidden</span>':'')+'<span class="cnt">'+countPath(p)+' &rsaquo;</span>'+(adminMode()?mngRow('sub',s.id,p,hs1):'')+'</button>';
         });
       }
       var inl=false; var xs = (subDef.xsubs||{})[sub];
-      if(xs){ xs.forEach(function(sn){ var p = sub+' > '+sn; rows += '<button class="row subrow" data-subtitle2="'+esc(sn)+'">'+esc(sn)+'<span class="cnt">'+countPath(p)+' &rsaquo;</span></button>'; if(sub==='Clinical anesthesia > Clinical 2' && sn==='Cardiac Diseases'){ inl=true; items.forEach(function(it, idx){ if((it.sub||'')!==sub) return; n++; rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>'; }); } }); }
+      if(xs){ xs.forEach(function(sn){ var p = sub+' > '+sn; var hs2 = subHidden(s.id, p); if(hs2 && !adminMode()) return; rows += '<button class="row subrow'+(hs2?' hid':'')+'" data-subtitle2="'+esc(sn)+'">'+esc(sn)+(hs2?'<span class="hidtag">Hidden</span>':'')+'<span class="cnt">'+countPath(p)+' &rsaquo;</span>'+(adminMode()?mngRow('sub',s.id,p,hs2):'')+'</button>'; if(sub==='Clinical anesthesia > Clinical 2' && sn==='Cardiac Diseases'){ inl=true; items.forEach(function(it, idx){ if((it.sub||'')!==sub) return; n++; rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>'; }); } }); }
       var n0 = n;
       items.forEach(function(it, idx){
-        if(inl || (it.sub||'')!==sub) return;
+        if(inl || canonSub(s.id,it.sub)!==sub) return;
+        if(subHidden(s.id,it.sub) && !adminMode()) return;
         n++;
         rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>';
       });
       if(sub!==subDef.title && !xs && n===n0) rows += '<div class="empty">No content yet.</div>';
+      if(adminMode() && (s.id==='mcq'||s.id==='tips')) rows += '<button class="mngadd" data-mngnew="sub" data-sec="'+esc(s.id)+'" data-p="'+esc(sub)+'">+ New subsubsection inside &ldquo;'+esc(sub.split(' > ').pop())+'&rdquo;</button>';
       html += rows;
       return;
     }
     var rows='';
     allItems(s).forEach(function(it, idx){
       if(t && !itemMatches(it, t)) return;
+      if(!adminMode() && subHidden(s.id, it.sub)) return;
       n++;
       rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>';
     });
@@ -1129,7 +1178,7 @@ async function pdfView(it, box){
 var S10SIG=null, S10CH=0; /* 10-Lines Summary items live in protected chunk docs site/s10-000, s10-001 ...; site/restricted keeps only {id,title,items:[],chunks:N} for that section */
 function saveSite(){
   var ALLS=(DATA.sections||[]).concat(HID_STASH.filter(function(h){ return !(DATA.sections||[]).some(function(x){return x.id===h.id}); }));
-  var free = {title: DATA.title, updated: serverTimestamp(), sections: ALLS.filter(function(x){ return x.id!=='mybooks'; }).map(function(x){ return RESTRICTED_SECTIONS[x.id] ? {id:x.id, title:x.title, items:[]} : x; })};
+  var free = {title: DATA.title, updated: serverTimestamp(), subs: (SUBS||SUBSECTIONS), renames: SUB_RENAMES, hiddenSecs: Object.keys(HID_SECS||HIDDEN_SECTIONS), hiddenSubs: HIDDEN_SUBS, sections: ALLS.filter(function(x){ return x.id!=='mybooks'; }).map(function(x){ return RESTRICTED_SECTIONS[x.id] ? {id:x.id, title:x.title, items:[]} : x; })};
   var s10s = ALLS.find(function(x){ return x.id==='summary10'; }), s10items = s10s ? (s10s.items||[]) : [], s10sig = JSON.stringify(s10items);
   var needS10 = (s10sig!==S10SIG) || (s10items.length>0 && !S10CH), parts = [], cur = [], csz = 0, enc = new TextEncoder();
   if(needS10){ s10items.forEach(function(it){ var b = enc.encode(JSON.stringify(it)).length + 8; if(cur.length && csz+b>650000){ parts.push(cur); cur=[]; csz=0; } cur.push(it); csz+=b; }); if(cur.length) parts.push(cur); }
@@ -1173,7 +1222,12 @@ function loadContent(){
     var oldTips=(DATA.sections||[]).find(function(x){return x.id==='tips'}); DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='tips'}); var tpi=DATA.sections.findIndex(function(x){return x.id==='summary10'}); DATA.sections.splice(tpi>-1?tpi+1:DATA.sections.length,0,{id:'tips',title:'Anesthesia Tips',items:(oldTips&&oldTips.items)||[]});
     DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='mybooks'});
     if(me && me.uid===ADMIN_UID){ var mbd=rr[2]; var mbi=DATA.sections.findIndex(function(x){return x.id==='library'}); DATA.sections.splice(mbi>-1?mbi+1:DATA.sections.length,0,{id:'mybooks',title:'My Books',items:(mbd&&mbd.exists&&mbd.exists()?(mbd.data().items||[]):[])}); }
-    HID_STASH=(DATA.sections||[]).filter(function(s){ return HIDDEN_SECTIONS[s.id]; }); DATA.sections=(DATA.sections||[]).filter(function(s){ return !HIDDEN_SECTIONS[s.id]; });
+    SUBS = (s.exists() && s.data().subs) ? s.data().subs : JSON.parse(JSON.stringify(SUBSECTIONS));
+    SUB_RENAMES = (s.exists() && s.data().renames) || {};
+    HIDDEN_SUBS = (s.exists() && s.data().hiddenSubs) || {};
+    HID_SECS = {}; ((s.exists() && s.data().hiddenSecs) || Object.keys(HIDDEN_SECTIONS)).forEach(function(id){ HID_SECS[id]=1; });
+    (DATA.sections||[]).forEach(function(x,i){ if(HID_SECS[x.id]) HID_POS[x.id]=i; });
+    HID_STASH=(DATA.sections||[]).filter(function(x){ return HID_SECS[x.id]; }); DATA.sections=(DATA.sections||[]).filter(function(x){ return !HID_SECS[x.id]; });
     var _ver = (DATA.updated && DATA.updated.toMillis) ? DATA.updated.toMillis() : 0;
     render();
     return loadStatic(_ver, function(fn){ clearTimeout(window.__ptm); window.__ptm=setTimeout(function(){ var iv=document.getElementById('itemview'); if(iv && iv.style.display==='block') return; try{ fn(); render(); }catch(e){} }, 700); });
@@ -1232,9 +1286,11 @@ function openItem(secId, idx){
   if(it.calc){ CALCS.bind($('ivbody')); return; }
   if(me && me.uid === ADMIN_UID){
     var bx=document.createElement('div'); bx.className='admdel';
-    bx.innerHTML='<button type="button">Delete this item</button><div class="dmsg"></div>';
+    var canEdit = !it.quizset && !(it._file && it.options && it.options.length);
+    bx.innerHTML=(canEdit?'<button type="button" class="amedit">Edit this item</button>':'')+'<button type="button" class="amdel">Delete this item</button><div class="dmsg"></div>';
     $('ivbody').appendChild(bx);
-    bx.querySelector('button').addEventListener('click', function(){ deleteItem(s, it, bx.querySelector('.dmsg')); });
+    if(canEdit) bx.querySelector('.amedit').addEventListener('click', function(){ editItem(s, it); });
+    bx.querySelector('.amdel').addEventListener('click', function(){ deleteItem(s, it, bx.querySelector('.dmsg')); });
   }
 }
 async function deleteItem(s, it, msgEl){
@@ -1515,8 +1571,19 @@ function setupAdmin(){
   var sel = $('a-sec');
   sel.innerHTML = (DATA.sections||[]).map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.title)+'</option>'}).join('');
   getDoc(doc(db,'config','invite')).then(function(s){ if(s.exists()) $('inv-code').value = s.data().code || ''; }).catch(function(){});
+  sel.dispatchEvent(new Event('change'));
 }
-$('a-sec').addEventListener('change', function(){ var v=$('a-sec').value; $('subfield').style.display = v==='summary10' ? 'block' : 'none'; $('mcqfields').style.display = (v==='mcq'||v==='picquiz') ? 'block' : 'none'; $('pqfields').style.display = v==='picquiz' ? 'block' : 'none'; });
+$('a-sec').addEventListener('change', function(){
+  var v=$('a-sec').value;
+  $('subfield').style.display = v==='summary10' ? 'block' : 'none';
+  $('mcqfields').style.display = (v==='mcq'||v==='picquiz') ? 'block' : 'none';
+  $('mcqdest').style.display = v==='mcq' ? 'block' : 'none';
+  $('pqfields').style.display = v==='picquiz' ? 'block' : 'none';
+  if(v==='mcq') fillMcqDest();
+  if(v==='mcq'||v==='picquiz') fillAPick();
+});
+$('a-opts').addEventListener('input', fillAPick);
+$('a-dest').addEventListener('change', function(){ $('a-destnew').style.display = $('a-dest').value==='__new__' ? 'block' : 'none'; });
 $('a-go').addEventListener('click', async function(){
   var msg = $('a-msg'); msg.textContent = '';
   var title = $('a-title').value.trim();
@@ -1531,9 +1598,27 @@ $('a-go').addEventListener('click', async function(){
     var opts = $('a-opts').value.split('\n').map(function(s){return s.trim()}).filter(Boolean);
     if(opts.length<2){ msg.textContent = 'Add at least two options.'; return; }
     if(secId==='picquiz' && opts.length!==4){ msg.textContent = 'Picture Quiz questions need exactly 4 options.'; return; }
+    if(secId==='mcq'){
+      var dest = $('a-dest').value;
+      if(!dest){ msg.textContent = 'Choose which subsection it goes in first, or create a new one.'; return; }
+      if(dest==='__new__'){
+        var nn = $('a-destname').value.trim();
+        if(!nn){ msg.textContent = 'Name the new subsection first.'; return; }
+        if(nn.indexOf(' > ')>-1){ msg.textContent = 'The name cannot contain " > ".'; return; }
+        var pp = $('a-destparent').value, arr = subContainer('mcq', pp);
+        if(!arr){ msg.textContent = 'Pick where the new subsection goes.'; return; }
+        if(arr.indexOf(nn)>-1){ msg.textContent = 'That subsection already exists there.'; return; }
+        arr.push(nn);
+        dest = pp ? pp+' > '+nn : nn;
+      }
+      item.sub = dest;
+    }
     item.options = opts;
-    item.answer = Math.max(1, parseInt($('a-ans').value||'1',10)) - 1;
+    var cur = $('a-pick').querySelector('input:checked');
+    if(!cur){ msg.textContent = 'Tap the correct answer itself, below the options.'; return; }
+    item.answer = +cur.value;
     if($('a-expl').value.trim()) item.explanation = $('a-expl').value.trim();
+    if($('a-teach').value.trim()) item.teaching = $('a-teach').value.trim();
     if(secId==='picquiz'){ var mv=$('a-more').value.trim(); if(mv){ if(!/^https?:\/\//i.test(mv)){ msg.textContent='The details link must start with http:// or https://'; return; } item.more=mv; } }
   }
   msg.textContent = 'Saving...';
@@ -1567,7 +1652,7 @@ $('a-go').addEventListener('click', async function(){
     }
     DATA.sections.forEach(function(s){ if(s.id===secId) s.items.push(item); });
     await saveSite();
-    $('a-title').value=''; $('a-body').value=''; $('a-url').value=''; $('a-file').value=''; $('a-opts').value=''; $('a-expl').value=''; $('a-more').value='';
+    $('a-title').value=''; $('a-body').value=''; $('a-url').value=''; $('a-file').value=''; $('a-opts').value=''; $('a-expl').value=''; $('a-more').value=''; $('a-teach').value=''; $('a-destname').value=''; fillAPick();
     msg.textContent = 'Added.';
     render();
   }catch(e){ msg.textContent = 'Error: ' + (e.code||'') + ' ' + e.message; }
@@ -1837,6 +1922,296 @@ function openSavedQuiz(id){
   renderQuizResult(r,'');
 }
 
+/* ===== manage mode (admin only): structure, rename, hide, delete, create, edit ===== */
+function adminMode(){ return !!(me && me.uid===ADMIN_UID && MANAGE); }
+function subsOf(id){ return (SUBS||SUBSECTIONS)[id]; }
+function canonSub(secId, s){
+  var r=SUB_RENAMES[secId]||{}, out=s||'';
+  for(var g=0;g<10;g++){
+    var best=null;
+    for(var k in r){ if(out===k||out.indexOf(k+' > ')===0){ if(!best||k.length>best.length) best=k; } }
+    if(!best) break;
+    out=r[best]+out.slice(best.length);
+  }
+  return out;
+}
+function subHidden(secId, s){
+  if(!s) return false;
+  var h=HIDDEN_SUBS[secId]||{}, c=canonSub(secId,s);
+  for(var p in h){ if(c===p||c.indexOf(p+' > ')===0) return true; }
+  return false;
+}
+function mngSec(id){ return (DATA.sections||[]).find(function(x){return x.id===id;})||(HID_STASH||[]).find(function(x){return x.id===id;}); }
+function mngRow(kind, secId, path, hidden){
+  var a='data-k="'+kind+'" data-sec="'+esc(secId)+'" data-p="'+esc(path)+'"';
+  if(hidden) return '<span class="mngrow"><span class="mbtn" data-mng="unhide" '+a+'>Unhide</span><span class="mbtn mdel" data-mng="del" '+a+'>Delete</span></span>';
+  return '<span class="mngrow"><span class="mbtn" data-mng="ren" '+a+'>Rename</span><span class="mbtn mhide" data-mng="hide" '+a+'>Hide</span><span class="mbtn mdel" data-mng="del" '+a+'>Delete</span></span>';
+}
+function subKids(secId, path){
+  var sd=subsOf(secId); if(!sd) return [];
+  if(!path) return [sd.title].concat(sd.extra||[]);
+  if(path===sd.title) return (sd.subs||[]).slice();
+  var xs=(sd.xsubs||{})[path]; return xs?xs.slice():[];
+}
+function subAllPaths(secId){
+  var out=[], sd=subsOf(secId); if(!sd) return out;
+  (function walk(path){
+    subKids(secId,path).forEach(function(nm){
+      var p=path?path+' > '+nm:nm;
+      if((HIDDEN_SUBS[secId]||{})[p]) return;
+      out.push(p); walk(p);
+    });
+  })('');
+  return out;
+}
+function subContainer(secId, parentPath){
+  var sd=subsOf(secId); if(!sd) return null;
+  if(!parentPath){ sd.extra=sd.extra||[]; return sd.extra; }
+  if(parentPath===sd.title){ sd.subs=sd.subs||[]; return sd.subs; }
+  sd.xsubs=sd.xsubs||{}; sd.xsubs[parentPath]=sd.xsubs[parentPath]||[]; return sd.xsubs[parentPath];
+}
+function subRemoveFromStructure(secId, path){
+  var parts=path.split(' > '), leaf=parts.pop(), parent=parts.join(' > ');
+  var sd=subsOf(secId); if(!sd) return;
+  if(!parent){ if(path!==sd.title) sd.extra=(sd.extra||[]).filter(function(x){return x!==leaf;}); }
+  else if(parent===sd.title){ sd.subs=(sd.subs||[]).filter(function(x){return x!==leaf;}); }
+  else if(sd.xsubs && sd.xsubs[parent]){ sd.xsubs[parent]=sd.xsubs[parent].filter(function(x){return x!==leaf;}); }
+  if(sd.xsubs){ Object.keys(sd.xsubs).forEach(function(k){ if(k===path||k.indexOf(path+' > ')===0) delete sd.xsubs[k]; }); }
+}
+function subRenameInStructure(secId, path, newName){
+  var parts=path.split(' > '), oldLeaf=parts.pop(), parent=parts.join(' > ');
+  var newPath=(parent?parent+' > ':'')+newName;
+  var sd=subsOf(secId);
+  if(sd){
+    function swap(arr){ var i=(arr||[]).indexOf(oldLeaf); if(i>-1) arr[i]=newName; }
+    if(!parent){ if(path===sd.title) sd.title=newName; else swap(sd.extra); }
+    else if(parent===sd.title) swap(sd.subs);
+    else if(sd.xsubs && sd.xsubs[parent]) swap(sd.xsubs[parent]);
+    if(sd.xsubs){ var nk={}; Object.keys(sd.xsubs).forEach(function(k){ var kk=(k===path)?newPath:(k.indexOf(path+' > ')===0?newPath+k.slice(path.length):k); nk[kk]=sd.xsubs[k]; }); sd.xsubs=nk; }
+  }
+  var hs=HIDDEN_SUBS[secId];
+  if(hs && Object.keys(hs).length){ var nh={}; Object.keys(hs).forEach(function(k){ var kk=(k===path)?newPath:(k.indexOf(path+' > ')===0?newPath+k.slice(path.length):k); nh[kk]=hs[k]; }); HIDDEN_SUBS[secId]=nh; }
+  SUB_RENAMES[secId]=SUB_RENAMES[secId]||{};
+  SUB_RENAMES[secId][path]=newPath;
+}
+function mngHideSec(id, on){
+  var s=mngSec(id); if(!s) return;
+  if(on){
+    HID_SECS[id]=1;
+    var i=(DATA.sections||[]).indexOf(s);
+    if(i>-1){ HID_POS[id]=i; DATA.sections.splice(i,1); HID_STASH.push(s); }
+  } else {
+    delete HID_SECS[id];
+    var j=(HID_STASH||[]).indexOf(s);
+    if(j>-1) HID_STASH.splice(j,1);
+    var at=Math.min(HID_POS[id]!=null?HID_POS[id]:DATA.sections.length, DATA.sections.length);
+    DATA.sections.splice(at,0,s);
+  }
+}
+function mngHideSub(secId, path, on){
+  HIDDEN_SUBS[secId]=HIDDEN_SUBS[secId]||{};
+  if(on) HIDDEN_SUBS[secId][path]=1; else delete HIDDEN_SUBS[secId][path];
+}
+function itemsUnder(s, path){
+  return allItems(s).filter(function(it){ var c=canonSub(s.id,it.sub); return c===path||c.indexOf(path+' > ')===0; });
+}
+async function purgeItemFiles(it){
+  var file=it._file||(it.quizset&&it.quizset._file);
+  if(!file) return false;
+  var key='data-'+file.replace(/\.json$/,'');
+  var qs=await getDocs(collection(db,'media',key,'chunks'));
+  for(const d of qs.docs){ await deleteDoc(d.ref); }
+  await deleteDoc(doc(db,'media',key));
+  try{ await idbDel('df:'+key); }catch(e){}
+  ['mcq','topics','mnemonics','summary10','picquiz','az','links','youtube'].forEach(function(k){ if(STATIC[k]) STATIC[k]=STATIC[k].filter(function(x){ return x!==it; }); });
+  return true;
+}
+function mngForm(title, body, foot){
+  $('ivtitle').textContent=title;
+  $('ivbody').innerHTML='<div class="mform">'+body+'<div class="mfoot">'+foot+'</div><div class="amsg" id="mng-msg"></div></div>';
+  $('itemview').style.display='block'; $('itemview').scrollTop=0;
+}
+function mngFoot(fn){
+  [].forEach.call($('ivbody').querySelectorAll('.mfoot [data-x]'),function(b){ b.addEventListener('click',function(){ fn(b.getAttribute('data-x')); }); });
+}
+function mngNew(kind, secId, path){
+  if(!me || me.uid!==ADMIN_UID) return;
+  if(kind==='sec'){
+    mngForm('New section', '<label>Name</label><input class="in" id="mng-name" placeholder="Section name">', '<button data-x="cancel">Cancel</button><button class="mprimary" data-x="save">Create</button>');
+    mngFoot(function(x){
+      if(x!=='save'){ closeItem(); return; }
+      var v=$('mng-name').value.trim(); if(!v){ $('mng-msg').textContent='Name is required.'; return; }
+      var id=v.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||('sec-'+Date.now().toString(36));
+      if(mngSec(id)) id=id+'-'+Date.now().toString(36);
+      DATA.sections.push({id:id,title:v,items:[]});
+      saveSite().then(function(){ closeItem(); render(); }).catch(function(e){ $('mng-msg').textContent='Could not save: '+(e.code||'')+' '+e.message; });
+    });
+    return;
+  }
+  var s=mngSec(secId); if(!s) return;
+  var inName = path ? path.split(' > ').pop() : s.title;
+  mngForm('New sub'+(path?'sub':'')+'section', '<label>Name</label><input class="in" id="mng-name" placeholder="Name"><p class="hint">It will be created inside &ldquo;'+esc(inName)+'&rdquo;, empty until you add content.</p>', '<button data-x="cancel">Cancel</button><button class="mprimary" data-x="save">Create</button>');
+  mngFoot(function(x){
+    if(x!=='save'){ closeItem(); return; }
+    var v=$('mng-name').value.trim(); if(!v){ $('mng-msg').textContent='Name is required.'; return; }
+    if(v.indexOf(' > ')>-1){ $('mng-msg').textContent='The name cannot contain " > ".'; return; }
+    var arr=subContainer(secId,path);
+    if(!arr){ $('mng-msg').textContent='Subsections are not available in this section.'; return; }
+    if(arr.indexOf(v)>-1){ $('mng-msg').textContent='That name already exists here.'; return; }
+    arr.push(v);
+    saveSite().then(function(){ closeItem(); render(); }).catch(function(e){ $('mng-msg').textContent='Could not save: '+(e.code||'')+' '+e.message; });
+  });
+}
+function mngRename(kind, secId, path){
+  if(!me || me.uid!==ADMIN_UID) return;
+  var s=mngSec(secId); if(!s) return;
+  var isSec=!path;
+  var cur=isSec ? s.title : path.split(' > ').pop();
+  mngForm('Rename '+(isSec?'section':'subsection'), '<label>Name</label><input class="in" id="mng-name" value="'+esc(cur)+'">'+(isSec?'':'<p class="hint">Renaming updates the path on every item inside, so nothing is lost or duplicated.</p>'), '<button data-x="cancel">Cancel</button><button class="mprimary" data-x="save">Save</button>');
+  mngFoot(function(x){
+    if(x!=='save'){ closeItem(); return; }
+    var v=$('mng-name').value.trim();
+    if(!v){ $('mng-msg').textContent='Name is required.'; return; }
+    if(v.indexOf(' > ')>-1){ $('mng-msg').textContent='The name cannot contain " > ".'; return; }
+    if(isSec) s.title=v; else subRenameInStructure(secId,path,v);
+    saveSite().then(function(){ closeItem(); render(); }).catch(function(e){ $('mng-msg').textContent='Could not save: '+(e.code||'')+' '+e.message; });
+  });
+}
+function mngDelete(kind, secId, path){
+  if(!me || me.uid!==ADMIN_UID) return;
+  var s=mngSec(secId); if(!s) return;
+  var isSec=!path;
+  var items=isSec ? allItems(s) : itemsUnder(s,path);
+  var inline=items.filter(function(it){ return !(it._file||(it.quizset&&it.quizset._file)); });
+  var filed=items.length-inline.length;
+  var kids=[];
+  if(isSec){ kids=subAllPaths(secId).map(function(p){ return {n:p, c:itemsUnder(s,p).length}; }); }
+  else { kids=subKids(secId,path).map(function(nm){ var p=path+' > '+nm; return {n:nm, c:itemsUnder(s,p).length}; }); }
+  var what=isSec ? ('section &ldquo;'+esc(s.title)+'&rdquo;') : ('subsection &ldquo;'+esc(path.split(' > ').pop())+'&rdquo;');
+  var body='<p>This deletes the '+what+' and <b>'+items.length+' item'+(items.length===1?'':'s')+'</b> from the site.</p>';
+  if(kids.length){
+    body+='<p>Everything inside it goes too &mdash; '+kids.length+' nested subsection'+(kids.length===1?'':'s')+':</p><div class="mdel-list">'+kids.map(function(k){ return '<div>'+esc(k.n)+'<span>'+k.c+' items</span></div>'; }).join('')+'</div>';
+  }
+  if(filed) body+='<p class="hint">'+filed+' of the items are question or study files in the protected database. Those files are deleted too.</p>';
+  body+='<p class="mwarn">This cannot be undone. If you may want it back later, hide it instead &mdash; hide is reversible and visitors stop seeing it immediately.</p>';
+  mngForm('Delete '+what+'?', body, '<button data-x="cancel">Cancel</button><button class="mhidealt" data-x="hide">Hide instead</button><button class="mdanger" data-x="del">Delete permanently</button>');
+  mngFoot(function(x){
+    if(x==='cancel'){ closeItem(); return; }
+    if(x==='hide'){
+      if(isSec) mngHideSec(secId,true); else mngHideSub(secId,path,true);
+      saveSite().then(function(){ closeItem(); render(); }).catch(function(e){ $('mng-msg').textContent='Could not hide: '+(e.code||'')+' '+e.message; });
+      return;
+    }
+    $('mng-msg').textContent='Deleting...';
+    (async function(){
+      for(var i=0;i<items.length;i++){ await purgeItemFiles(items[i]); }
+      if(isSec){
+        var vi=(DATA.sections||[]).indexOf(s); if(vi>-1) DATA.sections.splice(vi,1);
+        var hi=(HID_STASH||[]).indexOf(s); if(hi>-1) HID_STASH.splice(hi,1);
+        if(SUBS) delete SUBS[secId];
+        delete HIDDEN_SUBS[secId]; delete SUB_RENAMES[secId]; delete HID_SECS[secId]; delete HID_POS[secId];
+      } else {
+        s.items=(s.items||[]).filter(function(it){ var c=canonSub(secId,it.sub); return !(c===path||c.indexOf(path+' > ')===0); });
+        subRemoveFromStructure(secId,path);
+        var hs=HIDDEN_SUBS[secId]||{}; Object.keys(hs).forEach(function(k){ if(k===path||k.indexOf(path+' > ')===0) delete hs[k]; });
+        var rn=SUB_RENAMES[secId]||{}; Object.keys(rn).forEach(function(k){ if(k===path||k.indexOf(path+' > ')===0||rn[k]===path||rn[k].indexOf(path+' > ')===0) delete rn[k]; });
+      }
+      await saveSite();
+      closeItem(); render();
+    })().catch(function(e){ $('mng-msg').textContent='Could not delete: '+(e.code||'')+' '+e.message; });
+  });
+}
+function mngAct(act, kind, secId, path){
+  if(!me || me.uid!==ADMIN_UID) return;
+  if(act==='ren') return mngRename(kind, secId, path);
+  if(act==='del') return mngDelete(kind, secId, path);
+  if(act==='hide'||act==='unhide'){
+    if(kind==='sec') mngHideSec(secId, act==='hide'); else mngHideSub(secId, path, act==='hide');
+    saveSite().then(function(){ render(); }).catch(function(e){ window.alert('Could not save: '+(e.code||'')+' '+e.message); });
+  }
+}
+function saveInlineItem(s, it, patch){
+  Object.keys(patch).forEach(function(k){
+    if(patch[k]===''&&(k==='explanation'||k==='teaching'||k==='more'||k==='url'||k==='body')) delete it[k];
+    else it[k]=patch[k];
+  });
+  return saveSite();
+}
+async function saveFileItem(it, patch){
+  var key='data-'+it._file.replace(/\.json$/,'');
+  var d=await idbGet('df:'+key);
+  if(!d){ var m=(await getDoc(doc(db,'media',key))).data(); d=await loadJsonMedia(key,m); }
+  ['title','body','url'].forEach(function(k){ if(patch[k]!==undefined) d[k]=patch[k]; });
+  await putMedia(key, new TextEncoder().encode(JSON.stringify(d)), 'application/json');
+  await idbSet('df:'+key, d);
+  Object.keys(patch).forEach(function(k){ it[k]=patch[k]; });
+  await setDoc(doc(db,'site','content'), {updated: serverTimestamp()}, {merge:true});
+  await syncDataVer();
+}
+function editItem(s, it){
+  if(!me || me.uid!==ADMIN_UID) return;
+  var isMcq=!!(it.options&&it.options.length);
+  var isFile=!!it._file;
+  var h='<label>Title</label><input class="in" id="e-title" value="'+esc(it.title)+'">';
+  if(isMcq){
+    h+='<label>Question</label><textarea class="in" id="e-body" rows="3">'+esc(it.body||'')+'</textarea>';
+    h+='<label>Answer options (one per line)</label><textarea class="in" id="e-opts" rows="5">'+esc((it.options||[]).join('\n'))+'</textarea>';
+    h+='<label>Correct answer &mdash; tap the option itself</label><div class="picklist" id="e-pick"></div>';
+    h+='<label>Explanation (shown after Submit)</label><textarea class="in" id="e-expl" rows="2">'+esc(it.explanation||'')+'</textarea>';
+    h+='<label>Teaching point (optional, shown after Submit)</label><textarea class="in" id="e-teach" rows="2">'+esc(it.teaching||'')+'</textarea>';
+    if(s.id==='picquiz') h+='<label>More details link (optional)</label><input class="in" id="e-more" value="'+esc(it.more||'')+'">';
+  } else {
+    h+='<label>Text</label><textarea class="in" id="e-body" rows="10">'+esc(it.body||'')+'</textarea>';
+    if(it.url||it.link) h+='<label>Link</label><input class="in" id="e-url" value="'+esc(it.url||'')+'">';
+  }
+  mngForm('Edit item', h, '<button data-x="cancel">Cancel</button><button class="mprimary" data-x="save">Save</button>');
+  var picked=isMcq?(+it.answer||0):-1;
+  function rebuild(){
+    var lines=$('e-opts').value.split('\n').map(function(x){return x.trim();}).filter(Boolean);
+    if(picked>=lines.length) picked=-1;
+    $('e-pick').innerHTML=lines.map(function(o,i){ return '<label><input type="radio" name="e-pick" value="'+i+'"'+(i===picked?' checked':'')+'> <span>'+esc(o)+'</span></label>'; }).join('')||'<span class="hint">Enter the options above, then pick the correct answer by its text here.</span>';
+  }
+  if(isMcq){
+    rebuild();
+    $('e-opts').addEventListener('input', function(){ var cur=$('e-pick').querySelector('input:checked'); picked=cur?+cur.value:-1; rebuild(); });
+    $('e-pick').addEventListener('change', function(){ var cur=$('e-pick').querySelector('input:checked'); picked=cur?+cur.value:-1; });
+  }
+  mngFoot(function(x){
+    if(x!=='save'){ openItem(s.id, allItems(s).indexOf(it)); return; }
+    var patch={};
+    var t=$('e-title').value.trim(); if(!t){ $('mng-msg').textContent='Title is required.'; return; }
+    patch.title=t;
+    patch.body=$('e-body').value;
+    if(isMcq){
+      var lines=$('e-opts').value.split('\n').map(function(x){return x.trim();}).filter(Boolean);
+      if(lines.length<2){ $('mng-msg').textContent='Add at least two options.'; return; }
+      if(s.id==='picquiz'&&lines.length!==4){ $('mng-msg').textContent='Picture Quiz questions need exactly 4 options.'; return; }
+      var cur=$('e-pick').querySelector('input:checked');
+      if(!cur){ $('mng-msg').textContent='Tap the correct answer itself.'; return; }
+      patch.options=lines; patch.answer=+cur.value;
+      patch.explanation=$('e-expl').value.trim();
+      patch.teaching=$('e-teach').value.trim();
+      if(s.id==='picquiz'){ var mv=$('e-more').value.trim(); if(mv&&!/^https?:\/\//i.test(mv)){ $('mng-msg').textContent='The details link must start with http:// or https://'; return; } patch.more=mv; }
+    } else if(it.url||it.link){
+      patch.url=$('e-url').value.trim();
+    }
+    $('mng-msg').textContent='Saving...';
+    (isFile?saveFileItem(it,patch):saveInlineItem(s,it,patch)).then(function(){ openItem(s.id, allItems(s).indexOf(it)); render(); }).catch(function(e){ $('mng-msg').textContent='Could not save: '+(e.code||'')+' '+e.message; });
+  });
+}
+function fillMcqDest(){
+  var sel=$('a-dest'); if(!sel) return;
+  var paths=subAllPaths('mcq');
+  sel.innerHTML='<option value="" disabled selected>Choose an existing subsection or create a new one</option><option value="__new__">Create a new subsection</option>'+paths.map(function(p){ return '<option value="'+esc(p)+'">'+esc(p)+'</option>'; }).join('');
+  $('a-destnew').style.display='none';
+  var tops=subKids('mcq','');
+  $('a-destparent').innerHTML='<option value="">MCQ (top level)</option>'+tops.map(function(p){ return '<option value="'+esc(p)+'">'+esc(p)+'</option>'; }).join('');
+}
+function fillAPick(){
+  var lines=$('a-opts').value.split('\n').map(function(x){return x.trim();}).filter(Boolean);
+  $('a-pick').innerHTML=lines.map(function(o,i){ return '<label><input type="radio" name="a-pickr" value="'+i+'"> <span>'+esc(o)+'</span></label>'; }).join('')||'<span class="hint">Enter the options above, then pick the correct answer by its text here.</span>';
+}
+
 /* events */
 function handleQuizTap(e){
   var b = e.target.closest('.opt'); if(!b) return;
@@ -1856,6 +2231,11 @@ $('zoom').addEventListener('click', function(e){ if(e.target.tagName==='BUTTON'|
 $('main').addEventListener('click', function(e){
   if(e.target && e.target.id==='ct-open'){ openContact(); return; }
   if(e.target.closest && e.target.closest('[data-more]')){ PAGE_LIMIT += 150; render(); return; }
+  var mg = e.target.closest && e.target.closest('[data-mng]');
+  if(mg){ mngAct(mg.getAttribute('data-mng'), mg.getAttribute('data-k'), mg.getAttribute('data-sec'), mg.getAttribute('data-p')); return; }
+  var mn = e.target.closest && e.target.closest('[data-mngnew]');
+  if(mn){ mngNew('sub', mn.getAttribute('data-sec'), mn.getAttribute('data-p')); return; }
+  if(e.target && e.target.id==='mng-newsec'){ mngNew('sec','',''); return; }
   if(e.target.closest('[data-quiz]')){ quizHome(); return; }
   var tl = e.target.closest('.tile');
   if(tl){ sec = tl.getAttribute('data-sec'); sub=''; view = 'list'; render(); return; }
@@ -1864,7 +2244,7 @@ $('main').addEventListener('click', function(e){
   var s10r = e.target.closest('[data-s10sub]');
   if(s10r){ sub = s10r.getAttribute('data-s10sub'); render(); return; }
   var sr = e.target.closest('.subrow');
-  if(sr){ var sd = SUBSECTIONS[sec]; if(sd){ sub = sr.getAttribute('data-subtitle2') ? sub+' > '+sr.getAttribute('data-subtitle2') : sr.getAttribute('data-subx') ? sr.getAttribute('data-subx') : sr.getAttribute('data-sub') ? sd.title : sd.title+' > '+sr.getAttribute('data-subtitle'); render(); } return; }
+  if(sr){ var sd = subsOf(sec); if(sd){ sub = sr.getAttribute('data-subtitle2') ? sub+' > '+sr.getAttribute('data-subtitle2') : sr.getAttribute('data-subx') ? sr.getAttribute('data-subx') : sr.getAttribute('data-sub') ? sd.title : sd.title+' > '+sr.getAttribute('data-subtitle'); render(); } return; }
   var r = e.target.closest('.row'); if(!r) return;
   var secId = r.getAttribute('data-sec'), idx = +r.getAttribute('data-i');
   var s = (DATA.sections||[]).find(function(x){return x.id===secId});
@@ -1876,6 +2256,7 @@ $('nav').addEventListener('click', function(e){
   var b = e.target.closest('button'); if(!b) return;
   if(b.id==='profbtn'){ openProfile(); return; }
   if(b.id==='usersbtn'){ openUsers(); return; }
+  if(b.id==='mngbtn'){ MANAGE=!MANAGE; try{ localStorage.setItem('mng', MANAGE?'1':'0'); }catch(e2){} render(); return; }
   if(b.id==='msgsbtn'){ if(me && me.uid===ADMIN_UID){ openMessages(); } else { openInbox(); } return; }
   if(b.id==='addbtn'){ var a=$('admin'); a.style.display = a.style.display==='block'?'none':'block'; setupAdmin(); return; }
   var sv = b.getAttribute('data-s');
@@ -2012,7 +2393,6 @@ if('serviceWorker' in navigator){
 </script>
 </body>
 </html>
-
 
 
 
