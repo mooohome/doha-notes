@@ -96,8 +96,15 @@ mark{background:#fff0a8}
 #itemview .admdel button{background:#fff;color:#b3261e;border:1px solid #b3261e;border-radius:10px;padding:10px 16px;font:inherit;font-weight:600}
 #itemview .admdel .dmsg{margin-top:8px;color:var(--mut);font-size:14px}
 /* manage mode (admin only): rename, hide, delete, create, edit */
-#mngbtn{flex:none}
-#mngbtn.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+#editmodebar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 8px}
+#editmodebar .emlabel{font-weight:600}
+#editmodebtn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:4px 16px;font:inherit;font-weight:600;cursor:pointer}
+#editmodebtn.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.tile .mngrow{max-width:100%;flex-wrap:wrap;justify-content:center;gap:4px;margin-inline-start:0}
+.tile:has(.mngrow){aspect-ratio:auto;min-height:130px}
+.subrow:has(.mngrow){flex-wrap:wrap;overflow-wrap:anywhere;gap:6px}
+.subrow .mngrow{flex:0 1 auto;max-width:100%;flex-wrap:wrap;margin-inline-start:0;justify-content:flex-start}
+@media(max-width:600px){.subrow .mngrow{flex-basis:100%}}
 .mngrow{display:inline-flex;gap:6px;flex:none;margin-inline-start:10px}
 .mngrow .mbtn{background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px 9px;font-size:12.5px;font-weight:600;color:var(--ink);cursor:pointer}
 .mngrow .mbtn.mhide{color:#8a6d00;border-color:#e5d189}
@@ -108,6 +115,14 @@ mark{background:#fff0a8}
 #itemview .admdel button.amedit{color:var(--teal);border-color:var(--teal);margin-inline-end:8px}
 .mform{padding:16px}
 .mform label{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:12px 0 4px}
+.access-options{border:0;padding:0;margin:16px 0 0;min-width:0}
+.access-options legend{font-weight:700;color:var(--ink);padding:0}
+.mform .access-choice{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:12px;border:1px solid var(--line);border-radius:10px;margin:8px 0 0;padding:12px;color:var(--ink);cursor:pointer}
+.access-choice:has(input:checked){border-color:var(--teal);background:#f2fbfa}
+.access-choice input{accent-color:var(--teal);margin:0;width:18px;height:18px}
+.access-choice strong,.access-choice small{display:block}
+.access-choice small{color:var(--mut);font-size:12px;font-weight:400;margin-top:3px}
+.full-tag{font-size:11px;color:var(--teal);font-weight:600}
 .picklist{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#f8fbfb}
 .picklist label{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);font-weight:400;margin:6px 0;cursor:pointer}
 .mdel-list{background:#f8fbfb;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px;max-height:200px;overflow:auto}
@@ -290,13 +305,15 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 <nav id="nav"></nav>
 <div id="admin">
   <h3>Add content</h3>
+  <div id="editmodebar"><span class="emlabel">Edit mode</span><button type="button" id="editmodebtn" aria-label="Edit mode" aria-pressed="false" aria-describedby="editmodehint">Off</button><small id="editmodehint" class="hint" style="display:block;flex-basis:100%">Turn on to manage sections and edit supported items. Turn off to return to the usual site layout.</small></div>
   <label>Section</label>
   <select class="in" id="a-sec"></select>
   <label>Title</label><input class="in" id="a-title">
   <div id="subfield" style="display:none"><label>Subsection (optional, e.g. Migraine and Headache)</label><input class="in" id="a-sub" type="text"></div>
   <label>Text</label><textarea class="in" id="a-body" rows="4"></textarea>
   <label>Link (YouTube, audio or web link, optional)</label><input class="in" id="a-url" type="url">
-  <label>File (video, audio or image, optional)</label><input class="in" id="a-file" type="file" accept="video/*,audio/*,image/*,application/pdf">
+  <label id="a-file-label" for="a-file">File (video, audio or image, optional)</label><input class="in" id="a-file" type="file" accept="video/*,audio/*,image/*,application/pdf">
+  <p id="a-shared-note" class="hint" style="display:none">All members sections accept text and links. Use a Full Access section for uploaded files.</p>
   <div id="mcqdest" style="display:none">
     <label>1. Which subsection does it go in?</label>
     <select class="in" id="a-dest"></select>
@@ -350,7 +367,7 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, sendPasswordResetEmail, reauthenticateWithCredential, updatePassword, EmailAuthProvider, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, setDoc, collection, getDocs, addDoc, updateDoc, deleteDoc, query, orderBy, Bytes, serverTimestamp, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, getDoc, getDocFromServer, setDoc, collection, getDocs, addDoc, updateDoc, deleteDoc, query, orderBy, Bytes, serverTimestamp, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 import { getStorage, ref as sref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js';
 
@@ -361,7 +378,7 @@ var auth = getAuth(app), db = getFirestore(app), storage = getStorage(app);
 var $ = function(i){return document.getElementById(i)};
 var STATIC = {}, DATA = null, sec = 'all', term = '', me = null, view = 'home', TIER = null, sub = '';
 var SUBS=null, SUB_RENAMES={}, HIDDEN_SUBS={}, HID_SECS=null, HID_POS={};
-var MANAGE=(function(){ try{ return localStorage.getItem('mng')!=='0'; }catch(e){ return true; } })();
+var MANAGE=false; // A fresh page always opens in browse mode.
 var RESTRICTED_SECTIONS = {crqs:1, summary10:1, mcq:1, picquiz:1, videos:1, topics:1, sound:1, calculators:1, az:1, tips:1, library:1};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function inline(s){
@@ -412,7 +429,7 @@ function loadMedia(key){
   blobCache[key] = (async function(){
     var meta = (await getDoc(doc(db,'media',key))).data();
     if(!meta) throw new Error('missing media ' + key);
-    var cacheable = /^img-/.test(key) && (meta.size||0) > 0 && (meta.size||0) <= 3*1024*1024;
+    var cacheable = /^img-/.test(key) && !/^img-full-section-/.test(key) && (meta.size||0) > 0 && (meta.size||0) <= 3*1024*1024;
     if(cacheable){
       var hit = await idbGet('mb:'+key);
       if(hit && hit.s === meta.size && hit.n === (meta.chunks||1) && hit.b) return URL.createObjectURL(new Blob([hit.b],{type: meta.mime}));
@@ -499,7 +516,7 @@ function quiz(it){ return pquiz(it); } /* single questions now wait for Submit, 
 
 /* fixed question sets and topics: stored in the database (media/data-*), old static files only as a fallback */
 var L='ABCDEF';
-function isTopics(s){ return /topic/i.test(s.id+' '+s.title); }
+function isTopics(s){ return !privateSectionId(s.id) && !sharedSectionId(s.id) && /topic/i.test(s.id+' '+s.title); }
 function pqNum(it){ return ((it&&it.title||'').match(/\d+/g)||[]).map(Number); }
 function pqCmp(x,y){ var p=pqNum(x), q=pqNum(y); for(var i=0;i<Math.max(p.length,q.length);i++){ var d=(p[i]||0)-(q[i]||0); if(d) return d; } return 0; }
 function jnlKey(it){ return String((it&&it.title)||'').trim().replace(/^the\s+/i,'').toLowerCase(); }
@@ -658,7 +675,7 @@ function homeTiles(){
   (DATA.sections||[]).forEach(function(s){
     var locked = TIER==='free' && RESTRICTED_SECTIONS[s.id];
     var n=allItems(s).length;
-    h+='<button class="tile" data-sec="'+esc(s.id)+'"><span class="tico">'+secIcon(s)+'</span><span class="tname">'+esc(s.title)+'</span><span class="tcount">'+(locked?'Full access':n+(n===1?' item':' items'))+'</span>'+(adminMode()?mngRow('sec',s.id,'',false):'')+'</button>';
+    h+='<button class="tile" data-sec="'+esc(s.id)+'"><span class="tico">'+secIcon(s)+'</span><span class="tname">'+esc(s.title)+'</span><span class="tcount">'+(locked?'Full access':n+(n===1?' item':' items'))+'</span>'+(adminMode()&&privateSectionId(s.id)?'<span class="full-tag">Full Access only</span>':'')+(adminMode()?mngRow('sec',s.id,'',false):'')+'</button>';
   });
   if(adminMode()){
     (HID_STASH||[]).forEach(function(s){
@@ -681,7 +698,6 @@ function render(){
   nav += '<button data-s="all" class="'+(view==='list'&&sec==='all'?'on':'')+'">All</button>';
   (DATA.sections||[]).forEach(function(s){nav += '<button data-s="'+esc(s.id)+'" class="'+(view==='list'&&sec===s.id?'on':'')+'">'+esc(s.title)+'</button>'});
   if(me) nav += '<button id="profbtn">Profile</button>';
-  if(me && me.uid === ADMIN_UID) nav += '<button id="mngbtn"'+(MANAGE?' class="on"':'')+'>Manage</button>';
   if(me && me.uid === ADMIN_UID) nav += '<button id="addbtn">+ Add</button>';
   if(me && me.uid === ADMIN_UID) nav += '<button id="usersbtn">Users</button>';
   if(me) nav += '<button id="msgsbtn">Messages<span class="badge" id="msgsbadge" style="display:none"></span></button>';
@@ -1175,10 +1191,22 @@ async function pdfView(it, box){
     [].forEach.call(box.querySelectorAll('.pg'),renderAnn);
   }catch(e){ box.innerHTML='<div class="empty">Could not load this book. '+esc(e.message||'')+'</div>'; }
 }
+// Keep new protected sections out of both legacy payloads, so older tabs cannot copy them into shared storage.
+var PRIVATE_SECTIONS_DOC='full-access-sections', privateSectionsReady=false;
+function privateSectionId(id){ return typeof id==='string' && id.indexOf('full-section-')===0; }
+function sharedSectionId(id){ return typeof id==='string' && id.indexOf('shared-section-')===0; }
+function savePrivateSections(){
+  if(!me || me.uid!==ADMIN_UID || !privateSectionsReady){ return Promise.reject(new Error('Full Access sections did not load. Refresh before saving.')); }
+  var sections=(DATA.sections||[]).concat(HID_STASH||[]).filter(function(s){return privateSectionId(s.id);});
+  return setDoc(doc(db,'site',PRIVATE_SECTIONS_DOC), {sections:sections.map(function(s){
+    return {id:s.id, title:s.title, items:s.items||[], hidden:!!HID_SECS[s.id]};
+  })}).then(function(){ DATA.updated=new Date(); });
+}
 var S10SIG=null, S10CH=0; /* 10-Lines Summary items live in protected chunk docs site/s10-000, s10-001 ...; site/restricted keeps only {id,title,items:[],chunks:N} for that section */
-function saveSite(){
-  var ALLS=(DATA.sections||[]).concat(HID_STASH.filter(function(h){ return !(DATA.sections||[]).some(function(x){return x.id===h.id}); }));
-  var free = {title: DATA.title, updated: serverTimestamp(), subs: (SUBS||SUBSECTIONS), renames: SUB_RENAMES, hiddenSecs: Object.keys(HID_SECS||HIDDEN_SECTIONS), hiddenSubs: HIDDEN_SUBS, sections: ALLS.filter(function(x){ return x.id!=='mybooks'; }).map(function(x){ return RESTRICTED_SECTIONS[x.id] ? {id:x.id, title:x.title, items:[]} : x; })};
+function saveSite(changed){
+  if(changed && privateSectionId(changed.id)) return savePrivateSections();
+  var ALLS=(DATA.sections||[]).concat(HID_STASH.filter(function(h){ return !(DATA.sections||[]).some(function(x){return x.id===h.id}); })).filter(function(s){return !privateSectionId(s.id);});
+  var free = {title: DATA.title, updated: serverTimestamp(), subs: (SUBS||SUBSECTIONS), renames: SUB_RENAMES, hiddenSecs: Object.keys(HID_SECS||HIDDEN_SECTIONS).filter(function(id){return !privateSectionId(id);}), hiddenSubs: HIDDEN_SUBS, sections: ALLS.filter(function(x){ return x.id!=='mybooks'; }).map(function(x){ return RESTRICTED_SECTIONS[x.id] ? {id:x.id, title:x.title, items:[]} : x; })};
   var s10s = ALLS.find(function(x){ return x.id==='summary10'; }), s10items = s10s ? (s10s.items||[]) : [], s10sig = JSON.stringify(s10items);
   var needS10 = (s10sig!==S10SIG) || (s10items.length>0 && !S10CH), parts = [], cur = [], csz = 0, enc = new TextEncoder();
   if(needS10){ s10items.forEach(function(it){ var b = enc.encode(JSON.stringify(it)).length + 8; if(cur.length && csz+b>650000){ parts.push(cur); cur=[]; csz=0; } cur.push(it); csz+=b; }); if(cur.length) parts.push(cur); }
@@ -1203,7 +1231,10 @@ function loadContent(){
     });
   }));
   if(isAdm) reads.push(getDoc(doc(db,'site','mybooks')).catch(function(){ return null; }));
-  return Promise.all(reads).then(function(rr){
+  privateSectionsReady=false;
+  var privateRead=(TIER==='full') ? getDocFromServer(doc(db,'site',PRIVATE_SECTIONS_DOC)).catch(function(){ return null; }) : Promise.resolve(null);
+  return Promise.all([Promise.all(reads), privateRead]).then(function(result){
+    var rr=result[0], pr=result[1];
     var s = rr[0], rs = rr[1];
     DATA = s.exists() ? s.data() : {title:"Doha's anesthesiology", sections:[]};
     if(rs && rs.exists()){ (rs.data().sections||[]).forEach(function(rsec){ var ex = (DATA.sections||[]).find(function(x){ return x.id===rsec.id; }); if(ex){ ex.items = rsec.items || []; } else { DATA.sections.push(rsec); } }); }
@@ -1226,6 +1257,13 @@ function loadContent(){
     SUB_RENAMES = (s.exists() && s.data().renames) || {};
     HIDDEN_SUBS = (s.exists() && s.data().hiddenSubs) || {};
     HID_SECS = {}; ((s.exists() && s.data().hiddenSecs) || Object.keys(HIDDEN_SECTIONS)).forEach(function(id){ HID_SECS[id]=1; });
+    if(pr && TIER==='full'){
+      privateSectionsReady=true;
+      if(pr.exists()){ (pr.data().sections||[]).filter(function(x){return privateSectionId(x.id);}).forEach(function(x){
+        if(x.hidden) HID_SECS[x.id]=1;
+        DATA.sections.push({id:x.id,title:x.title,items:x.items||[]});
+      }); }
+    }
     (DATA.sections||[]).forEach(function(x,i){ if(HID_SECS[x.id]) HID_POS[x.id]=i; });
     HID_STASH=(DATA.sections||[]).filter(function(x){ return HID_SECS[x.id]; }); DATA.sections=(DATA.sections||[]).filter(function(x){ return !HID_SECS[x.id]; });
     var _ver = (DATA.updated && DATA.updated.toMillis) ? DATA.updated.toMillis() : 0;
@@ -1284,7 +1322,7 @@ function openItem(secId, idx){
   if(it.pdf){ var pv=document.createElement('div'); pv.className='pdfv'; $('ivbody').appendChild(pv); pdfView(it,pv); }
   if(s.id==='az'){ azEnhance($('ivbody')); }
   if(it.calc){ CALCS.bind($('ivbody')); return; }
-  if(me && me.uid === ADMIN_UID){
+  if(adminMode()){
     var bx=document.createElement('div'); bx.className='admdel';
     var canEdit = !it.quizset && !(it._file && it.options && it.options.length);
     bx.innerHTML=(canEdit?'<button type="button" class="amedit">Edit this item</button>':'')+'<button type="button" class="amdel">Delete this item</button><div class="dmsg"></div>';
@@ -1313,7 +1351,7 @@ async function deleteItem(s, it, msgEl){
       var k2=(s.items||[]).indexOf(it);
       if(k2<0){ msgEl.textContent='Could not find this item.'; return; }
       s.items.splice(k2,1);
-      await saveSite();
+      await saveSite(s);
     }
     closeItem(); render();
   }catch(e){ msgEl.textContent='Could not delete: '+(e.code||'')+' '+e.message; }
@@ -1566,8 +1604,14 @@ function closeItem(){
 $('ivback').addEventListener('click', closeItem);
 
 /* admin add */
+function paintEditMode(){ var b=$('editmodebtn'); if(!b) return; b.textContent=MANAGE?'On':'Off'; b.classList.toggle('on',MANAGE); b.setAttribute('aria-pressed',MANAGE?'true':'false'); }
+$('editmodebtn').addEventListener('click', function(){
+  if(!me || me.uid!==ADMIN_UID) return;
+  MANAGE=!MANAGE; paintEditMode(); render();
+});
 function setupAdmin(){
   if(!me || me.uid !== ADMIN_UID) return;
+  paintEditMode();
   var sel = $('a-sec');
   sel.innerHTML = (DATA.sections||[]).map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.title)+'</option>'}).join('');
   getDoc(doc(db,'config','invite')).then(function(s){ if(s.exists()) $('inv-code').value = s.data().code || ''; }).catch(function(){});
@@ -1575,6 +1619,12 @@ function setupAdmin(){
 }
 $('a-sec').addEventListener('change', function(){
   var v=$('a-sec').value;
+  var shared=sharedSectionId(v);
+  if(shared) $('a-file').value='';
+  $('a-file').disabled=shared;
+  $('a-file').style.display=shared?'none':'';
+  $('a-file-label').style.display=shared?'none':'';
+  $('a-shared-note').style.display=shared?'block':'none';
   $('subfield').style.display = v==='summary10' ? 'block' : 'none';
   $('mcqfields').style.display = (v==='mcq'||v==='picquiz') ? 'block' : 'none';
   $('mcqdest').style.display = v==='mcq' ? 'block' : 'none';
@@ -1586,6 +1636,7 @@ $('a-opts').addEventListener('input', fillAPick);
 $('a-dest').addEventListener('change', function(){ $('a-destnew').style.display = $('a-dest').value==='__new__' ? 'block' : 'none'; });
 $('a-go').addEventListener('click', async function(){
   var msg = $('a-msg'); msg.textContent = '';
+  if(!me || me.uid!==ADMIN_UID) return;
   var title = $('a-title').value.trim();
   if(!title){ msg.textContent = 'Title is required.'; return; }
   var item = {title: title};
@@ -1594,6 +1645,10 @@ $('a-go').addEventListener('click', async function(){
   var url = $('a-url').value.trim();
   var f = $('a-file').files[0];
   var secId = $('a-sec').value;
+  var section=(DATA.sections||[]).find(function(s){return s.id===secId;});
+  if(!section){ msg.textContent='Choose an existing section.'; return; }
+  if(f && sharedSectionId(secId)){ msg.textContent='All members sections accept text and links; choose Full Access for uploaded files.'; return; }
+  if(privateSectionId(secId) && !privateSectionsReady){ msg.textContent='Full Access sections did not load. Refresh before saving.'; return; }
   if(secId==='mcq'||secId==='picquiz'){
     var opts = $('a-opts').value.split('\n').map(function(s){return s.trim()}).filter(Boolean);
     if(opts.length<2){ msg.textContent = 'Add at least two options.'; return; }
@@ -1625,10 +1680,10 @@ $('a-go').addEventListener('click', async function(){
   try{
     if(secId==='journals' && url){ item.link = true; }
     if(f){
-      var key = (/^image\//.test(f.type)?'img-':(f.type==='application/pdf'?'pdf-':'vid-')) + (secId==='mybooks'?'mybooks-':'') + title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'') + '-' + Date.now().toString(36);
+      var key = (/^image\//.test(f.type)?'img-':(f.type==='application/pdf'?'pdf-':'vid-')) + (secId==='mybooks'?'mybooks-':privateSectionId(secId)?'full-section-':'') + title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'') + '-' + Date.now().toString(36);
       var up = /^image\//.test(f.type) ? await shrinkImage(f) : f;
       var viaStorage = false;
-      if(/^image\//.test(f.type)){
+      if(/^image\//.test(f.type) && !privateSectionId(secId)){
         try{
           var ext = /webp/.test(up.type)?'webp':(/png/.test(up.type)?'png':(/gif/.test(up.type)?'gif':'jpg'));
           var spath = 'img/' + key + '.' + ext;
@@ -1651,7 +1706,7 @@ $('a-go').addEventListener('click', async function(){
       item.url = url;
     }
     DATA.sections.forEach(function(s){ if(s.id===secId) s.items.push(item); });
-    await saveSite();
+    await saveSite(section);
     $('a-title').value=''; $('a-body').value=''; $('a-url').value=''; $('a-file').value=''; $('a-opts').value=''; $('a-expl').value=''; $('a-more').value=''; $('a-teach').value=''; $('a-destname').value=''; fillAPick();
     msg.textContent = 'Added.';
     render();
@@ -2037,14 +2092,28 @@ function mngFoot(fn){
 function mngNew(kind, secId, path){
   if(!me || me.uid!==ADMIN_UID) return;
   if(kind==='sec'){
-    mngForm('New section', '<label>Name</label><input class="in" id="mng-name" placeholder="Section name">', '<button data-x="cancel">Cancel</button><button class="mprimary" data-x="save">Create</button>');
+    mngForm('New section', '<label for="mng-name">Section name</label><input class="in" id="mng-name" placeholder="Section name">'+
+      '<fieldset class="access-options"><legend>Who can read this section?</legend>'+
+      '<label class="access-choice"><input type="radio" name="section-access" value="all"><span><strong>All members</strong><small>Free and Full Access members can read it. For text and links.</small></span></label>'+
+      '<label class="access-choice"><input type="radio" name="section-access" value="full"><span><strong>Full Access only</strong><small>Free members won’t see this section or its content.</small></span></label></fieldset>',
+      '<button data-x="cancel">Cancel</button><button class="mprimary" data-x="save">Create</button>');
+    $('ivbody').querySelector('.access-options').addEventListener('change', function(){ $('mng-msg').textContent=''; });
+    var saving=false;
     mngFoot(function(x){
+      if(saving) return;
       if(x!=='save'){ closeItem(); return; }
-      var v=$('mng-name').value.trim(); if(!v){ $('mng-msg').textContent='Name is required.'; return; }
-      var id=v.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')||('sec-'+Date.now().toString(36));
-      if(mngSec(id)) id=id+'-'+Date.now().toString(36);
-      DATA.sections.push({id:id,title:v,items:[]});
-      saveSite().then(function(){ closeItem(); render(); }).catch(function(e){ $('mng-msg').textContent='Could not save: '+(e.code||'')+' '+e.message; });
+      var v=$('mng-name').value.trim(), msg=$('mng-msg');
+      if(!v){ msg.textContent='Name is required.'; return; }
+      var choice=$('ivbody').querySelector('input[name="section-access"]:checked');
+      if(!choice){ msg.textContent='Choose who can read this section.'; return; }
+      if(choice.value==='full' && !privateSectionsReady){ msg.textContent='Full Access sections did not load. Refresh before saving.'; return; }
+      var id=(choice.value==='full'?'full-section-':'shared-section-')+crypto.randomUUID();
+      var created={id:id,title:v,items:[]};
+      saving=true; msg.textContent='Saving…'; DATA.sections.push(created);
+      saveSite(created).then(function(){ closeItem(); render(); }).catch(function(e){
+        DATA.sections=DATA.sections.filter(function(s){return s!==created;});
+        saving=false; msg.textContent='Could not save: '+(e.code||'')+' '+e.message;
+      });
     });
     return;
   }
@@ -2059,7 +2128,7 @@ function mngNew(kind, secId, path){
     if(!arr){ $('mng-msg').textContent='Subsections are not available in this section.'; return; }
     if(arr.indexOf(v)>-1){ $('mng-msg').textContent='That name already exists here.'; return; }
     arr.push(v);
-    saveSite().then(function(){ closeItem(); render(); }).catch(function(e){ $('mng-msg').textContent='Could not save: '+(e.code||'')+' '+e.message; });
+    saveSite(s).then(function(){ closeItem(); render(); }).catch(function(e){ $('mng-msg').textContent='Could not save: '+(e.code||'')+' '+e.message; });
   });
 }
 function mngRename(kind, secId, path){
@@ -2074,7 +2143,7 @@ function mngRename(kind, secId, path){
     if(!v){ $('mng-msg').textContent='Name is required.'; return; }
     if(v.indexOf(' > ')>-1){ $('mng-msg').textContent='The name cannot contain " > ".'; return; }
     if(isSec) s.title=v; else subRenameInStructure(secId,path,v);
-    saveSite().then(function(){ closeItem(); render(); }).catch(function(e){ $('mng-msg').textContent='Could not save: '+(e.code||'')+' '+e.message; });
+    saveSite(s).then(function(){ closeItem(); render(); }).catch(function(e){ $('mng-msg').textContent='Could not save: '+(e.code||'')+' '+e.message; });
   });
 }
 function mngDelete(kind, secId, path){
@@ -2099,7 +2168,7 @@ function mngDelete(kind, secId, path){
     if(x==='cancel'){ closeItem(); return; }
     if(x==='hide'){
       if(isSec) mngHideSec(secId,true); else mngHideSub(secId,path,true);
-      saveSite().then(function(){ closeItem(); render(); }).catch(function(e){ $('mng-msg').textContent='Could not hide: '+(e.code||'')+' '+e.message; });
+      saveSite(s).then(function(){ closeItem(); render(); }).catch(function(e){ $('mng-msg').textContent='Could not hide: '+(e.code||'')+' '+e.message; });
       return;
     }
     $('mng-msg').textContent='Deleting...';
@@ -2116,7 +2185,7 @@ function mngDelete(kind, secId, path){
         var hs=HIDDEN_SUBS[secId]||{}; Object.keys(hs).forEach(function(k){ if(k===path||k.indexOf(path+' > ')===0) delete hs[k]; });
         var rn=SUB_RENAMES[secId]||{}; Object.keys(rn).forEach(function(k){ if(k===path||k.indexOf(path+' > ')===0||rn[k]===path||rn[k].indexOf(path+' > ')===0) delete rn[k]; });
       }
-      await saveSite();
+      await saveSite(s);
       closeItem(); render();
     })().catch(function(e){ $('mng-msg').textContent='Could not delete: '+(e.code||'')+' '+e.message; });
   });
@@ -2127,7 +2196,7 @@ function mngAct(act, kind, secId, path){
   if(act==='del') return mngDelete(kind, secId, path);
   if(act==='hide'||act==='unhide'){
     if(kind==='sec') mngHideSec(secId, act==='hide'); else mngHideSub(secId, path, act==='hide');
-    saveSite().then(function(){ render(); }).catch(function(e){ window.alert('Could not save: '+(e.code||'')+' '+e.message); });
+    saveSite(mngSec(secId)).then(function(){ render(); }).catch(function(e){ window.alert('Could not save: '+(e.code||'')+' '+e.message); });
   }
 }
 function saveInlineItem(s, it, patch){
@@ -2135,7 +2204,7 @@ function saveInlineItem(s, it, patch){
     if(patch[k]===''&&(k==='explanation'||k==='teaching'||k==='more'||k==='url'||k==='body')) delete it[k];
     else it[k]=patch[k];
   });
-  return saveSite();
+  return saveSite(s);
 }
 async function saveFileItem(it, patch){
   var key='data-'+it._file.replace(/\.json$/,'');
@@ -2256,7 +2325,6 @@ $('nav').addEventListener('click', function(e){
   var b = e.target.closest('button'); if(!b) return;
   if(b.id==='profbtn'){ openProfile(); return; }
   if(b.id==='usersbtn'){ openUsers(); return; }
-  if(b.id==='mngbtn'){ MANAGE=!MANAGE; try{ localStorage.setItem('mng', MANAGE?'1':'0'); }catch(e2){} render(); return; }
   if(b.id==='msgsbtn'){ if(me && me.uid===ADMIN_UID){ openMessages(); } else { openInbox(); } return; }
   if(b.id==='addbtn'){ var a=$('admin'); a.style.display = a.style.display==='block'?'none':'block'; setupAdmin(); return; }
   var sv = b.getAttribute('data-s');
@@ -2365,6 +2433,7 @@ $('v-resend').addEventListener('click', async function(){
 $('v-out').addEventListener('click', function(){ signOut(auth); });
 onAuthStateChanged(auth, function(u){
   me = u;
+  MANAGE=false; paintEditMode(); $('admin').style.display='none';
   if(u && joining){ return; }
   if(!u){ hideVerify(); watchMessages(); $('auth').style.display='block'; $('app').style.display='none'; return; }
   if(u.uid === ADMIN_UID){ TIER='full'; enterApp(); return; }
