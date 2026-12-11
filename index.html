@@ -838,7 +838,7 @@ function eoMount(root){
   if(!root||!EO) return;
   if(EO.timer){clearInterval(EO.timer);EO.timer=null;}
   if(EO.phase==='lobby'){
-    root.innerHTML='<div class="eo-ready"><div class="eo-tag">Online Exam</div><div class="eo-ring" id="eo-ring"><div class="eo-clock"><time id="eo-time" role="timer" aria-label="Time until the exam begins"></time><span>UNTIL START</span></div></div><h3>Be ready</h3><p class="eo-subtitle">Exam will start soon</p><p>Daily at 2:00 PM New York time. No late entry.</p><p class="eo-muted" id="eo-lobby-notice"></p><div class="eo-choices" aria-label="Choose an exam block">'+EO_CONFIG.blockSizes.map(function(n){return '<button class="eo-primary" type="button" aria-pressed="'+(EO.count===n)+'" data-eo-block="'+n+'">'+n+' questions block</button>';}).join('')+'</div></div>';
+    root.innerHTML='<div class="eo-ready"><div class="eo-tag">Online Exam</div><div class="eo-ring" id="eo-ring"><div class="eo-clock"><time id="eo-time" role="timer" aria-label="Time until the exam begins"></time><span>UNTIL START</span></div></div><h3>Be ready</h3><p class="eo-subtitle">Exam will start soon</p><p>Next exam: '+esc(new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(new Date(EO.deadline)))+' (your time). No late entry.</p><p class="eo-muted" id="eo-lobby-notice"></p><div class="eo-choices" aria-label="Choose an exam block">'+EO_CONFIG.blockSizes.map(function(n){return '<button class="eo-primary" type="button" aria-pressed="'+(EO.count===n)+'" data-eo-block="'+n+'">'+n+' questions block</button>';}).join('')+'</div></div>';
     function tick(){
       if(!EO||EO.phase!=='lobby')return;
       var now=Date.now(), ms=Math.max(0,EO.deadline-now), seconds=Math.ceil(ms/1000);
@@ -850,7 +850,7 @@ function eoMount(root){
         }
         EO.count=0;EO.deadline=eoSessionAt(now,1);eoMount(root);return;
       }
-      $('eo-lobby-notice').textContent=EO.count?'You selected '+EO.count+' questions. Keep this page open to start automatically.':'Choose a block before 2:00 PM and keep this page open. The 10-question block lasts 15 minutes; the 20-question block lasts 30 minutes.';
+      $('eo-lobby-notice').textContent=EO.count?'You selected '+EO.count+' questions. Keep this page open to start automatically.':'Choose a block before the countdown ends and keep this page open. The 10-question block lasts 15 minutes; the 20-question block lasts 30 minutes.';
       $('eo-time').textContent=eoScheduleClock(seconds); $('eo-ring').style.setProperty('--eo-progress',Math.min(100,ms/864000)+'%');
     }
     root.querySelectorAll('[data-eo-block]').forEach(function(b){b.addEventListener('click',function(){
