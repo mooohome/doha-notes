@@ -444,8 +444,11 @@ body.eo-exam-only #app>.refbar,body.eo-exam-only #app>header,body.eo-exam-only #
     <div id="upfields" style="display:none">
       <label>First name</label><input class="in" id="fn" autocomplete="given-name">
       <label>Family name</label><input class="in" id="ln" autocomplete="family-name">
-      <label>Invite code (optional)</label><input class="in" id="icode" autocomplete="off">
-      <p class="hint">An invite code unlocks all sections. Without a code you can still read Mnemonics, Case discussion, Journals, Youtube Education, Anesthesia Links and Anesthesia in Arabic. To have full access you should have a code. To get a code please contact the admin.</p>
+      <label for="reg-region">Region</label>
+      <select class="in" id="reg-region" required><option value="">Choose your region</option><option value="EG">Egypt</option><option value="SA">Saudi Arabia</option><option value="US">USA</option><option value="OTHER">Others</option></select>
+      <div id="reg-code"><label for="icode">Invite code (optional)</label><input class="in" id="icode" autocomplete="off"></div>
+      <p class="hint">For automatic Full Access in Egypt or Saudi Arabia, Cloudflare and proxycheck.io check the network country and VPN status. The lookup does not receive your email or password and is configured not to store your IP address.</p>
+      <p class="hint" id="reg-hint" aria-live="polite">Choose your region to see how access works.</p>
     </div>
     <label>Email</label><input class="in" id="em" type="email" autocomplete="email">
     <label>Password</label><input class="in" id="pw" type="password" autocomplete="current-password">
@@ -2779,12 +2782,29 @@ $('forgot').addEventListener('click', async function(){
 
 /* auth */
 var mode = 'in';
+var SIGNUP_REGIONS=['EG','SA','US','OTHER'];
+var REGION_CHECK_URL='https://doha-region-check.hagaregez.workers.dev/eligibility';
+function automaticFullRegion(region){return region==='EG'||region==='SA';}
+function paintSignupRegion(){
+  var region=$('reg-region').value;
+  $('reg-hint').textContent=!region?'Choose your region to see how access works.':automaticFullRegion(region)?'You can get Full Access without an invite code if your network country matches and the connection check passes. Otherwise use an invite code or continue with Restricted Access.':'Full Access with a valid invite code. Without one, you get Restricted Access.';
+}
+$('reg-region').addEventListener('change',paintSignupRegion);
+async function checkSignupRegion(user,region){
+  try{
+    var idToken=await user.getIdToken();
+    var r=await fetch(REGION_CHECK_URL,{method:'POST',headers:{'Authorization':'Bearer '+idToken,'Content-Type':'application/json'},body:JSON.stringify({region:region}),signal:AbortSignal.timeout(18000)});
+    return r.ok?(await r.json()).outcome:'unknown';
+  }catch(e){return 'unknown';}
+}
+
 function setMode(m){
   mode = m;
   $('tab-in').className = m==='in'?'on':'';
   $('tab-up').className = m==='up'?'on':'';
   $('upfields').style.display = m==='up'?'block':'none';
   $('pwhint').style.display = m==='up'?'block':'none';
+  if(m==='up') paintSignupRegion();
   $('go').textContent = m==='up'?'Create account':'Sign in';
   $('amsg').textContent = '';
 }
@@ -2795,18 +2815,28 @@ $('go').addEventListener('click', async function(){
   var em = $('em').value.trim(), pw = $('pw').value;
   if(!em || !pw){ msg.textContent = 'Enter your email and password.'; return; }
   if(mode==='up'){
-    var fn = $('fn').value.trim(), ln = $('ln').value.trim(), code = $('icode').value.trim();
+    var fn = $('fn').value.trim(), ln = $('ln').value.trim(), code = $('icode').value.trim(), region=$('reg-region').value;
+    if(SIGNUP_REGIONS.indexOf(region)<0){msg.textContent='Choose your region.'; $('reg-region').focus(); return;}
     if(!fn || !ln){ msg.textContent = 'Enter your first and family name.'; return; }
     if(!/^(?=.*[A-Z]).{8,}$/.test(pw)){ msg.textContent = 'Password must be at least 8 characters with at least one capital letter.'; return; }
     try{
-      joining = true;
+      if(joining) return;
+      joining = true; $('go').disabled=true;
       var cred = await createUserWithEmailAndPassword(auth, em, pw);
+      var auto=false, verdict='invite';
+      if(!code && automaticFullRegion(region)){
+        msg.textContent='Checking your network for automatic Full Access...';
+        verdict=await checkSignupRegion(cred.user,region); auto=verdict==='eligible';
+      }
       try{
-        await setDoc(doc(db,'members',cred.user.uid), {code: code, tier: code ? 'full' : 'free'});
+        var membership={code:code,tier:(code||auto)?'full':'free',region:region};
+        try{await setDoc(doc(db,'members',cred.user.uid),membership);}
+        catch(e){if(!auto)throw e; auto=false; verdict='unknown'; membership.tier='free'; await setDoc(doc(db,'members',cred.user.uid),membership);}
+        if(auto)deleteDoc(doc(db,'regionAttestations',cred.user.uid)).catch(function(){});
       }catch(pe){
         try{ await deleteUser(cred.user); }catch(de){}
         joining = false;
-        msg.textContent = 'Wrong invite code.';
+        msg.textContent = code && pe.code==='permission-denied' ? 'Wrong invite code.' : 'Could not set up your account. Please try again or contact the admin.';
         return;
       }
       try{ await setDoc(doc(db,'users',cred.user.uid), {firstName: fn, familyName: ln, email: em, createdAt: Date.now()}); }catch(pe){}
@@ -2815,11 +2845,15 @@ $('go').addEventListener('click', async function(){
       joining = false;
       me = cred.user;
       showVerify(cred.user, sent);
+      if(!code && !auto && automaticFullRegion(region)){
+        var tail=verdict==='mismatch'?'Your network country did not match your selection.':verdict==='network'?'The connection check flagged a VPN, proxy, or similar network.':'We could not verify your region from this connection.';
+        $('vtext').textContent+=' '+tail+' After verifying your email, you can use Restricted Access or enter an invite code in Profile for Full Access.';
+      }
     }catch(e){
       joining = false;
       msg.textContent = e.code==='auth/email-already-in-use' ? 'This email already has an account. Sign in instead.' :
         e.code==='auth/invalid-email' ? 'That email address is not valid.' : ('Error: ' + e.code);
-    }
+    }finally{ $('go').disabled=false; }
   } else {
     try{ await signInWithEmailAndPassword(auth, em, pw); }
     catch(e){ msg.textContent = 'Wrong email or password.'; }
