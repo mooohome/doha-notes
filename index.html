@@ -306,6 +306,10 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 #eo-run .eo-step{font-size:.85rem;margin:18px 0 0;}
 #eo-run .eo-subtitle{font-weight:650;color:#195c45;margin:-.45rem 0 1rem;}
 
+.yt-education-link{text-align:center;padding:18px 0;}
+.yt-education-point{font-size:2rem;line-height:1.15;margin-bottom:12px;}
+.yt-education-link a{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 32px;border-radius:12px;background:#11776f;color:#fff;font-size:1.25rem;font-weight:700;text-decoration:none;}
+.yt-education-link a:hover,.yt-education-link a:focus-visible{background:#0b5d57;}
 </style>
 </head>
 <body>
@@ -541,13 +545,14 @@ function resolveMediaIn(el){
     n.__go = go; window.__mio.observe(n);
   });
 }
-function media(it){
+function media(it, youtubeEducation){
   if(!it.url) return '';
   if(it.url.indexOf('media:')===0){
     var key = it.url.slice(6);
     if(/^img-/.test(key)) return '<img class="ph" data-media="'+esc(key)+'" alt=""><div class="loading">Loading image...</div>';
     return '<video class="v" controls playsinline preload="metadata" data-media="'+esc(key)+'"></video><div class="loading">Loading video...</div>';
   }
+  if(youtubeEducation){try{var dest=new URL(it.url);if(dest.protocol==='https:'&&/^(?:www\.)?(?:youtube\.com|youtu\.be)$/.test(dest.hostname)&&!ytId(it.url)) return '<div class="yt-education-link"><div class="yt-education-point" aria-hidden="true">👇</div><a target="_blank" rel="noopener noreferrer" href="'+esc(dest.href)+'">Open link</a></div>';}catch(e){}}
   var id = ytId(it.url);
   if(id) return '<div class="vid"><iframe loading="lazy" allowfullscreen src="https://www.youtube-nocookie.com/embed/'+id+'"></iframe></div>';
   if(/\.(mp3|m4a|aac|wav|ogg|opus)(\?|$)/i.test(it.url)) return '<audio class="v" controls preload="none" src="'+esc(it.url)+'"></audio>';
@@ -570,7 +575,13 @@ function pqNum(it){ return ((it&&it.title||'').match(/\d+/g)||[]).map(Number); }
 function pqCmp(x,y){ var p=pqNum(x), q=pqNum(y); for(var i=0;i<Math.max(p.length,q.length);i++){ var d=(p[i]||0)-(q[i]||0); if(d) return d; } return 0; }
 function jnlKey(it){ return String((it&&it.title)||'').trim().replace(/^the\s+/i,'').toLowerCase(); }
 function jnlCmp(a,b){ var x=jnlKey(a), y=jnlKey(b); return x<y?-1:x>y?1:0; }
-function allItems(s){ if(s && s.id==='journals') return (s.items||[]).concat(STATIC[s.id]||[]).sort(jnlCmp); if(s && s.id==='picquiz') return (s.items||[]).concat(STATIC.picquiz||[]).sort(pqCmp); return isTopics(s) ? (STATIC.topics||[]).concat(s.items||[]) : (s.items||[]).concat(STATIC[s.id]||[]); }
+var YT_EDU_CHANNEL=Object.freeze({title:'anesthesia',url:'https://www.youtube.com/@anesthesia-2025',_ytCatalog:true});
+function allItems(s){ if(s && s.id==='youtube'){
+  var rows=(s.items||[]).concat(STATIC.youtube||[]);
+  var existing=rows.findIndex(function(x){return /^https?:\/\/(?:www\.)?youtube\.com\/@anesthesia-2025(?:[/?#]|$)/i.test(x.url||'');});
+  var entry=existing>=0?rows.splice(existing,1)[0]:YT_EDU_CHANNEL;
+  rows.splice(Math.min(1,rows.length),0,entry);return rows;
+} if(s && s.id==='journals') return (s.items||[]).concat(STATIC[s.id]||[]).sort(jnlCmp); if(s && s.id==='picquiz') return (s.items||[]).concat(STATIC.picquiz||[]).sort(pqCmp); return isTopics(s) ? (STATIC.topics||[]).concat(s.items||[]) : (s.items||[]).concat(STATIC[s.id]||[]); }
 function loadStatic(ver, onProg){
   var files = TIER==='free' ? STUDY_JSON.filter(function(f){ return /^(mnemonics|yt|links)-/.test(f); }) : STUDY_JSON.concat(PICQUIZ_SETS.map(function(s){return s.json}));
   return Promise.all([idbGet('dfver'), idbGet('dfchk')]).then(function(vv){
@@ -1538,7 +1549,7 @@ function openItem(secId, idx){
   if(!s || !allItems(s)[idx]) return;
   var it = allItems(s)[idx];
   $('ivtitle').textContent = it.title;
-  $('ivbody').innerHTML = it.calc ? CALCS.html(it.calc)+(it.tags||[]).map(function(g){return '<span class="tag">'+esc(g)+'</span>'}).join('') : (it.quizset?quizset(it):media(it)+pics(it)+md(it.body)+(s.id==='picquiz'&&it.options?pquiz(it):quiz(it)))+
+  $('ivbody').innerHTML = it.calc ? CALCS.html(it.calc)+(it.tags||[]).map(function(g){return '<span class="tag">'+esc(g)+'</span>'}).join('') : (it.quizset?quizset(it):media(it,s.id==='youtube')+pics(it)+md(it.body)+(s.id==='picquiz'&&it.options?pquiz(it):quiz(it)))+
     (it.tags||[]).map(function(g){return '<span class="tag">'+esc(g)+'</span>'}).join('');
   if(it.quizset){ [].forEach.call($('ivbody').querySelectorAll('.qcard'),function(c){c._d=it.quizset}); }
   [].forEach.call($('ivbody').querySelectorAll('.pq'),function(c){c._it=it});
@@ -1549,7 +1560,7 @@ function openItem(secId, idx){
   if(it.pdf){ var pv=document.createElement('div'); pv.className='pdfv'; $('ivbody').appendChild(pv); pdfView(it,pv); }
   if(s.id==='az'){ azEnhance($('ivbody')); }
   if(it.calc){ CALCS.bind($('ivbody')); return; }
-  if(adminMode()){
+  if(adminMode()&&!it._ytCatalog){
     var bx=document.createElement('div'); bx.className='admdel';
     var canEdit = !it.quizset && !(it._file && it.options && it.options.length);
     bx.innerHTML=(canEdit?'<button type="button" class="amedit">Edit this item</button>':'')+'<button type="button" class="amdel">Delete this item</button><div class="dmsg"></div>';
