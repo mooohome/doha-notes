@@ -258,6 +258,31 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 .pdfshow button{padding:10px 18px;font-size:16px;border-radius:8px;border:0}
 @media print{body{display:none!important}}
 .crqbar{background:#173c66;color:#fff;border-radius:12px;padding:20px 24px;font-size:18px;margin-top:12px}
+/* Exam online trial, styles scoped to the trial mount. */
+#eo-run{max-width:680px;margin:18px auto 34px;color:var(--ink);}
+#eo-run .eo-card,#eo-run .eo-ready,#eo-run .eo-review{background:#fff;border:1px solid #d9e6e3;border-radius:18px;padding:clamp(16px,5vw,36px);box-shadow:0 5px 18px #16332b0a;}
+#eo-run .eo-ready{text-align:center;margin:auto;}
+#eo-run .eo-tag,#eo-run .eo-topline{font-size:.74rem;font-weight:750;letter-spacing:.12em;color:#17684b;}
+#eo-run h3{color:#12362d;font-size:clamp(1.65rem,5vw,2.4rem);line-height:1.15;margin:.45rem 0 .8rem;}
+#eo-run .eo-muted{color:#526660;}
+#eo-run .eo-ring{--eo-progress:100%;border-radius:50%;background:conic-gradient(#188554 var(--eo-progress),#ddecdf 0);width:168px;height:168px;display:grid;place-items:center;margin:22px auto;}
+#eo-run .eo-clock{width:144px;height:144px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+#eo-run time{font-size:2.55rem;line-height:1.15;font-variant-numeric:tabular-nums;font-weight:750;color:#115537;}
+#eo-run .eo-clock span{font-size:.64rem;letter-spacing:.13em;color:#526660;font-weight:700;margin-top:4px;}
+#eo-run .eo-topline{display:flex;justify-content:space-between;gap:12px;}
+#eo-run .eo-track{height:5px;background:#e0ebe5;border-radius:6px;overflow:hidden;margin:10px 0 20px;}
+#eo-run .eo-track i{display:block;background:#188554;height:100%;}
+#eo-run .eo-options{min-width:0;border:0;margin:0;padding:0;}
+#eo-run legend{display:block;font-size:1.08rem;font-weight:700;line-height:1.45;margin:0 0 8px;white-space:pre-wrap;max-width:100%;}
+#eo-run button{border:0;border-radius:10px;padding:9px 16px;min-height:44px;font-size:.95rem;font-weight:680;cursor:pointer;}
+#eo-run .eo-primary{background:#166440;color:#fff;} #eo-run .eo-primary:disabled{background:#e0eae3;color:#526760;cursor:default;}
+#eo-run .eo-review{padding:14px 18px;margin-top:10px;}
+#eo-run summary{cursor:pointer;font-weight:700;} #eo-run summary span{margin-left:10px;color:#526660;font-weight:500;}
+#eo-run .eo-teaching{white-space:pre-wrap;}
+#eo-run .eo-qclock{font-size:1rem;font-variant-numeric:tabular-nums;letter-spacing:0;background:#e3f3e9;padding:3px 10px;border-radius:8px;margin-top:-4px;}
+#eo-run .eo-step{font-size:.85rem;margin:18px 0 0;}
+#eo-run .eo-subtitle{font-weight:650;color:#195c45;margin:-.45rem 0 1rem;}
+
 </style>
 </head>
 <body>
@@ -686,6 +711,78 @@ function homeTiles(){
   }
   return h+'</div>';
 }
+/* Exam online trial; this does not write quiz records or contact the server. */
+var EO_CONFIG = Object.freeze({readySeconds:120, questionCount:5, questionSeconds:15});
+var EO = null, EO_BANK_READY = false;
+function eoIsSection(s){ return !!s && s.id==='full-section-fb95a206-d2b2-48b5-9c6c-104ccba170ba'; }
+function eoReset(){ if(EO && EO.timer) clearInterval(EO.timer); EO=null; }
+function eoSelect(pool,n,random){
+  var seen=new Set(), list=pool.filter(function(q){
+    if(!q || !q.stem.trim() || q.options.length<2 || q.options.some(function(o){return typeof o!=='string'||!o.trim();}) || !Number.isInteger(q.answer)||q.answer<0||q.answer>=q.options.length) return false;
+    var key=q.stem.trim().replace(/\s+/g,' ').toLowerCase(); if(seen.has(key)) return false; seen.add(key); return true;
+  });
+  if(list.length<n) return [];
+  for(var i=0;i<n;i++){var j=i+Math.floor(random()*(list.length-i)); var t=list[i];list[i]=list[j];list[j]=t;}
+  return list.slice(0,n);
+}
+function eoFormat(seconds){ return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'); }
+function eoShell(){
+  if(TIER!=='full') { eoReset(); return '<h2>Exam online</h2>'+lockedHtml(); }
+  if(!EO_BANK_READY) return '<h2>Exam online</h2><div id="eo-run"><div class="eo-card" role="status">Loading the MCQ bank...</div></div>';
+  if(!EO) EO={phase:'ready',deadline:Date.now()+EO_CONFIG.readySeconds*1000, qs:[], index:0,picks:[],timer:null};
+  return '<h2>Exam online</h2><div id="eo-run"></div>';
+}
+function eoMount(root){
+  if(!root||!EO) return;
+  if(EO.timer){clearInterval(EO.timer);EO.timer=null;}
+  if(EO.phase==='ready'){
+    root.innerHTML='<div class="eo-ready"><div class="eo-tag">TRIAL EXAM</div><div class="eo-ring" id="eo-ring"><div class="eo-clock"><time id="eo-time" role="timer" aria-label="Time until the exam begins"></time><span>UNTIL START</span></div></div><h3>Be ready</h3><p class="eo-subtitle">Exam will start soon</p><p>'+EO_CONFIG.questionCount+' random questions from the MCQ bank.</p><p class="eo-muted">The exam starts automatically at zero. You have '+EO_CONFIG.questionSeconds+' seconds per question.</p></div>';
+    function tick(){
+      if(!EO || EO.phase!=='ready') return;
+      var time=$('eo-time'),ring=$('eo-ring'); if(!time||!ring){eoReset();return;}
+      var ms=Math.max(0,EO.deadline-Date.now()), seconds=Math.ceil(ms/1000);
+      time.textContent=eoFormat(seconds); ring.style.setProperty('--eo-progress', Math.min(100,ms/(EO_CONFIG.readySeconds*10))+'%');
+      if(ms===0){
+        if(EO.timer) clearInterval(EO.timer); EO.timer=null;
+        EO.qs=eoSelect(mcqPool().filter(function(q){return !subHidden('mcq',q.sub);}),EO_CONFIG.questionCount,Math.random);
+        EO.phase=EO.qs.length===EO_CONFIG.questionCount?'question':'empty'; EO.questionDeadline=Date.now()+EO_CONFIG.questionSeconds*1000; eoMount(root);
+      }
+    }
+    if(!EO.timer) EO.timer=setInterval(tick,160);
+    tick(); return;
+  }
+  if(EO.phase==='empty'){root.innerHTML='<div class="eo-card"><p>The question bank is not ready. Refresh the page and try again.</p></div>';return;}
+  if(EO.phase==='question'){
+    var q=EO.qs[EO.index], p=EO.picks[EO.index], h='<div class="eo-card"><div class="eo-topline"><span>QUESTION '+(EO.index+1)+' OF '+EO.qs.length+'</span><span class="eo-qclock" id="eo-qclock" role="timer" aria-label="Time remaining for this question"></span></div><div class="eo-track"><i style="width:'+((EO.index+1)/EO.qs.length*100)+'%"></i></div><fieldset class="eo-options"><legend tabindex="-1">'+esc(q.stem)+'</legend>';
+    if(q.image) h+='<img class="ph" data-media="'+esc(q.image)+'" alt="Figure for this question"><span class="loading">Loading figure...</span>';
+    q.options.forEach(function(o,i){h+='<label class="qopt'+(i===p?' sel':'')+'"><input type="radio" name="eo-answer" value="'+i+'"'+(i===p?' checked':'')+'><span><b>'+String.fromCharCode(65+i)+'.</b> '+esc(o)+'</span></label>';});
+    h+='</fieldset><p class="eo-muted eo-step">'+(EO.index+1===EO.qs.length?'The exam ends':'The next question appears')+' when time runs out.</p></div>';
+    root.innerHTML=h; resolveMediaIn(root);
+    root.querySelector('legend').focus({preventScroll:true});
+    root.querySelectorAll('[name="eo-answer"]').forEach(function(r){r.addEventListener('change',function(){if(Date.now()>=EO.questionDeadline){questionTick();return;} EO.picks[EO.index]=+r.value;root.querySelectorAll('.qopt').forEach(function(x){x.classList.toggle('sel',x.contains(r));});});});
+    var indexAtMount=EO.index;
+    function advance(){
+      if(!EO || EO.phase!=='question' || EO.index!==indexAtMount) return;
+      if(EO.index+1===EO.qs.length){EO.phase='results';}
+      else{EO.index++;EO.questionDeadline=Date.now()+EO_CONFIG.questionSeconds*1000;}
+      eoMount(root);
+    }
+    function questionTick(){
+      if(!EO||EO.index!==indexAtMount||EO.phase!=='question')return;
+      var left=Math.max(0,EO.questionDeadline-Date.now()), label=$('eo-qclock');
+      if(!label){eoReset();return;}
+      label.textContent=eoFormat(Math.ceil(left/1000));
+      if(left===0) advance();
+    }
+    EO.timer=setInterval(questionTick,120);questionTick();
+    return;
+  }
+  var score=EO.qs.reduce(function(n,q,i){return n+(EO.picks[i]===q.answer?1:0);},0);
+  var h='<div class="eo-card"><div class="eo-tag">TRIAL COMPLETE</div><h3 tabindex="-1">'+score+' of '+EO.qs.length+' correct</h3><p>Review your answers below. This trial does not save a score.</p><button type="button" class="eo-primary" id="eo-redo">Try a new exam</button></div>';
+  EO.qs.forEach(function(q,i){var good=EO.picks[i]===q.answer;h+='<details class="eo-review"><summary>Question '+(i+1)+' <span>'+(EO.picks[i]==null?'Unanswered':good?'Correct':'Incorrect')+'</span></summary><p class="qstem">'+esc(q.stem)+'</p><p><b>Your answer:</b> '+esc(q.options[EO.picks[i]]||'Not answered')+'</p><p><b>Correct answer:</b> '+esc(q.options[q.answer])+'</p>'+(q.why?'<p>'+esc(q.why)+'</p>':'')+(q.teaching?'<p class="eo-teaching">'+esc(q.teaching)+'</p>':'')+(q.src?'<p class="eo-muted">MCQ bank: '+esc(q.src)+'</p>':'')+moreLink(q.more)+'</details>';});
+  root.innerHTML=h;root.querySelector('h3').focus({preventScroll:true});$('eo-redo').addEventListener('click',function(){eoReset();render();});
+}
+
 function render(){
   if(!DATA) return;
   try{ if(!window.__m1){ window.__m1=1; performance.mark('menu-shown'); } }catch(e){}
@@ -705,6 +802,8 @@ function render(){
   $('nav').innerHTML = nav;
   paintBadges();
   var t=term.toLowerCase();
+  var eoHere = view==='list' && !t && (DATA.sections||[]).some(function(s){return s.id===sec && eoIsSection(s);});
+  if(!eoHere && EO) eoReset();
   if(view==='home' && !t){
     $('main').innerHTML = homeTiles();
     $('nav').style.top = document.querySelector('header').offsetHeight+'px';
@@ -713,6 +812,7 @@ function render(){
   var html='', n=0;
   (DATA.sections||[]).forEach(function(s){
     if(sec!=='all' && sec!==s.id) return;
+    if(eoHere && s.id===sec){ n++; html+=eoShell(); return; }
     if(TIER==='free' && RESTRICTED_SECTIONS[s.id]){
       if(sec===s.id && !t){ n++; html += '<h2>'+esc(s.title)+'</h2>'+lockedHtml(); }
       return;
@@ -797,6 +897,7 @@ function render(){
     else if(sec===s.id && !t){ n++; html += '<h2>'+esc(s.title)+'</h2>'+libNote(s)+'<div class="empty">No content yet.</div>'; }
   });
   $('main').innerHTML = n?html:'<div class="empty">Nothing found.</div>';
+  if(eoHere) eoMount($('eo-run'));
   var _pk = sec+'|'+sub+'|'+term; if(_pk!==PAGE_KEY){ PAGE_KEY=_pk; PAGE_LIMIT=80; } paginateRows();
   $('nav').style.setProperty('--hh', document.querySelector('header').offsetHeight+'px');
   $('nav').style.top = document.querySelector('header').offsetHeight+'px';
@@ -1219,6 +1320,7 @@ function saveSite(changed){
   return pre.then(function(){ return setDoc(doc(db,'site','content'), free); }).then(function(){ return setDoc(doc(db,'site','restricted'), rest); }).then(function(){ if(!needS10) return null; var old = S10CH, dl = Promise.resolve(); for(var i=nCh;i<old;i++){ (function(k){ dl = dl.then(function(){ return deleteDoc(doc(db,'site','s10-'+String(k).padStart(3,'0'))).catch(function(){}); }); })(i); } S10SIG = s10sig; S10CH = nCh; return dl; }).then(function(){ return (mb && me && me.uid===ADMIN_UID) ? setDoc(doc(db,'site','mybooks'), {items: mb.items||[]}) : null; }).then(function(){ DATA.updated = new Date(); return syncDataVer(); });
 }
 function loadContent(){
+  EO_BANK_READY=false;
   var isAdm = !!(me && me.uid===ADMIN_UID);
   var reads = [getDoc(doc(db,'site','content'))];
   if(TIER !== 'free') reads.push(getDoc(doc(db,'site','restricted')).catch(function(){ return null; }).then(function(rs0){
@@ -1270,7 +1372,7 @@ function loadContent(){
     var _ver = (DATA.updated && DATA.updated.toMillis) ? DATA.updated.toMillis() : 0;
     render();
     return loadStatic(_ver, function(fn){ clearTimeout(window.__ptm); window.__ptm=setTimeout(function(){ var iv=document.getElementById('itemview'); if(iv && iv.style.display==='block') return; try{ fn(); render(); }catch(e){} }, 700); });
-  }).then(function(){ clearTimeout(window.__ptm); render(); try{ performance.mark('content-ready'); }catch(e){} }).catch(function(){
+  }).then(function(){ clearTimeout(window.__ptm); EO_BANK_READY=(TIER==='full'); render(); try{ performance.mark('content-ready'); }catch(e){} }).catch(function(){
     $('main').innerHTML = '<div class="err">Could not load content.</div>';
   });
 }
@@ -2333,7 +2435,7 @@ $('nav').addEventListener('click', function(e){
   sec = sv; sub=''; view = 'list'; render();
 });
 $('q').addEventListener('input', function(e){ term = e.target.value.trim(); if(term) view = 'list'; render(); });
-$('signout').addEventListener('click', function(){ closeItem(); signOut(auth); });
+$('signout').addEventListener('click', function(){ eoReset(); closeItem(); signOut(auth); });
 $('forgot').addEventListener('click', async function(){
   var msg=$('amsg'); var em=$('em').value.trim();
   if(!em){ msg.textContent='Enter your email above first, then tap Forgot password.'; return; }
