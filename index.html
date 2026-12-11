@@ -384,6 +384,7 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
       <label>More details link (optional, shown after Submit)</label><input class="in" id="a-more" type="url" placeholder="https://">
     </div>
   </div>
+  <label id="a-library-replace-row" style="display:none"><input type="checkbox" id="a-library-replace"> Replace the current Library catalog with this PDF. Existing PDF files are retained.</label>
   <button class="go" id="a-go">Add</button>
   <div class="amsg" id="a-msg"></div>
   <hr>
@@ -944,7 +945,11 @@ function render(){
     return;
   }
   var html='', n=0;
-  (DATA.sections||[]).forEach(function(s){
+  var browseSections=DATA.sections||[];
+  if(adminMode() && sec==='library' && HID_SECS.library){
+    var hiddenLibrary=mngSec('library'); if(hiddenLibrary) browseSections=browseSections.concat([hiddenLibrary]);
+  }
+  browseSections.forEach(function(s){
     if(sec!=='all' && sec!==s.id) return;
     if(eoHere && s.id===sec){ n++; html+=eoShell(); return; }
     if(TIER==='free' && RESTRICTED_SECTIONS[s.id]){
@@ -1046,7 +1051,7 @@ function paginateRows(){
   });
   flush();
 }
-function libNote(s){ return (s.id==='library' && sec===s.id) ? '<div class="libnote" style="background:#fff;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:10px;padding:12px 14px;margin:0 0 12px;color:var(--mut);font-size:14px;line-height:1.5">All books in this Library are open access and free to read. Each one is published under a Creative Commons license (CC BY), with the authors and license shown on each book. All rights remain with the original authors and publishers. For educational use only.</div>' : ''; }
+function libNote(s){ return (s.id==='library' && sec===s.id) ? '<div class="libnote" style="background:#fff;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:10px;padding:12px 14px;margin:0 0 12px;color:var(--mut);font-size:14px;line-height:1.5">Books in this Library are available to read for educational use. Copyright and license terms are listed in each book.</div>' : ''; }
 
 /* read-only PDF viewer (best effort: no download button, no print, no copy; screenshots cannot be blocked) */
 var PDFJS_V='3.11.174', PDFJS_P=null;
@@ -1545,7 +1550,7 @@ function azEnhance(root){
   root.insertBefore(box, kids[0].nextSibling);
 }
 function openItem(secId, idx){
-  var s = (DATA.sections||[]).find(function(x){return x.id===secId});
+  var s = secId==='library' && adminMode() ? mngSec(secId) : (DATA.sections||[]).find(function(x){return x.id===secId});
   if(!s || !allItems(s)[idx]) return;
   var it = allItems(s)[idx];
   $('ivtitle').textContent = it.title;
@@ -1845,18 +1850,24 @@ $('ivback').addEventListener('click', closeItem);
 function paintEditMode(){ var b=$('editmodebtn'); if(!b) return; b.textContent=MANAGE?'On':'Off'; b.classList.toggle('on',MANAGE); b.setAttribute('aria-pressed',MANAGE?'true':'false'); }
 $('editmodebtn').addEventListener('click', function(){
   if(!me || me.uid!==ADMIN_UID) return;
-  MANAGE=!MANAGE; paintEditMode(); render();
+  MANAGE=!MANAGE; setupAdmin(); render();
 });
 function setupAdmin(){
   if(!me || me.uid !== ADMIN_UID) return;
   paintEditMode();
-  var sel = $('a-sec');
+  var prior=sel.value, addSections=DATA.sections||[];
+  var hiddenLibrary=HID_SECS.library && adminMode() ? mngSec('library') : null;
+  if(hiddenLibrary) addSections=addSections.concat([hiddenLibrary]);
+  sel.innerHTML = addSections.map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.title)+(s===hiddenLibrary?' (Hidden)':'')+'</option>';}).join('');
+  if(addSections.some(function(s){return s.id===prior;})) sel.value=prior;
   sel.innerHTML = (DATA.sections||[]).map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.title)+'</option>'}).join('');
   getDoc(doc(db,'config','invite')).then(function(s){ if(s.exists()) $('inv-code').value = s.data().code || ''; }).catch(function(){});
   sel.dispatchEvent(new Event('change'));
 }
 $('a-sec').addEventListener('change', function(){
   var v=$('a-sec').value;
+  $('a-library-replace-row').style.display = v==='library' && adminMode() ? '' : 'none';
+  $('a-library-replace').checked=false;
   var shared=sharedSectionId(v);
   if(shared) $('a-file').value='';
   $('a-file').disabled=shared;
@@ -1883,7 +1894,11 @@ $('a-go').addEventListener('click', async function(){
   var url = $('a-url').value.trim();
   var f = $('a-file').files[0];
   var secId = $('a-sec').value;
-  var section=(DATA.sections||[]).find(function(s){return s.id===secId;});
+  var libraryAdmin=secId==='library' && adminMode();
+  var replaceLibrary=libraryAdmin && $('a-library-replace').checked;
+  if(libraryAdmin && HID_SECS.library && !replaceLibrary){ msg.textContent='Confirm replacement to upload a PDF while the Library is hidden.'; return; }
+  if(replaceLibrary && (!f || f.type!=='application/pdf')){ msg.textContent='Choose a PDF to replace the Library.'; return; }
+  var section=libraryAdmin ? mngSec('library') : (DATA.sections||[]).find(function(s){return s.id===secId;});
   if(!section){ msg.textContent='Choose an existing section.'; return; }
   if(f && sharedSectionId(secId)){ msg.textContent='All members sections accept text and links; choose Full Access for uploaded files.'; return; }
   if(privateSectionId(secId) && !privateSectionsReady){ msg.textContent='Full Access sections did not load. Refresh before saving.'; return; }
@@ -1914,6 +1929,8 @@ $('a-go').addEventListener('click', async function(){
     if($('a-teach').value.trim()) item.teaching = $('a-teach').value.trim();
     if(secId==='picquiz'){ var mv=$('a-more').value.trim(); if(mv){ if(!/^https?:\/\//i.test(mv)){ msg.textContent='The details link must start with http:// or https://'; return; } item.more=mv; } }
   }
+  if($('a-go').disabled) return;
+  $('a-go').disabled=true;
   msg.textContent = 'Saving...';
   try{
     if(secId==='journals' && url){ item.link = true; }
@@ -1943,13 +1960,40 @@ $('a-go').addEventListener('click', async function(){
     } else if(url){
       item.url = url;
     }
-    DATA.sections.forEach(function(s){ if(s.id===secId) s.items.push(item); });
-    await saveSite(section);
+    if(replaceLibrary){
+      await replaceLibraryCatalog(section,item);
+      $('a-library-replace').checked=false;
+    }else{
+      DATA.sections.forEach(function(s){ if(s.id===secId) s.items.push(item); });
+      await saveSite(section);
+    }
     $('a-title').value=''; $('a-body').value=''; $('a-url').value=''; $('a-file').value=''; $('a-opts').value=''; $('a-expl').value=''; $('a-more').value=''; $('a-teach').value=''; $('a-destname').value=''; fillAPick();
-    msg.textContent = 'Added.';
+    msg.textContent = replaceLibrary ? 'Library replaced. Exactly one book saved.' : 'Added.';
     render();
   }catch(e){ msg.textContent = 'Error: ' + (e.code||'') + ' ' + e.message; }
+  finally{ $('a-go').disabled=false; }
 });
+async function replaceLibraryCatalog(section,item){
+  if(!adminMode() || section.id!=='library' || !item.pdf) throw new Error('Library replacement is unavailable.');
+  var expected=JSON.stringify(section.items||[]);
+  function stable(v){
+    if(Array.isArray(v)) return v.map(stable);
+    if(v && typeof v==='object') return Object.keys(v).sort().reduce(function(o,k){o[k]=stable(v[k]);return o;},{});
+    return v;
+  }
+  var ref=doc(db,'site','restricted');
+  await runTransaction(db, async function(tx){
+    var snap=await tx.get(ref), sections=(snap.data()||{}).sections||[];
+    var idx=sections.findIndex(function(s){return s.id==='library';});
+    if(idx<0 || JSON.stringify(stable(sections[idx].items||[]))!==JSON.stringify(stable(JSON.parse(expected)))) throw new Error('The Library changed since this page loaded. Refresh and check before replacing.');
+    sections[idx]=Object.assign({},sections[idx],{items:[item]});
+    tx.update(ref,{sections:sections});
+    tx.update(doc(db,'site','content'),{updated:serverTimestamp()});
+  });
+  section.items=[item];
+  DATA.updated=new Date();
+  await syncDataVer();
+}
 
 /* import study files (admin) */
 var HIDDEN_SECTIONS={sound:1,topics:1,cases:1,library:1,mybooks:1}; var HID_STASH=[]; // sections hidden from the site; data stays saved - remove an id here (or set to {}) to show the section again
