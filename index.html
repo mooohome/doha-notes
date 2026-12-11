@@ -1082,7 +1082,7 @@ async function loadMediaBytes(key){
   parts.forEach(function(p){ buf.set(p,off); off += p.length; });
   return buf;
 }
-document.addEventListener('contextmenu', function(e){ if(e.target.closest && e.target.closest('.pdfv') && !e.target.closest('.pdfv.mk')) e.preventDefault(); });
+document.addEventListener('contextmenu', function(e){ if(e.target.closest && e.target.closest('.pdfv')) e.preventDefault(); });
 document.addEventListener('keydown', function(e){
   if(!document.querySelector('.pdfv')) return;
   var k=(e.key||'').toLowerCase();
