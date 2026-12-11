@@ -252,6 +252,11 @@ mark{background:#fff0a8}
 #ivtitle{font-weight:600;font-size:16px;line-height:1.3;flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #ivtitle:has(.library-author){white-space:normal;overflow:visible;overflow-wrap:anywhere}
 .library-row-author{display:block;margin-top:3px;font-size:.86em;font-weight:500;color:var(--mut)}
+.library-book-presentation{max-width:640px;margin:clamp(18px,5vh,48px) auto 0}
+.library-book-meta{border:1px solid var(--line);border-radius:14px;background:#fff;padding:16px 18px;color:var(--ink);font-size:.94rem;line-height:1.55;overflow-wrap:anywhere}
+.library-book-meta p:first-child{margin-top:0}.library-book-meta p:last-child{margin-bottom:0}.library-book-meta-plain{white-space:pre-line}
+#itemview:has(.library-book-presentation)>.ivbody{align-content:start;min-height:auto;padding-bottom:20px}
+.library-book-presentation .yt-education-link{padding-top:clamp(22px,6vh,56px)}
 .library-author{display:block;margin-top:3px;font-size:13px;font-weight:500;color:#dae9ee}
 #itemview:has(#ivtitle .library-author)>.ivbody{min-height:calc(100dvh - 112px - env(safe-area-inset-top))}
 .ivbody{padding:12px 16px calc(40px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
@@ -1058,9 +1063,20 @@ function eoMount(root){
   root.innerHTML=h;root.querySelector('h3').focus({preventScroll:true});$('eo-redo').addEventListener('click',function(){eoReset();render();});
 }
 
-function libraryBookCredit(section,it){
+function libraryDriveLink(s,it){
+  return s.id==='library' && !it.pdf && !it.calc && !it.quizset && /^https:\/\/drive\.google\.com\/file\/d\/[A-Za-z0-9_-]+\/view(?:[?#].*)?$/.test(it.url||'');
+}
+function libraryBookCredit(s,it){
   var body=String(it.body||'').trim();
-  return section.id==='library' && !it.pdf && !it.calc && !it.quizset && /^https:\/\/drive\.google\.com\/file\/d\/[A-Za-z0-9_-]+\/view(?:[?#].*)?$/.test(it.url||'') && /^Dr\. [^\r\n<>]{2,90}$/.test(body) ? body : '';
+  if(!libraryDriveLink(s,it)) return '';
+  if(/^Dr\. [^\r\n<>]{2,90}$/.test(body)) return body;
+  return /^Author: Mohammed Gaber Saad(?:\r?\n|$)/.test(body) ? 'Dr. Mohammed Gaber Saad' : '';
+}
+function libraryBookDetails(s,it){
+  var body=String(it.body||'').trim();
+  if(!body || !libraryDriveLink(s,it) || /^Dr\. [^\r\n<>]{2,90}$/.test(body)) return '';
+  var exact=/^Author: Mohammed Gaber Saad(?:\r?\n|$)/.test(body);
+  return '<div class="library-book-presentation"><div class="library-book-meta'+(exact?' library-book-meta-plain':'')+'">'+(exact?esc(body):md(body))+'</div><div class="yt-education-link"><div class="yt-education-point" aria-hidden="true">👇</div><a target="_blank" rel="noopener noreferrer" href="'+esc(it.url)+'">Open link</a></div></div>';
 }
 function render(){
   if(!DATA) return;
@@ -1724,7 +1740,9 @@ function openItem(secId, idx){
   }
   $('ivbody').innerHTML = it.calc ? CALCS.html(it.calc)+(it.tags||[]).map(function(g){return '<span class="tag">'+esc(g)+'</span>'}).join('') : (it.quizset?quizset(it):media(it,s.id==='youtube')+pics(it)+md(libraryAuthor?'':it.body)+(s.id==='picquiz'&&it.options?pquiz(it):quiz(it)))+
     (it.tags||[]).map(function(g){return '<span class="tag">'+esc(g)+'</span>'}).join('');
-  if(!it.pdf && !it.quizset && !it.calc) styleBareLink($('ivbody'));
+  var bookDetails=libraryBookDetails(s,it);
+  if(bookDetails) $('ivbody').innerHTML=bookDetails;
+  else if(!it.pdf && !it.quizset && !it.calc) styleBareLink($('ivbody'));
   if(it.quizset){ [].forEach.call($('ivbody').querySelectorAll('.qcard'),function(c){c._d=it.quizset}); }
   [].forEach.call($('ivbody').querySelectorAll('.pq'),function(c){c._it=it});
   $('itemview').style.display = 'block';
