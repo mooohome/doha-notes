@@ -267,7 +267,7 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 #eo-run .eo-muted{color:#526660;}
 #eo-run .eo-ring{--eo-progress:100%;border-radius:50%;background:conic-gradient(#188554 var(--eo-progress),#ddecdf 0);width:168px;height:168px;display:grid;place-items:center;margin:22px auto;}
 #eo-run .eo-clock{width:144px;height:144px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;}
-#eo-run time{font-size:2.55rem;line-height:1.15;font-variant-numeric:tabular-nums;font-weight:750;color:#115537;}
+#eo-run time{font-size:1.95rem;line-height:1.15;font-variant-numeric:tabular-nums;font-weight:750;color:#115537;}
 #eo-run .eo-clock span{font-size:.64rem;letter-spacing:.13em;color:#526660;font-weight:700;margin-top:4px;}
 #eo-run .eo-topline{display:flex;justify-content:space-between;gap:12px;}
 #eo-run .eo-track{height:5px;background:#e0ebe5;border-radius:6px;overflow:hidden;margin:10px 0 20px;}
@@ -278,8 +278,31 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 #eo-run .eo-primary{background:#166440;color:#fff;} #eo-run .eo-primary:disabled{background:#e0eae3;color:#526760;cursor:default;}
 #eo-run .eo-review{padding:14px 18px;margin-top:10px;}
 #eo-run summary{cursor:pointer;font-weight:700;} #eo-run summary span{margin-left:10px;color:#526660;font-weight:500;}
+#eo-run .eo-review .eo-status{font-weight:650;border-radius:7px;padding:.15em .45em;}
+#eo-run .eo-review .eo-status.good{color:#125636;background:#e4f5e9;}
+#eo-run .eo-review .eo-status.wrong{color:#972626;background:#fdeaea;}
+#eo-run .eo-review .eo-status.missed{color:#526660;background:#edf2ef;}
 #eo-run .eo-teaching{white-space:pre-wrap;}
 #eo-run .eo-qclock{font-size:1rem;font-variant-numeric:tabular-nums;letter-spacing:0;background:#e3f3e9;padding:3px 10px;border-radius:8px;margin-top:-4px;}
+#eo-run .eo-choices{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px;}
+#eo-run .eo-choices button{flex:1 1 185px;background:#eaf2ed;color:#164131;}
+#eo-run .eo-choices button[aria-pressed="true"]{background:#166440;color:#fff;}
+#eo-run .eo-clocks{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+#eo-run .eo-clockchip{display:inline-flex;align-items:center;gap:3px;letter-spacing:.03em;}
+#eo-run .eo-clockchip .eo-qclock{margin:0;padding:3px 7px;}
+#eo-run .eo-navigation{display:flex;flex-wrap:wrap;gap:6px;margin:-5px 0 16px;}
+#eo-run .eo-navigation .eo-jump{background:#edf2ef;color:#274c3e;min-width:32px;min-height:36px;padding:4px 6px;border:1px solid transparent;font-size:.8rem;}
+#eo-run .eo-navigation .eo-jump.answered{border-color:#63a98c;background:#e2f3e9;}
+#eo-run .eo-navigation .eo-jump[aria-current=step]{background:#166440;color:#fff;border-color:#166440;}
+#eo-run .eo-navigation .eo-jump.marked{border-color:#d99521;box-shadow:inset 0 -3px #edb440;}
+#eo-run .eo-flag{margin-left:2px;font-size:.72rem;}
+#eo-run .eo-mark-row{display:flex;justify-content:flex-end;margin:-6px 0 8px;}
+#eo-run .eo-mark-row button{min-height:36px;padding:5px 11px;}
+#eo-run .eo-mark-row button[aria-pressed=true]{background:#ffebbc;color:#644109;}
+#eo-run .eo-next-row{display:flex;justify-content:flex-end;margin-top:16px;gap:10px;flex-wrap:wrap;}
+#eo-run .eo-secondary{background:#eaf2ed;color:#164131;}
+#eo-run dialog{border:1px solid #d9e6e3;border-radius:16px;padding:24px;max-width:min(440px,85vw);color:#12362d;}
+#eo-run dialog::backdrop{background:#10263380;}
 #eo-run .eo-step{font-size:.85rem;margin:18px 0 0;}
 #eo-run .eo-subtitle{font-weight:650;color:#195c45;margin:-.45rem 0 1rem;}
 
@@ -393,7 +416,7 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, sendPasswordResetEmail, reauthenticateWithCredential, updatePassword, EmailAuthProvider, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, getDocFromServer, setDoc, collection, getDocs, addDoc, updateDoc, deleteDoc, query, orderBy, Bytes, serverTimestamp, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, getDoc, getDocFromServer, setDoc, collection, getDocs, addDoc, updateDoc, deleteDoc, query, orderBy, Bytes, serverTimestamp, onSnapshot, runTransaction } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 import { getStorage, ref as sref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js';
 
@@ -712,8 +735,58 @@ function homeTiles(){
   return h+'</div>';
 }
 /* Exam online trial; this does not write quiz records or contact the server. */
-var EO_CONFIG = Object.freeze({readySeconds:120, questionCount:5, questionSeconds:15});
-var EO = null, EO_BANK_READY = false;
+var EO_CONFIG = Object.freeze({blockSizes:Object.freeze([10,20]), questionSeconds:90});
+var EO = null, EO_BANK_READY = false, EO_STARTED_SESSION = 0;
+var EO_SNAPSHOT_ID='examSnapshotV1', EO_SNAPSHOT_MAX=180000;
+var EO_PRIVATE_POOL=null;
+var EO_SCHEDULE = Object.freeze({zone:'America/New_York', hour:14, minute:0});
+var EO_ET_FORMAT = new Intl.DateTimeFormat('en-US',{timeZone:EO_SCHEDULE.zone,year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'});
+function eoETParts(ms){var v={}; EO_ET_FORMAT.formatToParts(ms).forEach(function(p){if(p.type!=='literal')v[p.type]=+p.value;}); return v;}
+function eoSessionAt(ms, dayOffset){
+  var t=eoETParts(ms), wall=Date.UTC(t.year,t.month-1,t.day+(dayOffset||0),EO_SCHEDULE.hour,EO_SCHEDULE.minute), x=wall;
+  for(var i=0;i<3;i++){var p=eoETParts(x);var change=wall-Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);if(!change)break;x+=change;}
+  return x;
+}
+function eoScheduleClock(seconds){
+  var h=Math.floor(seconds/3600), m=Math.floor(seconds%3600/60), s=seconds%60;
+  return h+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');
+}
+function eoDayRandom(session){
+  var v=(Math.floor(session/86400000)^0x3c73c93b)>>>0;
+  return function(){v=(Math.imul(1664525,v)+1013904223)>>>0; return v/4294967296;};
+}
+function eoMixedDraw(pool,n,random){
+  var groups=new Map(), seen=new Set();
+  eoOrderBank(pool).forEach(function(q){
+    if(!q||typeof q.stem!=='string'||!q.stem.trim()||!Array.isArray(q.options)||q.options.length<2||q.options.some(function(o){return typeof o!=='string'||!o.trim();})||!Number.isInteger(q.answer)||q.answer<0||q.answer>=q.options.length)return;
+    var key=q.stem.trim().replace(/\s+/g,' ').toLowerCase(); if(seen.has(key))return;seen.add(key);
+    var sub=String(q.sub||'').trim()||'Uncategorized';if(!groups.has(sub))groups.set(sub,[]);groups.get(sub).push(q);
+  });
+  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(random()*(i+1)),x=a[i];a[i]=a[j];a[j]=x;}return a;}
+  var order=shuffle(Array.from(groups.keys()).sort()).map(function(k){return shuffle(groups.get(k));});
+  var out=[];while(out.length<n&&order.length){var nonempty=[];order.forEach(function(queue){if(queue.length&&out.length<n)out.push(queue.pop());if(queue.length)nonempty.push(queue);});order=nonempty;}
+  return out;
+}
+var EO_QUOTAS=Object.freeze({'Physiology':1,'Anatomy':1,'Pharmacology':1,'Monitoring':1,'Physics and Equipment in Anesthesia':1,'Clinical anesthesia':3,'Critical care':1,'Pain medicine':1});
+function eoQuotaGroup(sub){
+  var k=String(sub||'').split(' > ')[0].trim().toLowerCase();return Object.keys(EO_QUOTAS).find(function(x){return x.toLowerCase()===k;})||'';
+}
+function eoQuotaDraw(pool,n,random){
+  var eligible=eoOrderBank(pool), taken=new Set(), first=[], second=[];
+  for(var s of Object.keys(EO_QUOTAS)){
+    var cap=EO_QUOTAS[s], available=eligible.filter(function(q){return eoQuotaGroup(q.sub)===s&&!taken.has(q.stem.trim().replace(/\s+/g,' ').toLowerCase());});
+    var selected=eoSelect(available,cap*2,random);if(selected.length!==cap*2)return [];
+    selected.forEach(function(q){taken.add(q.stem.trim().replace(/\s+/g,' ').toLowerCase());});
+    first.push.apply(first,selected.slice(0,cap));second.push.apply(second,selected.slice(cap));
+  }
+  function mix(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(random()*(i+1)),t=a[j];a[j]=a[i];a[i]=t;}return a;}
+  return mix(first).concat(mix(second)).slice(0,n);
+}
+function eoOrderBank(pool){return pool.slice().sort(function(a,b){
+  var k=function(q){return String(q.k||'')+'\u001f'+String(q.stem||'')+'\u001f'+JSON.stringify(q.options||[]);};
+  var x=k(a),y=k(b);return x<y?-1:x>y?1:0;
+});}
+
 function eoIsSection(s){ return !!s && s.id==='full-section-fb95a206-d2b2-48b5-9c6c-104ccba170ba'; }
 function eoReset(){ if(EO && EO.timer) clearInterval(EO.timer); EO=null; }
 function eoSelect(pool,n,random){
@@ -729,57 +802,107 @@ function eoFormat(seconds){ return Math.floor(seconds/60)+':'+String(seconds%60)
 function eoShell(){
   if(TIER!=='full') { eoReset(); return '<h2>Exam online</h2>'+lockedHtml(); }
   if(!EO_BANK_READY) return '<h2>Exam online</h2><div id="eo-run"><div class="eo-card" role="status">Loading the MCQ bank...</div></div>';
-  if(!EO) EO={phase:'ready',deadline:Date.now()+EO_CONFIG.readySeconds*1000, qs:[], index:0,picks:[],timer:null};
+  if(!Array.isArray(EO_PRIVATE_POOL)||EO_PRIVATE_POOL.length<20) return '<h2>Exam online</h2><div id="eo-run"><div class="eo-card"><p>The shared exam questions are not available yet.</p>'+((me&&me.uid===ADMIN_UID&&privateSectionsReady)?'<button type="button" class="eo-primary" id="eo-snapshot">Set up shared exam questions</button><p role="status" id="eo-snapshot-status"></p>':'')+'</div></div>';
+  if(!EO){var now=Date.now(), today=eoSessionAt(now);EO={phase:'lobby',count:0,deadline:now<today?today:eoSessionAt(now,1),qs:[],index:0,picks:[],marks:[],timer:null};}
   return '<h2>Exam online</h2><div id="eo-run"></div>';
+}
+async function eoProvisionSnapshot(){
+  if(!me||me.uid!==ADMIN_UID||!privateSectionsReady||!EO_BANK_READY||EO_PRIVATE_POOL)return;
+  var button=$('eo-snapshot'), status=$('eo-snapshot-status');button.disabled=true;status.textContent='Preparing a shared set from the protected MCQ bank...';
+  try{
+    var candidates=mcqPool().filter(function(q){return !q.image&&!subHidden('mcq',q.sub);}).map(function(q){return Object.assign({},q,{sub:eoQuotaGroup(canonSub('mcq',q.sub||''))});});
+    var pool=[],baseline=eoQuotaDraw(candidates,20,eoDayRandom(0));
+    if(baseline.length!==20) throw Error('The bank lacks the minimum questions for one or more exam subsections.');
+    var used=new Set(baseline.map(function(q){return q.stem.trim().replace(/\s+/g,' ').toLowerCase();}));
+    pool=baseline.concat(eoMixedDraw(candidates.filter(function(q){return q.sub&&!used.has(q.stem.trim().replace(/\s+/g,' ').toLowerCase());}),200,Math.random));
+    var small=pool.map(function(q){return {k:q.k||'',stem:q.stem,options:q.options,answer:q.answer,why:q.why||'',teaching:q.teaching||'',more:q.more||'',src:q.src||'',sub:q.sub};});
+    var saved=JSON.stringify(small);
+    while(small.length>20 && new TextEncoder().encode(saved).length>EO_SNAPSHOT_MAX){small.pop();saved=JSON.stringify(small);}
+    if(small.length<20||eoQuotaDraw(small,20,eoDayRandom(0)).length!==20||new TextEncoder().encode(saved).length>EO_SNAPSHOT_MAX) throw Error('Not enough eligible questions for a shared set.');
+    var ref=doc(db,'site',PRIVATE_SECTIONS_DOC);
+    await runTransaction(db,async function(tx){
+      var current=await tx.get(ref);
+      if(current.exists()&&current.data()[EO_SNAPSHOT_ID])return;
+      var payload={};payload[EO_SNAPSHOT_ID]=saved;tx.set(ref,payload,{merge:true});
+    });
+    await loadContent();
+  }catch(e){status.textContent='Could not set up the shared set. No exam is available until it loads.';button.disabled=false;}
+}
+function eoNav(){
+  return '<div class="eo-navigation" role="group" aria-label="Go to question">'+EO.qs.map(function(q,i){
+    var current=i===EO.index, answered=EO.picks[i]!=null, marked=!!EO.marks[i];
+    return '<button type="button" class="eo-jump'+(answered?' answered':'')+(marked?' marked':'')+'" data-eo-index="'+i+'" aria-label="Question '+(i+1)+(answered?', answered':', unanswered')+(marked?', marked':'')+'"'+(current?' aria-current="step"':'')+'>'+(i+1)+(marked?'<span class="eo-flag" aria-hidden="true">⚑</span>':'')+'</button>';
+  }).join('')+'</div>';
 }
 function eoMount(root){
   if(!root||!EO) return;
   if(EO.timer){clearInterval(EO.timer);EO.timer=null;}
-  if(EO.phase==='ready'){
-    root.innerHTML='<div class="eo-ready"><div class="eo-tag">TRIAL EXAM</div><div class="eo-ring" id="eo-ring"><div class="eo-clock"><time id="eo-time" role="timer" aria-label="Time until the exam begins"></time><span>UNTIL START</span></div></div><h3>Be ready</h3><p class="eo-subtitle">Exam will start soon</p><p>'+EO_CONFIG.questionCount+' random questions from the MCQ bank.</p><p class="eo-muted">The exam starts automatically at zero. You have '+EO_CONFIG.questionSeconds+' seconds per question.</p></div>';
+  if(EO.phase==='lobby'){
+    root.innerHTML='<div class="eo-ready"><div class="eo-tag">Online Exam</div><div class="eo-ring" id="eo-ring"><div class="eo-clock"><time id="eo-time" role="timer" aria-label="Time until the exam begins"></time><span>UNTIL START</span></div></div><h3>Be ready</h3><p class="eo-subtitle">Exam will start soon</p><p>Daily at 2:00 PM New York time. No late entry.</p><p class="eo-muted" id="eo-lobby-notice"></p><div class="eo-choices" aria-label="Choose an exam block">'+EO_CONFIG.blockSizes.map(function(n){return '<button class="eo-primary" type="button" aria-pressed="'+(EO.count===n)+'" data-eo-block="'+n+'">'+n+' questions block</button>';}).join('')+'</div></div>';
     function tick(){
-      if(!EO || EO.phase!=='ready') return;
-      var time=$('eo-time'),ring=$('eo-ring'); if(!time||!ring){eoReset();return;}
-      var ms=Math.max(0,EO.deadline-Date.now()), seconds=Math.ceil(ms/1000);
-      time.textContent=eoFormat(seconds); ring.style.setProperty('--eo-progress', Math.min(100,ms/(EO_CONFIG.readySeconds*10))+'%');
+      if(!EO||EO.phase!=='lobby')return;
+      var now=Date.now(), ms=Math.max(0,EO.deadline-now), seconds=Math.ceil(ms/1000);
       if(ms===0){
-        if(EO.timer) clearInterval(EO.timer); EO.timer=null;
-        EO.qs=eoSelect(mcqPool().filter(function(q){return !subHidden('mcq',q.sub);}),EO_CONFIG.questionCount,Math.random);
-        EO.phase=EO.qs.length===EO_CONFIG.questionCount?'question':'empty'; EO.questionDeadline=Date.now()+EO_CONFIG.questionSeconds*1000; eoMount(root);
+        if(EO.count && EO_STARTED_SESSION!==EO.deadline){
+          EO.qs=eoQuotaDraw(EO_PRIVATE_POOL,EO.count,eoDayRandom(EO.deadline));
+          if(EO.qs.length!==EO.count){EO.phase='empty';eoMount(root);return;}
+          EO_STARTED_SESSION=EO.deadline; EO.phase='question'; EO.blockDeadline=EO.deadline+EO.count*EO_CONFIG.questionSeconds*1000; eoMount(root);return;
+        }
+        EO.count=0;EO.deadline=eoSessionAt(now,1);eoMount(root);return;
       }
+      $('eo-lobby-notice').textContent=EO.count?'You selected '+EO.count+' questions. Keep this page open to start automatically.':'Choose a block before 2:00 PM and keep this page open. The 10-question block lasts 15 minutes; the 20-question block lasts 30 minutes.';
+      $('eo-time').textContent=eoScheduleClock(seconds); $('eo-ring').style.setProperty('--eo-progress',Math.min(100,ms/864000)+'%');
     }
-    if(!EO.timer) EO.timer=setInterval(tick,160);
-    tick(); return;
+    root.querySelectorAll('[data-eo-block]').forEach(function(b){b.addEventListener('click',function(){
+      var count=+b.dataset.eoBlock;if(!EO||EO.phase!=='lobby'||!EO_CONFIG.blockSizes.includes(count)||Date.now()>=EO.deadline)return;
+      EO.count=count; root.querySelectorAll('[data-eo-block]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));}); tick();
+    });});
+    EO.timer=setInterval(tick,200);tick();return;
   }
-  if(EO.phase==='empty'){root.innerHTML='<div class="eo-card"><p>The question bank is not ready. Refresh the page and try again.</p></div>';return;}
+  if(EO.phase==='empty'){root.innerHTML='<div class="eo-card"><p>There are not enough questions available for that block.</p><button type="button" class="eo-primary" id="eo-back">Choose another block</button></div>';$('eo-back').addEventListener('click',function(){eoReset();render();});return;}
   if(EO.phase==='question'){
-    var q=EO.qs[EO.index], p=EO.picks[EO.index], h='<div class="eo-card"><div class="eo-topline"><span>QUESTION '+(EO.index+1)+' OF '+EO.qs.length+'</span><span class="eo-qclock" id="eo-qclock" role="timer" aria-label="Time remaining for this question"></span></div><div class="eo-track"><i style="width:'+((EO.index+1)/EO.qs.length*100)+'%"></i></div><fieldset class="eo-options"><legend tabindex="-1">'+esc(q.stem)+'</legend>';
+    var q=EO.qs[EO.index], p=EO.picks[EO.index], h='<div class="eo-card"><div class="eo-topline"><span>QUESTION '+(EO.index+1)+' OF '+EO.qs.length+'</span><span class="eo-clocks"><span class="eo-clockchip">BLOCK <span class="eo-qclock" id="eo-bclock" role="timer" aria-label="Time remaining in this block"></span></span></span></div><div class="eo-track"><i style="width:'+((EO.index+1)/EO.qs.length*100)+'%"></i></div>'+eoNav()+'<div class="eo-mark-row"><button type="button" class="eo-secondary" id="eo-mark" aria-pressed="'+!!EO.marks[EO.index]+'">'+(EO.marks[EO.index]?'Unmark':'Mark')+'</button></div><fieldset class="eo-options"><legend tabindex="-1">'+esc(q.stem)+'</legend>';
     if(q.image) h+='<img class="ph" data-media="'+esc(q.image)+'" alt="Figure for this question"><span class="loading">Loading figure...</span>';
     q.options.forEach(function(o,i){h+='<label class="qopt'+(i===p?' sel':'')+'"><input type="radio" name="eo-answer" value="'+i+'"'+(i===p?' checked':'')+'><span><b>'+String.fromCharCode(65+i)+'.</b> '+esc(o)+'</span></label>';});
-    h+='</fieldset><p class="eo-muted eo-step">'+(EO.index+1===EO.qs.length?'The exam ends':'The next question appears')+' when time runs out.</p></div>';
+    h+='</fieldset><div class="eo-next-row"><button type="button" id="eo-next" class="eo-primary"'+(p==null?' disabled':'')+'>Next</button><button type="button" id="eo-submit" class="eo-secondary">Finish and submit</button></div><p class="eo-muted eo-step">The exam submits automatically when block time runs out.</p><dialog id="eo-confirm" aria-labelledby="eo-confirm-title"><h3 id="eo-confirm-title">Submit exam?</h3><p>Your answers will be graded. Any unanswered questions will stay unanswered.</p><div class="eo-next-row"><button type="button" class="eo-secondary" id="eo-cancel-submit">Keep taking exam</button><button type="button" class="eo-primary" id="eo-confirm-submit">Confirm</button></div></dialog></div>';
     root.innerHTML=h; resolveMediaIn(root);
     root.querySelector('legend').focus({preventScroll:true});
-    root.querySelectorAll('[name="eo-answer"]').forEach(function(r){r.addEventListener('change',function(){if(Date.now()>=EO.questionDeadline){questionTick();return;} EO.picks[EO.index]=+r.value;root.querySelectorAll('.qopt').forEach(function(x){x.classList.toggle('sel',x.contains(r));});});});
+    root.querySelectorAll('[name="eo-answer"]').forEach(function(r){r.addEventListener('change',function(){if(Date.now()>=EO.blockDeadline){questionTick();return;} EO.picks[EO.index]=+r.value;if($('eo-next'))$('eo-next').disabled=false;var jump=root.querySelector('[aria-current=step]');if(jump){jump.classList.add('answered');jump.setAttribute('aria-label','Question '+(EO.index+1)+', answered'+(EO.marks[EO.index]?', marked':''));}root.querySelectorAll('.qopt').forEach(function(x){x.classList.toggle('sel',x.contains(r));});});});
     var indexAtMount=EO.index;
     function advance(){
       if(!EO || EO.phase!=='question' || EO.index!==indexAtMount) return;
-      if(EO.index+1===EO.qs.length){EO.phase='results';}
-      else{EO.index++;EO.questionDeadline=Date.now()+EO_CONFIG.questionSeconds*1000;}
+      if(EO.index+1===EO.qs.length||Date.now()>=EO.blockDeadline){EO.confirming=false;EO.phase='results';}
+      else{EO.index++;}
       eoMount(root);
     }
     function questionTick(){
       if(!EO||EO.index!==indexAtMount||EO.phase!=='question')return;
-      var left=Math.max(0,EO.questionDeadline-Date.now()), label=$('eo-qclock');
+      var now=Date.now(), blockLeft=Math.max(0,EO.blockDeadline-now), label=$('eo-bclock');
       if(!label){eoReset();return;}
-      label.textContent=eoFormat(Math.ceil(left/1000));
-      if(left===0) advance();
+      label.textContent=eoFormat(Math.ceil(blockLeft/1000));
+      if(blockLeft===0) advance();
     }
+    root.querySelectorAll('[data-eo-index]').forEach(function(b){b.addEventListener('click',function(){
+      if(Date.now()>=EO.blockDeadline){questionTick();return;} EO.index=+b.dataset.eoIndex;eoMount(root);
+    });});
+    $('eo-mark').addEventListener('click',function(){
+      if(Date.now()>=EO.blockDeadline){questionTick();return;}
+      EO.marks[EO.index]=!EO.marks[EO.index];eoMount(root);$('eo-mark').focus({preventScroll:true});
+    });
+    var dialog=$('eo-confirm');
+    if(EO.index+1===EO.qs.length) $('eo-next').hidden=true;
+    $('eo-next').addEventListener('click',function(){if(EO.picks[indexAtMount]!=null)advance();});
+    $('eo-submit').addEventListener('click',function(){ EO.confirming=true; dialog.showModal(); $('eo-cancel-submit').focus(); });
+    $('eo-cancel-submit').addEventListener('click',function(){ EO.confirming=false; dialog.close(); });
+    dialog.addEventListener('cancel',function(){ EO.confirming=false; });
+    $('eo-confirm-submit').addEventListener('click',function(){ EO.confirming=false; EO.phase='results'; eoMount(root); });
+    if(EO.confirming){dialog.showModal();$('eo-cancel-submit').focus();}
     EO.timer=setInterval(questionTick,120);questionTick();
     return;
   }
   var score=EO.qs.reduce(function(n,q,i){return n+(EO.picks[i]===q.answer?1:0);},0);
-  var h='<div class="eo-card"><div class="eo-tag">TRIAL COMPLETE</div><h3 tabindex="-1">'+score+' of '+EO.qs.length+' correct</h3><p>Review your answers below. This trial does not save a score.</p><button type="button" class="eo-primary" id="eo-redo">Try a new exam</button></div>';
-  EO.qs.forEach(function(q,i){var good=EO.picks[i]===q.answer;h+='<details class="eo-review"><summary>Question '+(i+1)+' <span>'+(EO.picks[i]==null?'Unanswered':good?'Correct':'Incorrect')+'</span></summary><p class="qstem">'+esc(q.stem)+'</p><p><b>Your answer:</b> '+esc(q.options[EO.picks[i]]||'Not answered')+'</p><p><b>Correct answer:</b> '+esc(q.options[q.answer])+'</p>'+(q.why?'<p>'+esc(q.why)+'</p>':'')+(q.teaching?'<p class="eo-teaching">'+esc(q.teaching)+'</p>':'')+(q.src?'<p class="eo-muted">MCQ bank: '+esc(q.src)+'</p>':'')+moreLink(q.more)+'</details>';});
+  var h='<div class="eo-card"><div class="eo-tag">TRIAL COMPLETE</div><h3 tabindex="-1">'+score+' of '+EO.qs.length+' correct</h3><p>Review your answers below. This trial does not save a score.</p><button type="button" class="eo-primary" id="eo-redo">Back to Online Exam</button></div>';
+  EO.qs.forEach(function(q,i){var good=EO.picks[i]===q.answer, tone=EO.picks[i]==null?'missed':good?'good':'wrong';h+='<details class="eo-review"><summary>Question '+(i+1)+' <span class="eo-status '+tone+'">'+(EO.picks[i]==null?'Unanswered':good?'Correct':'Incorrect')+'</span></summary><p class="qstem">'+esc(q.stem)+'</p><p class="eo-status '+tone+'"><b>Your answer:</b> '+esc(q.options[EO.picks[i]]||'Not answered')+'</p><p class="eo-status good"><b>Correct answer:</b> '+esc(q.options[q.answer])+'</p>'+(q.why?'<p>'+esc(q.why)+'</p>':'')+(q.teaching?'<p class="eo-teaching">'+esc(q.teaching)+'</p>':'')+(q.src?'<p class="eo-muted">MCQ bank: '+esc(q.src)+'</p>':'')+moreLink(q.more)+'</details>';});
   root.innerHTML=h;root.querySelector('h3').focus({preventScroll:true});$('eo-redo').addEventListener('click',function(){eoReset();render();});
 }
 
@@ -897,7 +1020,7 @@ function render(){
     else if(sec===s.id && !t){ n++; html += '<h2>'+esc(s.title)+'</h2>'+libNote(s)+'<div class="empty">No content yet.</div>'; }
   });
   $('main').innerHTML = n?html:'<div class="empty">Nothing found.</div>';
-  if(eoHere) eoMount($('eo-run'));
+  if(eoHere){eoMount($('eo-run'));if($('eo-snapshot')) $('eo-snapshot').addEventListener('click',eoProvisionSnapshot);}
   var _pk = sec+'|'+sub+'|'+term; if(_pk!==PAGE_KEY){ PAGE_KEY=_pk; PAGE_LIMIT=80; } paginateRows();
   $('nav').style.setProperty('--hh', document.querySelector('header').offsetHeight+'px');
   $('nav').style.top = document.querySelector('header').offsetHeight+'px';
@@ -1302,7 +1425,7 @@ function savePrivateSections(){
   var sections=(DATA.sections||[]).concat(HID_STASH||[]).filter(function(s){return privateSectionId(s.id);});
   return setDoc(doc(db,'site',PRIVATE_SECTIONS_DOC), {sections:sections.map(function(s){
     return {id:s.id, title:s.title, items:s.items||[], hidden:!!HID_SECS[s.id]};
-  })}).then(function(){ DATA.updated=new Date(); });
+  })},{merge:true}).then(function(){ DATA.updated=new Date(); });
 }
 var S10SIG=null, S10CH=0; /* 10-Lines Summary items live in protected chunk docs site/s10-000, s10-001 ...; site/restricted keeps only {id,title,items:[],chunks:N} for that section */
 function saveSite(changed){
@@ -1320,7 +1443,7 @@ function saveSite(changed){
   return pre.then(function(){ return setDoc(doc(db,'site','content'), free); }).then(function(){ return setDoc(doc(db,'site','restricted'), rest); }).then(function(){ if(!needS10) return null; var old = S10CH, dl = Promise.resolve(); for(var i=nCh;i<old;i++){ (function(k){ dl = dl.then(function(){ return deleteDoc(doc(db,'site','s10-'+String(k).padStart(3,'0'))).catch(function(){}); }); })(i); } S10SIG = s10sig; S10CH = nCh; return dl; }).then(function(){ return (mb && me && me.uid===ADMIN_UID) ? setDoc(doc(db,'site','mybooks'), {items: mb.items||[]}) : null; }).then(function(){ DATA.updated = new Date(); return syncDataVer(); });
 }
 function loadContent(){
-  EO_BANK_READY=false;
+  EO_BANK_READY=false; EO_PRIVATE_POOL=null;
   var isAdm = !!(me && me.uid===ADMIN_UID);
   var reads = [getDoc(doc(db,'site','content'))];
   if(TIER !== 'free') reads.push(getDoc(doc(db,'site','restricted')).catch(function(){ return null; }).then(function(rs0){
@@ -1362,7 +1485,8 @@ function loadContent(){
     HID_SECS = {}; ((s.exists() && s.data().hiddenSecs) || Object.keys(HIDDEN_SECTIONS)).forEach(function(id){ HID_SECS[id]=1; });
     if(pr && TIER==='full'){
       privateSectionsReady=true;
-      if(pr.exists()){ (pr.data().sections||[]).filter(function(x){return privateSectionId(x.id);}).forEach(function(x){
+      EO_PRIVATE_POOL=null;
+      if(pr.exists()){ var stored=pr.data()[EO_SNAPSHOT_ID]; if(typeof stored==='string'){try{EO_PRIVATE_POOL=JSON.parse(stored);}catch(e){}} (pr.data().sections||[]).filter(function(x){return privateSectionId(x.id);}).forEach(function(x){
         if(x.hidden) HID_SECS[x.id]=1;
         DATA.sections.push({id:x.id,title:x.title,items:x.items||[]});
       }); }
