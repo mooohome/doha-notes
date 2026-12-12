@@ -438,6 +438,74 @@ body.eo-exam-only #app>.refbar,body.eo-exam-only #app>header,body.eo-exam-only #
 .yt-education-point{font-size:2rem;line-height:1.15;margin-bottom:12px;}
 .yt-education-link a{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 32px;border-radius:12px;background:#11776f;color:#fff;font-size:1.25rem;font-weight:700;text-decoration:none;}
 .yt-education-link a:hover,.yt-education-link a:focus-visible{background:#0b5d57;}
+/* Exam online trial, styles scoped to the trial mount. */
+#qz-run{max-width:680px;margin:18px auto 34px;color:var(--ink);}
+body.eo-exam-only{overflow:hidden;overscroll-behavior:none;}
+body.eo-exam-only #app>.refbar,body.eo-exam-only #app>header,body.eo-exam-only #nav,body.eo-exam-only #admin,body.eo-exam-only #app>.foot,body.eo-exam-only #main>h2{display:none!important;}
+#qz-run.eo-exam-only{position:fixed;inset:0;z-index:200;max-width:none;margin:0;width:100%;height:100%;height:100dvh;overflow:auto;overscroll-behavior:contain;background:#f1f6f5;padding:calc(12px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));}
+#qz-run.eo-exam-only .eo-card{max-width:900px;margin:auto;}
+#qz-run.eo-exam-only .eo-topline{align-items:center;flex-wrap:wrap;}
+#qz-run .eo-fullscreen-ctl{font-size:.8rem;min-height:36px;margin-left:auto;background:#eaf2ed;color:#164131;padding:6px 12px;}
+
+#qz-run .eo-card,#qz-run .eo-ready,#qz-run .eo-review{background:#fff;border:1px solid #d9e6e3;border-radius:18px;padding:clamp(16px,5vw,36px);box-shadow:0 5px 18px #16332b0a;}
+#qz-run .eo-ready{text-align:center;margin:auto;}
+#qz-run .eo-tag,#qz-run .eo-topline{font-size:.74rem;font-weight:750;letter-spacing:.12em;color:#17684b;}
+#qz-run h3{color:#12362d;font-size:clamp(1.65rem,5vw,2.4rem);line-height:1.15;margin:.45rem 0 .8rem;}
+#qz-run .eo-muted{color:#526660;}
+#qz-run .eo-ring{--eo-progress:100%;border-radius:50%;background:conic-gradient(#188554 var(--eo-progress),#ddecdf 0);width:168px;height:168px;display:grid;place-items:center;margin:22px auto;}
+#qz-run .eo-clock{width:144px;height:144px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+#qz-run time{font-size:1.95rem;line-height:1.15;font-variant-numeric:tabular-nums;font-weight:750;color:#115537;}
+#qz-run .eo-clock span{font-size:.64rem;letter-spacing:.13em;color:#526660;font-weight:700;margin-top:4px;}
+#qz-run .eo-topline{display:flex;justify-content:space-between;gap:12px;}
+#qz-run .eo-track{height:5px;background:#e0ebe5;border-radius:6px;overflow:hidden;margin:10px 0 20px;}
+#qz-run .eo-track i{display:block;background:#188554;height:100%;}
+#qz-run .eo-options{min-width:0;border:0;margin:0;padding:0;}
+#qz-run legend{display:block;font-size:1.08rem;font-weight:700;line-height:1.45;margin:0 0 8px;white-space:pre-wrap;max-width:100%;}
+#qz-run button{border:0;border-radius:10px;padding:9px 16px;min-height:44px;font-size:.95rem;font-weight:680;cursor:pointer;}
+#qz-run .eo-primary{background:#166440;color:#fff;} #qz-run .eo-primary:disabled{background:#e0eae3;color:#526760;cursor:default;}
+#qz-run .eo-review{padding:14px 18px;margin-top:10px;}
+#qz-run summary{cursor:pointer;font-weight:700;} #qz-run summary span{margin-left:10px;color:#526660;font-weight:500;}
+#qz-run .eo-review .eo-status{font-weight:650;border-radius:7px;padding:.15em .45em;}
+#qz-run .eo-review .eo-status.good{color:#125636;background:#e4f5e9;}
+#qz-run .eo-review .eo-status.wrong{color:#972626;background:#fdeaea;}
+#qz-run .eo-review .eo-status.missed{color:#526660;background:#edf2ef;}
+#qz-run .eo-teaching{white-space:pre-wrap;}
+#qz-run .eo-qclock{font-size:1rem;font-variant-numeric:tabular-nums;letter-spacing:0;background:#e3f3e9;padding:3px 10px;border-radius:8px;margin-top:-4px;}
+#qz-run .eo-choices{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px;}
+#qz-run .eo-choices button{flex:1 1 185px;background:#eaf2ed;color:#164131;}
+#qz-run .eo-choices button[aria-pressed="true"]{background:#166440;color:#fff;}
+#qz-run .eo-clocks{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+#qz-run .eo-clockchip{display:inline-flex;align-items:center;gap:3px;letter-spacing:.03em;}
+#qz-run .eo-clockchip .eo-qclock{margin:0;padding:3px 7px;}
+#qz-run .eo-navigation{display:flex;flex-wrap:wrap;gap:6px;margin:-5px 0 16px;}
+#qz-run .eo-navigation .eo-jump{background:#edf2ef;color:#274c3e;min-width:32px;min-height:36px;padding:4px 6px;border:1px solid transparent;font-size:.8rem;}
+#qz-run .eo-navigation .eo-jump.answered{border-color:#63a98c;background:#e2f3e9;}
+#qz-run .eo-navigation .eo-jump[aria-current=step]{background:#166440;color:#fff;border-color:#166440;}
+#qz-run .eo-navigation .eo-jump.marked{border-color:#d99521;box-shadow:inset 0 -3px #edb440;}
+#qz-run .eo-flag{margin-left:2px;font-size:.72rem;}
+#qz-run .eo-mark-row{display:flex;justify-content:flex-end;margin:-6px 0 8px;}
+#qz-run .eo-mark-row button{min-height:36px;padding:5px 11px;}
+#qz-run .eo-mark-row button[aria-pressed=true]{background:#ffebbc;color:#644109;}
+#qz-run .eo-next-row{display:flex;justify-content:flex-end;margin-top:16px;gap:10px;flex-wrap:wrap;}
+#qz-run .eo-secondary{background:#eaf2ed;color:#164131;}
+#qz-run dialog{border:1px solid #d9e6e3;border-radius:16px;padding:24px;max-width:min(440px,85vw);color:#12362d;}
+#qz-run dialog::backdrop{background:#10263380;}
+#qz-run .eo-step{font-size:.85rem;margin:18px 0 0;}
+#qz-run .eo-subtitle{font-weight:650;color:#195c45;margin:-.45rem 0 1rem;}
+
+.yt-education-link{text-align:center;padding:18px 0;}
+.yt-education-point{font-size:2rem;line-height:1.15;margin-bottom:12px;}
+.yt-education-link a{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:12px 32px;border-radius:12px;background:#11776f;color:#fff;font-size:1.25rem;font-weight:700;text-decoration:none;}
+.yt-education-link a:hover,.yt-education-link a:focus-visible{background:#0b5d57;}
+.qz-filter-btn{border:1px solid #bfd5ce;background:#e7f1ed;color:#144735;border-radius:8px;padding:8px 11px;font:inherit;cursor:pointer;margin:0 5px 9px 0;}
+body:has(#itemview.qz-exam-only){overflow:hidden;overscroll-behavior:none;}
+body:has(#itemview.qz-exam-only) #app{visibility:hidden;}
+#itemview.qz-exam-only{position:fixed;inset:0;z-index:200;overflow:auto;overscroll-behavior:contain;background:#f1f6f5;padding:calc(12px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));}
+#itemview.qz-exam-only>.ivhead,#itemview.qz-exam-only>.foot{display:none!important;}
+#itemview.qz-exam-only>.ivbody{width:100%;max-width:none;margin:0;padding:0;}
+#itemview.qz-exam-only #qz-run{max-width:none;margin:0;}
+#qz-run legend[tabindex='-1']:focus{outline:none;}
+
 </style>
 </head>
 <body>
@@ -2028,6 +2096,7 @@ $('ivbody').addEventListener('click', async function(e){
   }
 });
 function closeItem(){
+  if($('itemview').classList.contains('qz-exam-only')){if(QZ?.timer)clearInterval(QZ.timer);QZ=null;qzSetFocus(false);}
   $('itemview').style.display = 'none';
   $('ivbody').innerHTML = '';
 }
@@ -2297,28 +2366,28 @@ async function quizHome(){
   [].forEach.call($('ivbody').querySelectorAll('[data-qzrun]'),function(b){ b.addEventListener('click',function(){ openSavedQuiz(b.getAttribute('data-qzrun')); }); });
 }
 function quizBuilder(){
-  var pool=mcqPool();
+  var pool=mcqPool().filter(function(q){return !subHidden('mcq',q.sub);}).map(function(q){return Object.assign({},q,{sub:canonSub('mcq',q.sub||'')});});
   var groups={}, order=[];
   pool.forEach(function(q){
     var parts=q.sub?q.sub.split(' > '):['Other'];
-    var g1=parts[0], g2=parts.length>1?parts[0]+' > '+parts[1]:null;
+    var g1=parts[0], g2=parts.length>1?q.sub:null;
     if(!groups[g1]){ groups[g1]={n:0,kids:{}}; order.push(g1); }
     groups[g1].n++;
     if(g2) groups[g1].kids[g2]=(groups[g1].kids[g2]||0)+1;
   });
   var h='<div style="padding-top:4px">';
-  h+='<p class="calcdesc">Build a quiz from the MCQ bank ('+pool.length+' questions). Questions are picked at random.</p>';
-  h+='<div class="qzgrp">Subsections</div><div id="qz-subs">';
+  h+='<p class="calcdesc">Choose your subsections and question count, then start any time. Questions are drawn from the subsections you select.</p>';
+  h+='<div class="qzgrp">Subsections</div><button type="button" class="qz-filter-btn" id="qz-all">Select all</button> <button type="button" class="qz-filter-btn" id="qz-none">Clear all</button><div id="qz-subs">';
   order.forEach(function(g){
     h+='<label class="cchk"><input type="checkbox" value="'+esc(g)+'" checked><span>'+esc(g)+' <span style="color:var(--mut)">('+groups[g].n+')</span></span></label>';
     Object.keys(groups[g].kids).forEach(function(g2){
-      h+='<label class="cchk qzsub2"><input type="checkbox" value="'+esc(g2)+'" checked><span>'+esc(g2.split(' > ')[1])+' <span style="color:var(--mut)">('+groups[g].kids[g2]+')</span></span></label>';
+      h+='<label class="cchk qzsub2"><input type="checkbox" value="'+esc(g2)+'" checked><span>'+esc(g2.split(' > ').slice(1).join(' > '))+' <span style="color:var(--mut)">('+groups[g].kids[g2]+')</span></span></label>';
     });
   });
   h+='</div>';
   h+='<div class="qzgrp">Questions in the block</div><input class="in" id="qz-n" type="number" min="1" value="10">';
   h+='<div class="qzgrp">Questions</div><label class="cchk"><input type="radio" name="qz-mode" value="all" checked><span>All questions</span></label><label class="cchk"><input type="radio" name="qz-mode" value="unused"><span>Only questions not used in my previous quizzes</span></label>';
-  h+='<div class="qzgrp">Timer</div><label class="cchk"><input type="radio" name="qz-t" value="1"><span>Timed: 90 seconds for each question</span></label><label class="cchk"><input type="radio" name="qz-t" value="0" checked><span>Not timed</span></label>';
+  h+='<div class="qzgrp">Block time</div><p id="qz-duration" class="calcdesc"></p>';
   h+='<div class="hint" id="qz-avail" style="margin:10px 0 2px"></div>';
   h+='<button class="go" id="qz-start">Start the quiz</button><div class="amsg" id="qz-msg"></div></div>';
   $('ivtitle').textContent='Create a quiz';
@@ -2326,68 +2395,72 @@ function quizBuilder(){
   function sel(){ return [].map.call($('qz-subs').querySelectorAll('input:checked'),function(c){return c.value;}); }
   function avail(){
     var s=sel();
-    var p=pool.filter(function(q){ var qs=q.sub||'Other'; return s.some(function(g){ return qs===g||qs.indexOf(g+' > ')===0; }); });
+    var p=pool.filter(function(q){ var qs=q.sub||'Other'; return s.some(function(g){ return qs===g; }); });
     var m=$('ivbody').querySelector('input[name="qz-mode"]:checked').value;
     if(m==='unused'){ var u=qzUsed(); p=p.filter(function(q){ return !u[q.k]; }); }
     return p;
   }
-  function upd(){ var p=avail(); $('qz-avail').textContent=p.length+' questions available with these choices.'; if(p.length>0&&+$('qz-n').value>p.length) $('qz-n').value=Math.min(10,p.length); }
-  $('qz-subs').addEventListener('change',upd);
+  function upd(){ var p=avail(); $('qz-avail').textContent=p.length+' questions available with these choices.'; if(p.length>0&&+$('qz-n').value>p.length) $('qz-n').value=Math.min(10,p.length); var n=Math.max(1,Math.min(p.length,Math.floor(+$('qz-n').value)||10));$('qz-duration').textContent=p.length?eoFormat(n*90)+' for the whole block. The quiz submits automatically at zero.':'Choose a subsection to see the block time.'; }
+  $('qz-subs').addEventListener('change',upd); ['all','none'].forEach(function(mode){$('qz-'+mode).addEventListener('click',function(){$('qz-subs').querySelectorAll('input').forEach(function(c){c.checked=mode==='all';});upd();});});$('qz-n').addEventListener('input',upd);
   [].forEach.call($('ivbody').querySelectorAll('input[name="qz-mode"]'),function(r){ r.addEventListener('change',upd); });
   upd();
   $('qz-start').addEventListener('click',function(){
     var p=avail();
     if(!p.length){ $('qz-msg').textContent='No questions match these choices. Pick more subsections or switch to All questions.'; return; }
-    var n=Math.max(1,Math.min(p.length,+$('qz-n').value||10));
+    var n=Math.max(1,Math.min(p.length,Math.floor(+$('qz-n').value)||10));
     var sh=p.slice();
     for(var i=sh.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), t=sh[i]; sh[i]=sh[j]; sh[j]=t; }
-    QZ={qs:sh.slice(0,n), i:0, picks:[], timed:$('ivbody').querySelector('input[name="qz-t"]:checked').value==='1', mode:$('ivbody').querySelector('input[name="qz-mode"]:checked').value, subs:sel(), t0:Date.now(), left:0, timer:null};
+    var started=Date.now(), duration=n*90000; QZ={qs:sh.slice(0,n),i:0,picks:Array(n).fill(-1),marks:[],timed:true,mode:$('ivbody').querySelector('input[name="qz-mode"]:checked').value,subs:sel(),t0:started,duration:duration,deadline:started+duration,timer:null};
     runQuestion();
   });
 }
-function runQuestion(){
-  var q=QZ.qs[QZ.i], n=QZ.qs.length;
-  if(QZ.timer){ clearInterval(QZ.timer); QZ.timer=null; }
-  $('ivtitle').textContent='Question '+(QZ.i+1)+' of '+n;
-  var h='<div style="padding-top:4px">';
-  if(QZ.timed) h+='<div class="qztime" id="qz-clock">1:30</div><div class="qzprog"><i id="qz-bar" style="width:100%"></i></div>';
-  else h+='<div class="qzprog"><i style="width:'+Math.round(QZ.i/n*100)+'%"></i></div>';
-  h+='<div class="qcard"><p class="qstem">'+esc(q.stem)+'</p>'+(q.image?'<img class="ph" data-media="'+esc(q.image)+'" alt="Figure for this question"><div class="loading">Loading figure...</div>':'');
-  q.options.forEach(function(o,i){ h+='<label class="qopt" data-i="'+i+'"><input type="radio" name="qzopt" value="'+i+'"><span><b>'+L[i]+'.</b> '+esc(o)+'</span></label>'; });
-  h+='<button class="qsub" id="qz-next" disabled>'+(QZ.i+1===n?'Finish the quiz':'Next question')+'</button>';
-  h+='<div style="margin-top:14px"><button class="qzdel" id="qz-quit">Quit without saving</button></div></div></div>';
-  $('ivbody').innerHTML=h; $('itemview').scrollTop=0;
-  resolveMediaIn($('ivbody'));
-  [].forEach.call($('ivbody').querySelectorAll('.qopt'),function(o){
-    o.addEventListener('click',function(){
-      [].forEach.call($('ivbody').querySelectorAll('.qopt'),function(x){ x.classList.toggle('sel',x===o); });
-      $('qz-next').disabled=false;
-    });
-  });
-  $('qz-next').addEventListener('click', advance);
-  $('qz-quit').addEventListener('click',function(){
-    if(QZ.timer) clearInterval(QZ.timer);
-    if(window.confirm('Quit this quiz? It will not be saved.')){ QZ=null; quizHome(); }
-    else if(QZ&&QZ.timed&&!QZ.timer){ runQuestion(); }
-  });
-  if(QZ.timed){
-    QZ.left=90;
-    QZ.timer=setInterval(function(){
-      QZ.left--;
-      var c=$('qz-clock'); if(!c){ clearInterval(QZ.timer); QZ.timer=null; return; }
-      c.textContent=Math.floor(QZ.left/60)+':'+String(Math.max(0,QZ.left)%60).padStart(2,'0');
-      var b=$('qz-bar'); if(b) b.style.width=Math.max(0,QZ.left/90*100)+'%';
-      if(QZ.left<=0){ clearInterval(QZ.timer); QZ.timer=null; advance(); }
-    },1000);
-  }
+function qzSetFocus(active){
+  var view=$('itemview');if(!view)return;
+  view.classList.toggle('qz-exam-only',active);
+  if(!active)eoExitNative(view);
 }
-function advance(){
-  var ch=$('ivbody').querySelector('input[name="qzopt"]:checked');
-  QZ.picks.push(ch?+ch.value:-1);
-  QZ.i++;
-  if(QZ.i<QZ.qs.length) runQuestion(); else finishQuiz();
+function qzPaintFullscreen(){var b=$('qz-fullscreen');if(b)b.textContent=document.fullscreenElement===$('itemview')?'Exit device full screen':'Device full screen';}
+document.addEventListener('fullscreenchange',qzPaintFullscreen);
+function qzBlockNav(run){
+  return '<div class="eo-navigation" role="group" aria-label="Go to question">'+run.qs.map(function(q,i){
+    var answered=run.picks[i]>=0, marked=!!run.marks[i];
+    return '<button type="button" class="eo-jump'+(answered?' answered':'')+(marked?' marked':'')+'" data-qzi="'+i+'" aria-label="Question '+(i+1)+(answered?', answered':', unanswered')+(marked?', marked':'')+'"'+(i===run.i?' aria-current="step"':'')+'>'+(i+1)+(marked?'<span class="eo-flag" aria-hidden="true">⚑</span>':'')+'</button>';
+  }).join('')+'</div>';
+}
+function runQuestion(){
+  var run=QZ;if(!run||run.finishing)return;
+  if(run.timer){clearInterval(run.timer);run.timer=null;}
+  if(Date.now()>=run.deadline){finishQuiz();return;}
+  var q=run.qs[run.i], p=run.picks[run.i], n=run.qs.length, body=$('ivbody');
+  $('ivtitle').textContent='MCQ Quiz';
+  var h='<div id="qz-run"><div class="eo-card"><div class="eo-topline"><span>QUESTION '+(run.i+1)+' OF '+n+'</span><span class="eo-clockchip">BLOCK <span class="eo-qclock" id="qz-clock" role="timer" aria-label="Time remaining in this block"></span></span></div><div class="eo-track"><i id="qz-bar"></i></div>'+qzBlockNav(run)+'<div class="eo-mark-row"><button class="eo-secondary" type="button" id="qz-mark" aria-pressed="'+!!run.marks[run.i]+'">'+(run.marks[run.i]?'Unmark':'Mark')+'</button></div><fieldset class="eo-options"><legend tabindex="-1">'+esc(q.stem)+'</legend>';
+  var view=$('itemview');
+  if(document.fullscreenEnabled && view.requestFullscreen){h=h.replace('</div><div class="eo-track"','<button type="button" id="qz-fullscreen" class="eo-fullscreen-ctl">Device full screen</button></div><div class="eo-track"');}
+  if(q.image)h+='<img class="ph" data-media="'+esc(q.image)+'" alt="Figure for this question"><span class="loading">Loading figure...</span>';
+  q.options.forEach(function(o,i){h+='<label class="qopt'+(i===p?' sel':'')+'"><input type="radio" name="qzopt" value="'+i+'"'+(i===p?' checked':'')+'><span><b>'+String.fromCharCode(65+i)+'.</b> '+esc(o)+'</span></label>';});
+  h+='</fieldset><div class="eo-next-row">'+(run.i+1<n?'<button type="button" class="eo-primary" id="qz-next"'+(p<0?' disabled':'')+'>Next</button>':'')+'<button type="button" class="eo-secondary" id="qz-submit">Finish and submit</button></div><p class="eo-muted eo-step">The quiz submits automatically when block time runs out.</p><button type="button" class="qzdel" id="qz-quit">Quit without saving</button><dialog id="qz-confirm" aria-labelledby="qz-confirm-title"><h3 id="qz-confirm-title">Submit quiz?</h3><p>Your answers will be graded and the result saved to your quizzes. Any unanswered questions will stay unanswered.</p><div class="eo-next-row"><button type="button" class="eo-secondary" id="qz-cancel">Keep taking quiz</button><button type="button" class="eo-primary" id="qz-yes">Confirm</button></div></dialog></div></div>';
+  qzSetFocus(true);body.innerHTML=h;view.scrollTop=0;resolveMediaIn(body);
+  qzPaintFullscreen();
+  if($('qz-fullscreen')) $('qz-fullscreen').addEventListener('click',function(){
+    if(document.fullscreenElement===view)eoExitNative(view);
+    else view.requestFullscreen().catch(function(){});
+  });
+  function tick(){
+    if(QZ!==run||run.finishing||!$('qz-clock')){clearInterval(run.timer);run.timer=null;return;}
+    var left=Math.max(0,run.deadline-Date.now());$('qz-clock').textContent=eoFormat(Math.ceil(left/1000));$('qz-bar').style.width=Math.min(100,left/run.duration*100)+'%';if(left===0)finishQuiz();
+  }
+  function live(){if(QZ!==run||run.finishing)return false;if(Date.now()>=run.deadline){tick();return false;}return true;}
+  body.querySelectorAll('[name="qzopt"]').forEach(function(r){r.addEventListener('change',function(){if(!live())return;run.picks[run.i]=+r.value; if($('qz-next'))$('qz-next').disabled=false;body.querySelectorAll('.qopt').forEach(function(x){x.classList.toggle('sel',x.contains(r));});var chip=body.querySelector('[aria-current=step]');chip.classList.add('answered');chip.setAttribute('aria-label','Question '+(run.i+1)+', answered'+(run.marks[run.i]?', marked':''));});});
+  body.querySelectorAll('[data-qzi]').forEach(function(b){b.addEventListener('click',function(){if(live()){run.i=+b.dataset.qzi;runQuestion();}});});
+  if($('qz-next'))$('qz-next').addEventListener('click',function(){if(live()&&run.picks[run.i]>=0){run.i++;runQuestion();}});
+  $('qz-mark').addEventListener('click',function(){if(live()){run.marks[run.i]=!run.marks[run.i];runQuestion();$('qz-mark')?.focus({preventScroll:true});}});
+  var dialog=$('qz-confirm');$('qz-submit').addEventListener('click',function(){if(live()){dialog.showModal();$('qz-cancel').focus();}});
+  $('qz-cancel').addEventListener('click',function(){dialog.close();});$('qz-yes').addEventListener('click',function(){if(live())finishQuiz();});
+  $('qz-quit').addEventListener('click',function(){if(live()&&window.confirm('Quit this quiz? It will not be saved.')){if(run.timer)clearInterval(run.timer);QZ=null;qzSetFocus(false);quizHome();}});
+  body.querySelector('legend').focus({preventScroll:true});run.timer=setInterval(tick,150);tick();
 }
 async function finishQuiz(){
+  if(!QZ||QZ.finishing)return; QZ.finishing=true;var finishedRun=QZ;var quizOwner=me;
   if(QZ.timer){ clearInterval(QZ.timer); QZ.timer=null; }
   var score=0; QZ.qs.forEach(function(q,i){ if(QZ.picks[i]===q.answer) score++; });
   var d=new Date();
@@ -2396,14 +2469,17 @@ async function finishQuiz(){
     keys:QZ.qs.map(function(q){return q.k;}), picks:QZ.picks,
     questions:QZ.qs.map(function(q){ return {k:q.k,s:q.stem,o:q.options,a:q.answer,w:q.why,x:q.wrong,t:q.teaching,m:q.more,im:q.image,src:q.src,sub:q.sub}; })};
   var err='';
+  if($('qz-confirm')?.open)$('qz-confirm').close();
+  qzSetFocus(false);$('ivbody').innerHTML='<p role="status">Grading quiz...</p>';
   try{
+    if(!quizOwner)throw Error('Not signed in');
     var wr=Object.assign({},rec,{at:serverTimestamp()});
-    var ref=await addDoc(collection(db,'quizzes',me.uid,'runs'), wr);
+    var ref=await addDoc(collection(db,'quizzes',quizOwner.uid,'runs'), wr);
     rec.at={toDate:function(){ return d; }}; rec._id=ref.id;
     QUIZZES=QUIZZES||[]; QUIZZES.unshift(rec);
   }catch(e){ rec.at={toDate:function(){ return d; }}; err='The quiz finished but could not be saved ('+(e.code||e.message)+').'; }
-  var r=rec; QZ=null;
-  renderQuizResult(r, err);
+  var r=rec; if(QZ!==finishedRun)return; QZ=null;
+  if(me&&quizOwner&&me.uid===quizOwner.uid)renderQuizResult(r, err);
 }
 function renderQuizResult(r, err){
   $('ivtitle').textContent=r.title||'Quiz result';
