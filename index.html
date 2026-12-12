@@ -163,6 +163,8 @@ h2{font-size:15px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em
 .ivbody ul{margin:.4em 0;padding-inline-start:22px}
 .ivbody img{max-width:100%;border-radius:8px}
 .ivbody a{color:var(--teal)}
+.ivbody .az-see{text-underline-offset:.13em}
+.ivbody .az-see:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .tag{display:inline-block;font-size:12px;background:#e6f4f2;color:#157569;border-radius:6px;padding:1px 7px;margin:4px 4px 0 0}
 .empty,.err{color:var(--mut);text-align:center;padding:30px 0}
 .vid{position:relative;padding-top:56.25%;margin:8px 0;border-radius:10px;overflow:hidden;background:#000}
@@ -641,6 +643,7 @@ body:has(#itemview.qz-exam-only) #app{visibility:hidden;}
 <div id="zoom"><button aria-label="Close">&times;</button><img alt=""></div>
 <script src="calculators.js"></script>
 <script type="module">
+import {createAz} from "./az-see.js";
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, sendPasswordResetEmail, reauthenticateWithCredential, updatePassword, EmailAuthProvider, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, doc, getDoc, getDocFromServer, setDoc, collection, getDocs, addDoc, updateDoc, deleteDoc, query, orderBy, Bytes, serverTimestamp, onSnapshot, runTransaction } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
@@ -1855,29 +1858,6 @@ function openContact(){
   $('itemview').style.display='block'; $('itemview').scrollTop=0;
 }
 
-function azEnhance(root){
-  var kids=[].slice.call(root.children), heads=[];
-  kids.forEach(function(p,i){
-    if(p.tagName==='P' && p.textContent.trim()==='---'){ var h=document.createElement('hr'); p.parentNode.replaceChild(h,p); kids[i]=h; }
-  });
-  kids.forEach(function(p,i){
-    if(p.tagName==='P' && p.children.length===1 && p.firstChild.tagName==='STRONG' && p.textContent===p.firstChild.textContent && i>0 && kids[i-1].tagName==='HR'){ heads.push(p); }
-  });
-  if(!heads.length) return;
-  var box=document.createElement('div');
-  box.innerHTML='<input class="in" id="az-find" placeholder="Find an entry ('+heads.length+')" autocomplete="off"><div id="az-list" style="max-height:220px;overflow:auto;margin:8px 0;line-height:1.9"></div>';
-  var list=box.querySelector('#az-list');
-  heads.forEach(function(h){
-    var a=document.createElement('a'); a.href='#'; a.textContent=h.textContent; a.style.display='block';
-    a.addEventListener('click',function(e){ e.preventDefault(); h.scrollIntoView({block:'start'}); });
-    list.appendChild(a);
-  });
-  box.querySelector('#az-find').addEventListener('input',function(){
-    var t=this.value.trim().toLowerCase();
-    [].forEach.call(list.children,function(a){ a.style.display = (!t || a.textContent.toLowerCase().indexOf(t)>-1) ? 'block':'none'; });
-  });
-  root.insertBefore(box, kids[0].nextSibling);
-}
 function styleBareLink(root){
   var nodes=Array.from(root.childNodes).filter(function(n){return n.nodeType===1 || (n.nodeType===3 && n.textContent.trim());});
   if(nodes.length!==1 || nodes[0].nodeType!==1) return;
@@ -1894,10 +1874,13 @@ function styleBareLink(root){
   wrap.className='yt-education-link'; mark.className='yt-education-point'; mark.setAttribute('aria-hidden','true'); mark.textContent='👇';
   root.replaceChild(wrap,el); a.textContent='Open link'; a.target='_blank'; a.rel='noopener noreferrer'; wrap.append(mark,a);
 }
-function openItem(secId, idx){
+var az=createAz({$,inline,allItems,subHidden,adminMode,openItem,closeItem,data:()=>DATA,user:()=>me,tier:()=>TIER});
+function openItem(secId, idx, azNavigation){
   var s = secId==='library' && adminMode() ? mngSec(secId) : (DATA.sections||[]).find(function(x){return x.id===secId});
   if(!s || !allItems(s)[idx]) return;
   if(s.id==='library' && !libraryMember()) return;
+  if(s.id==='az' && (!me || TIER==='free')) return;
+  if(!azNavigation) az.clear();
   var it = allItems(s)[idx];
   if(s.id==='library' && pearlsGroup(it)){ openPearls(it,null); return; }
   $('ivback').onclick=null;
@@ -1918,7 +1901,7 @@ function openItem(secId, idx){
   resolveMediaIn($('ivbody'));
   $('ivbody').style.maxWidth = it.pdf ? '980px' : '';
   if(it.pdf){ var pv=document.createElement('div'); pv.className='pdfv'; $('ivbody').appendChild(pv); pdfView(it,pv); }
-  if(s.id==='az'){ azEnhance($('ivbody')); }
+  if(s.id==='az'){ az.open($('ivbody'),it.title,idx,allItems(s)); if(az.hasBack())$('ivback').onclick=az.back; }
   if(it.calc){ CALCS.bind($('ivbody')); return; }
   if(adminMode()&&!it._ytCatalog){
     var bx=document.createElement('div'); bx.className='admdel';
@@ -2196,6 +2179,7 @@ $('ivbody').addEventListener('click', async function(e){
   }
 });
 function closeItem(){
+  az.clear();
   if($('itemview').classList.contains('qz-exam-only')){if(QZ?.timer)clearInterval(QZ.timer);QZ=null;qzSetFocus(false);}
   $('itemview').style.display = 'none';
   $('ivbody').innerHTML = '';
