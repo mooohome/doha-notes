@@ -3057,13 +3057,13 @@ var REGION_CHECK_URL='https://doha-region-check.hagaregez.workers.dev/eligibilit
 function automaticFullRegion(region){return region==='EG'||region==='SA';}
 function paintSignupRegion(){
   var region=$('reg-region').value;
-  $('reg-hint').textContent=!region?'Choose your region to see how access works.':automaticFullRegion(region)?'You get Full Access automatically if your network country matches your choice. If it does not match, the account is not created, so choose your real region or use an invite code.':'Full Access with a valid invite code. Without one, you get Restricted Access.';
+  $('reg-hint').textContent=!region?'Choose your region to see how access works.':automaticFullRegion(region)?'You get Full Access after verifying your email, even if we cannot identify your network. If we detect a different country or a VPN or proxy, use an invite code or try again on the correct network.':'Full Access with a valid invite code. Without one, you get Restricted Access.';
 }
 $('reg-region').addEventListener('change',paintSignupRegion);
 async function checkSignupRegion(user,region){
   try{
     var idToken=await user.getIdToken();
-    var r=await fetch(REGION_CHECK_URL,{method:'POST',headers:{'Authorization':'Bearer '+idToken,'Content-Type':'application/json'},body:JSON.stringify({region:region}),signal:AbortSignal.timeout(18000)});
+    var r=await fetch(REGION_CHECK_URL,{method:'POST',headers:{'Authorization':'Bearer '+idToken,'Content-Type':'application/json'},body:JSON.stringify({region:region}),signal:AbortSignal.timeout(30000)});
     return r.ok?(await r.json()).outcome:'unknown';
   }catch(e){return 'unknown';}
 }
@@ -3124,7 +3124,7 @@ $('go').addEventListener('click', async function(){
       me = cred.user;
       showVerify(cred.user, sent);
       if(!code && !auto && automaticFullRegion(region)){
-        $('vtext').textContent+=' We could not verify your region from this connection. After verifying your email, you can use Restricted Access or enter an invite code in Profile for Full Access.';
+        $('vtext').textContent+=' We could not complete automatic Full Access setup. After verifying your email, you can use Restricted Access or enter an invite code in Profile for Full Access.';
       }
     }catch(e){
       joining = false;
@@ -3247,4 +3247,4 @@ if('serviceWorker' in navigator){
 }
 </script>
 </body>
-  </html>
+                                                                                                  </html>
