@@ -507,6 +507,16 @@ body:has(#itemview.qz-exam-only) #app{visibility:hidden;}
 #itemview.qz-exam-only #qz-run{max-width:none;margin:0;}
 #qz-run legend[tabindex='-1']:focus{outline:none;}
 
+
+/* update prompt: floating pill dropping down from the top */
+#upd-toast{position:fixed;inset-inline:0;top:calc(10px + env(safe-area-inset-top));display:flex;justify-content:center;z-index:1200;pointer-events:none;transform:translateY(-140%);transition:transform .45s ease}
+#upd-toast.upd-show{transform:translateY(0)}
+.upd-card{pointer-events:auto;background:var(--card);border-radius:999px;box-shadow:0 6px 24px rgba(15,42,61,.22);padding:6px 8px 6px 16px;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px)}
+.upd-card strong{color:var(--ink);font-size:14px;font-weight:600}
+.upd-actions{display:flex;gap:6px;flex:none}
+.upd-actions button{font:inherit;cursor:pointer;border-radius:999px;padding:6px 14px;font-weight:600;font-size:13px;border:0}
+#upd-reload{background:var(--teal);color:#fff}
+#upd-later{background:#eef2f5;color:var(--ink)}
 </style>
 </head>
 <body>
@@ -3046,6 +3056,44 @@ onAuthStateChanged(auth, function(u){
     $('amsg').textContent = 'This account has no access. Ask the site owner for an invite code and create a new account.';
   });
 });
+
+
+/* Update prompt: when a new version is deployed, offer to reload */
+(function(){
+  var baseTag=null, lastCheck=0, toast=null, toastAt=0, cdTimer=null, snoozeUntil=0, armedAt=Date.now()+15000;
+  function busy(){ return !!QZ || !!(EO && (EO.phase==='question'||EO.phase==='results')); }
+  function getTag(){ return fetch(location.pathname,{method:'HEAD',cache:'no-cache'}).then(function(r){return r.headers.get('etag');}).catch(function(){return null;}); }
+  function hideToast(){ if(cdTimer){clearInterval(cdTimer);cdTimer=null;} if(toast){toast.remove();toast=null;} }
+  function tick(){
+    if(!toast) return;
+    if(busy()) return; /* never reload under him mid-quiz or mid-exam */
+    if(Date.now()-toastAt>=60000) location.reload();
+  }
+  function showToast(){
+    if(toast) return;
+    toast=document.createElement('div'); toast.id='upd-toast'; toast.setAttribute('role','status');
+    toast.innerHTML='<div class="upd-card"><strong>A new version of Doha\'s anesthesiology is ready.</strong><div class="upd-actions"><button type="button" id="upd-reload">Reload</button><button type="button" id="upd-later">Later</button></div></div>';
+    document.body.appendChild(toast); toastAt=Date.now();
+    requestAnimationFrame(function(){ requestAnimationFrame(function(){ if(toast) toast.classList.add('upd-show'); }); });
+    $('upd-reload').addEventListener('click',function(){ location.reload(); });
+    $('upd-later').addEventListener('click',function(){ hideToast(); snoozeUntil=Date.now()+30*60000; });
+    tick(); cdTimer=setInterval(tick,1000);
+  }
+  function check(force){
+    var now=Date.now(); if(!force && now-lastCheck<60000) return; lastCheck=now;
+    getTag().then(function(tag){
+      if(!tag) return;
+      if(!baseTag){ baseTag=tag; return; }
+      if(tag!==baseTag && now>=snoozeUntil && Date.now()>=armedAt) showToast();
+    });
+  }
+  if(/[?&]preview_update=1/.test(location.search)){ setTimeout(showToast,800); }
+  else{
+    setTimeout(function(){ check(true); },4000);
+    setInterval(check,5*60000);
+    document.addEventListener('visibilitychange',function(){ if(!document.hidden) check(false); });
+  }
+})();
 
 /* drop old service worker caches */
 if('serviceWorker' in navigator){
