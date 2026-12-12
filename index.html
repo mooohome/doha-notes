@@ -257,7 +257,7 @@ mark{background:#fff0a8}
 .library-volumes .row{background:#fff}
 .library-row-author{display:block;margin-top:3px;font-size:.86em;font-weight:500;color:var(--mut)}
 .library-book-presentation{max-width:640px;margin:clamp(18px,5vh,48px) auto 0}
-.library-book-meta{border:1px solid var(--line);border-radius:14px;background:#fff;padding:16px 18px;color:var(--ink);font-size:.94rem;line-height:1.55;overflow-wrap:anywhere}
+.library-book-meta{border:1px solid var(--line);border-radius:14px;background:#fff;padding:16px 18px;color:var(--ink);font-size:.94rem;line-height:1.55;overflow-wrap:anywhere}.library-pearls-rights{color:var(--mut);font-size:.85rem;margin:0 0 10px}
 .library-book-meta p:first-child{margin-top:0}.library-book-meta p:last-child{margin-bottom:0}.library-book-meta-plain{white-space:pre-line}
 #itemview:has(.library-book-presentation)>.ivbody{align-content:start;min-height:auto;padding-bottom:20px}
 .library-book-presentation .yt-education-link{padding-top:clamp(22px,6vh,56px)}
@@ -1160,6 +1160,7 @@ function eoMount(root){
 }
 
 var PEARLS_ID='anesthesia-pearls', PEARLS_AUTHOR='Dr. Wael Hassan Ibrahim Rezk, 2026';
+var PEARLS_RIGHTS='Copyright © 2027 · Identifiers: 16444/2026 · ISBN: 978-633-8554-00-2';
 var PEARLS_CHAPTERS=['Pediatric Anesthesia','Obstetric Anesthesia','Anesthesia for Cardiac Diseases','Thoracic Anesthesia','Vascular Anesthesia','Anesthesia for Blood Diseases','Anesthesia for Neurosurgery','Urological Anaesthesia','Neuromuscular and Skeletal Diseases','Anesthesia for Endocrine Diseases','Anesthesia Emergencies','Airway Assessment and Management','Trauma','Critical Care','Pain and Regional Anesthesia','Miscellaneous'];
 var PEARLS_RANGES=[[1,2],[3,4],[5,8],[9,12],[13,14],[15,16]];
 function libraryMember(){ return !!me && TIER==='full'; }
@@ -1179,13 +1180,13 @@ function openPearls(it, volume){
   var root=$('ivbody'); $('ivtitle').textContent= volume===null?'Anesthesia Pearls':'Anesthesia Pearls vol '+(volume+1);
   root.style.maxWidth='';
   if(volume===null){
-    root.innerHTML='<div class="library-volumes">'+it.volumes.map(function(_,i){return '<button type="button" class="row" data-pearls-vol="'+i+'">Anesthesia Pearls vol '+(i+1)+'<span class="chev">&rsaquo;</span></button>';}).join('')+'</div>';
+    root.innerHTML='<p class="library-pearls-rights">'+PEARLS_RIGHTS+'</p><div class="library-volumes">'+it.volumes.map(function(_,i){return '<button type="button" class="row" data-pearls-vol="'+i+'">Anesthesia Pearls vol '+(i+1)+'<span class="chev">&rsaquo;</span></button>';}).join('')+'</div>';
     root.querySelectorAll('[data-pearls-vol]').forEach(function(b){b.addEventListener('click',function(){openPearls(it,Number(b.dataset.pearlsVol));});});
     $('ivback').onclick=null;
   }else{
     var range=PEARLS_RANGES[volume], lines=PEARLS_CHAPTERS.slice(range[0]-1,range[1]).map(function(title,i){return '<li>Chapter '+(range[0]+i)+': '+esc(title)+'</li>';}).join('');
     var url=pearlsDriveUrl(it.volumes[volume]);
-    root.innerHTML='<div class="library-book-presentation"><div class="library-book-meta"><p><strong>Anesthesia Pearls</strong><br>'+PEARLS_AUTHOR+'</p><p>Volume '+(volume+1)+' includes:</p><ul>'+lines+'</ul><p>Published here upon official permission from the author.</p></div>'+(url?'<div class="yt-education-link"><div class="yt-education-point" aria-hidden="true">👇</div><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Read Now</a></div>':'')+'</div>';
+    root.innerHTML='<div class="library-book-presentation"><div class="library-book-meta"><p><strong>Anesthesia Pearls</strong><br>'+PEARLS_AUTHOR+'</p><p class="library-pearls-rights">'+PEARLS_RIGHTS+'</p><p>Volume '+(volume+1)+' includes:</p><ul>'+lines+'</ul><p>Published here upon official permission from the author.</p></div>'+(url?'<div class="yt-education-link"><div class="yt-education-point" aria-hidden="true">👇</div><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Read Now</a></div>':'')+'</div>';
     $('ivback').onclick=function(){openPearls(it,null);};
   }
   $('itemview').style.display='block'; $('itemview').scrollTop=0;
@@ -2944,13 +2945,13 @@ $('main').addEventListener('click', function(e){
   if(e.target && e.target.id==='mng-newsec'){ mngNew('sec','',''); return; }
   if(e.target.closest('[data-quiz]')){ quizHome(); return; }
   var tl = e.target.closest('.tile');
-  if(tl){ sec = tl.getAttribute('data-sec'); sub=''; view = 'list'; render(); return; }
+  if(tl){ sec = tl.getAttribute('data-sec'); sub=''; view = 'list'; render(); window.scrollTo(0,0); return; }
   var bk = e.target.closest('.backrow');
-  if(bk){ var li = sub.lastIndexOf(' > '); sub = li>-1 ? sub.slice(0, li) : ''; render(); return; }
+  if(bk){ var li = sub.lastIndexOf(' > '); sub = li>-1 ? sub.slice(0, li) : ''; render(); window.scrollTo(0,0); return; }
   var s10r = e.target.closest('[data-s10sub]');
-  if(s10r){ sub = s10r.getAttribute('data-s10sub'); render(); return; }
+  if(s10r){ sub = s10r.getAttribute('data-s10sub'); render(); window.scrollTo(0,0); return; }
   var sr = e.target.closest('.subrow');
-  if(sr){ var sd = subsOf(sec); if(sd){ sub = sr.getAttribute('data-subtitle2') ? sub+' > '+sr.getAttribute('data-subtitle2') : sr.getAttribute('data-subx') ? sr.getAttribute('data-subx') : sr.getAttribute('data-sub') ? sd.title : sd.title+' > '+sr.getAttribute('data-subtitle'); render(); } return; }
+  if(sr){ var sd = subsOf(sec); if(sd){ sub = sr.getAttribute('data-subtitle2') ? sub+' > '+sr.getAttribute('data-subtitle2') : sr.getAttribute('data-subx') ? sr.getAttribute('data-subx') : sr.getAttribute('data-sub') ? sd.title : sd.title+' > '+sr.getAttribute('data-subtitle'); render(); window.scrollTo(0,0); } return; }
   var r = e.target.closest('.row'); if(!r) return;
   var secId = r.getAttribute('data-sec'), idx = +r.getAttribute('data-i');
   var s = (DATA.sections||[]).find(function(x){return x.id===secId});
@@ -2961,14 +2962,14 @@ $('main').addEventListener('click', function(e){
 $('nav').addEventListener('click', function(e){
   var b = e.target.closest('button'); if(!b) return;
   if(b.id==='ct-nav'){ openContact(); return; }
-  if(b.getAttribute('data-s')==='about'){ view='about'; sec='about'; term=''; sub=''; $('q').value=''; render(); return; }
+  if(b.getAttribute('data-s')==='about'){ view='about'; sec='about'; term=''; sub=''; $('q').value=''; render(); window.scrollTo(0,0); return; }
   if(b.id==='profbtn'){ openProfile(); return; }
   if(b.id==='usersbtn'){ openUsers(); return; }
   if(b.id==='msgsbtn'){ if(me && me.uid===ADMIN_UID){ openMessages(); } else { openInbox(); } return; }
   if(b.id==='addbtn'){ var a=$('admin'); a.style.display = a.style.display==='block'?'none':'block'; setupAdmin(); return; }
   var sv = b.getAttribute('data-s');
-  if(sv==='home'){ view = 'home'; sub=''; render(); return; }
-  sec = sv; sub=''; view = 'list'; render();
+  if(sv==='home'){ view = 'home'; sub=''; render(); window.scrollTo(0,0); return; }
+  sec = sv; sub=''; view = 'list'; render(); window.scrollTo(0,0);
 });
 $('q').addEventListener('input', function(e){ term = e.target.value.trim(); if(term) view = 'list'; render(); });
 $('signout').addEventListener('click', function(){ eoReset(); closeItem(); signOut(auth); });
@@ -3177,7 +3178,6 @@ if('serviceWorker' in navigator){
 </script>
 </body>
 </html>
-
 
 
 
