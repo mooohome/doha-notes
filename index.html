@@ -1180,7 +1180,7 @@ function openPearls(it, volume){
   var root=$('ivbody'); $('ivtitle').textContent= volume===null?'Anesthesia Pearls':'Anesthesia Pearls vol '+(volume+1);
   root.style.maxWidth='';
   if(volume===null){
-    root.innerHTML='<p class="library-pearls-rights">'+PEARLS_RIGHTS+'</p><div class="library-volumes">'+it.volumes.map(function(_,i){return '<button type="button" class="row" data-pearls-vol="'+i+'">Anesthesia Pearls vol '+(i+1)+'<span class="chev">&rsaquo;</span></button>';}).join('')+'</div>';
+    root.innerHTML='<div class="library-volumes">'+it.volumes.map(function(_,i){return '<button type="button" class="row" data-pearls-vol="'+i+'">Anesthesia Pearls vol '+(i+1)+'<span class="chev">&rsaquo;</span></button>';}).join('')+'</div>';
     root.querySelectorAll('[data-pearls-vol]').forEach(function(b){b.addEventListener('click',function(){openPearls(it,Number(b.dataset.pearlsVol));});});
     $('ivback').onclick=null;
   }else{
@@ -3177,8 +3177,4 @@ if('serviceWorker' in navigator){
 }
 </script>
 </body>
-</html>
-
-
-
-
+    </html>
