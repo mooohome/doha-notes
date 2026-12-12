@@ -545,9 +545,9 @@ body:has(#itemview.qz-exam-only) #app{visibility:hidden;}
     <button id="forgot">Forgot password?</button>
     <div class="amsg" id="amsg"></div>
     <div id="vbox" style="display:none">
-      <h3 style="margin:14px 0 6px">Check your email</h3>
+      <h3 style="margin:14px 0 6px">Check your email to verify.</h3>
       <p class="sub" id="vtext"></p>
-      <p class="hint" style="display:block">Open the link in that email, then come back here and tap the button below. Look in your spam or junk folder if you do not see it within a few minutes.</p>
+      <p class="hint" style="display:block">Open the link, then come back and tap the button below. Check your spam folder if you do not see it.</p>
       <button class="go" id="v-done">I have verified my email</button>
       <button class="go" id="v-resend" style="background:none;border:1px solid #2a9d8f;color:#2a9d8f;margin-top:8px">Send the email again</button>
       <button id="v-out" style="background:none;border:0;color:#6b7c88;font-size:13px;margin-top:10px;text-decoration:underline">Sign out</button>
@@ -2918,7 +2918,7 @@ var REGION_CHECK_URL='https://doha-region-check.hagaregez.workers.dev/eligibilit
 function automaticFullRegion(region){return region==='EG'||region==='SA';}
 function paintSignupRegion(){
   var region=$('reg-region').value;
-  $('reg-hint').textContent=!region?'Choose your region to see how access works.':automaticFullRegion(region)?'You can get Full Access without an invite code if your network country matches and the connection check passes. Otherwise use an invite code or continue with Restricted Access.':'Full Access with a valid invite code. Without one, you get Restricted Access.';
+  $('reg-hint').textContent=!region?'Choose your region to see how access works.':automaticFullRegion(region)?'You get Full Access automatically if your network country matches your choice. If it does not match, the account is not created, so choose your real region or use an invite code.':'Full Access with a valid invite code. Without one, you get Restricted Access.';
 }
 $('reg-region').addEventListener('change',paintSignupRegion);
 async function checkSignupRegion(user,region){
@@ -2958,6 +2958,14 @@ $('go').addEventListener('click', async function(){
       if(!code && automaticFullRegion(region)){
         msg.textContent='Checking your network for automatic Full Access...';
         verdict=await checkSignupRegion(cred.user,region); auto=verdict==='eligible';
+        if(!auto && (verdict==='mismatch' || verdict==='network')){
+          try{ await deleteUser(cred.user); }catch(de){}
+          joining = false;
+          msg.textContent = verdict==='mismatch'
+            ? 'Your internet connection is not in the country you selected. Please select the right country, or sign up with an invite code.'
+            : 'Your connection looks like a VPN or proxy, so we cannot check your country. Turn it off and try again, or sign up with an invite code.';
+          return;
+        }
       }
       try{
         var membership={code:code,tier:(code||auto)?'full':'free',region:region};
@@ -2977,8 +2985,7 @@ $('go').addEventListener('click', async function(){
       me = cred.user;
       showVerify(cred.user, sent);
       if(!code && !auto && automaticFullRegion(region)){
-        var tail=verdict==='mismatch'?'Your network country did not match your selection.':verdict==='network'?'The connection check flagged a VPN, proxy, or similar network.':'We could not verify your region from this connection.';
-        $('vtext').textContent+=' '+tail+' After verifying your email, you can use Restricted Access or enter an invite code in Profile for Full Access.';
+        $('vtext').textContent+=' We could not verify your region from this connection. After verifying your email, you can use Restricted Access or enter an invite code in Profile for Full Access.';
       }
     }catch(e){
       joining = false;
@@ -3001,7 +3008,7 @@ function showVerify(u, sent){
     n.style.display = (n.classList.contains('brand') || n.id==='vbox') ? '' : 'none';
   });
   $('vbox').style.display = 'block';
-  $('vtext').textContent = (sent===false ? 'We could not send the email just now. Tap "Send the email again". ' : 'We sent a verification link to ') + (sent===false ? '' : (u.email||'your email address') + '.');
+  $('vtext').textContent = (sent===false ? 'We could not send the email just now. Tap "Send the email again".' : 'We sent a verification link to ' + (u.email||'your email address') + '.');
   $('vmsg').textContent = '';
 }
 function hideVerify(){
