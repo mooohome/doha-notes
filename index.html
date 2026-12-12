@@ -39,100 +39,100 @@ header small{color:#a9c4d3}
 nav{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;background:#fff;border-bottom:1px solid var(--line);position:sticky;top:var(--hh,96px);z-index:4}
 nav button{flex:none;border:1px solid var(--line);background:#fff;color:var(--ink);padding:6px 14px;border-radius:999px;font:inherit;font-size:14px}
 #ct-nav{display:inline-flex;align-items:center;gap:6px;color:#11776f;font-weight:600}#ct-nav svg{flex:none}.info-panel{max-width:760px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;margin:16px auto;color:var(--ink);line-height:1.6}.info-panel h2{margin-top:0}.info-panel p{margin:8px 0 0}.info-panel textarea{margin-top:5px}.info-note{color:var(--mut);font-size:.93em}
-/* Copyright 2017 The Archivo Black Project Authors (https://github.com/Omnibus-Type/ArchivoBlack)
-
-This Font Software is licensed under the SIL Open Font License, Version 1.1.
-This license is copied below, and is also available with a FAQ at:
-http://scripts.sil.org/OFL
 
 
------------------------------------------------------------
-SIL OPEN FONT LICENSE Version 1.1 - 26 February 2007
------------------------------------------------------------
 
-PREAMBLE
-The goals of the Open Font License (OFL) are to stimulate worldwide
-development of collaborative font projects, to support the font creation
-efforts of academic and linguistic communities, and to provide a free and
-open framework in which fonts may be shared and improved in partnership
-with others.
 
-The OFL allows the licensed fonts to be used, studied, modified and
-redistributed freely as long as they are not sold by themselves. The
-fonts, including any derivative works, can be bundled, embedded, 
-redistributed and/or sold with any software provided that any reserved
-names are not used by derivative works. The fonts and derivatives,
-however, cannot be released under any other type of license. The
-requirement for fonts to remain under this license does not apply
-to any document created using the fonts or their derivatives.
 
-DEFINITIONS
-"Font Software" refers to the set of files released by the Copyright
-Holder(s) under this license and clearly marked as such. This may
-include source files, build scripts and documentation.
 
-"Reserved Font Name" refers to any names specified as such after the
-copyright statement(s).
 
-"Original Version" refers to the collection of Font Software components as
-distributed by the Copyright Holder(s).
 
-"Modified Version" refers to any derivative made by adding to, deleting,
-or substituting -- in part or in whole -- any of the components of the
-Original Version, by changing formats or by porting the Font Software to a
-new environment.
 
-"Author" refers to any designer, engineer, programmer, technical
-writer or other person who contributed to the Font Software.
 
-PERMISSION & CONDITIONS
-Permission is hereby granted, free of charge, to any person obtaining
-a copy of the Font Software, to use, study, copy, merge, embed, modify,
-redistribute, and sell modified and unmodified copies of the Font
-Software, subject to the following conditions:
 
-1) Neither the Font Software nor any of its individual components,
-in Original or Modified Versions, may be sold by itself.
 
-2) Original or Modified Versions of the Font Software may be bundled,
-redistributed and/or sold with any software, provided that each copy
-contains the above copyright notice and this license. These can be
-included either as stand-alone text files, human-readable headers or
-in the appropriate machine-readable metadata fields within text or
-binary files as long as those fields can be easily viewed by the user.
 
-3) No Modified Version of the Font Software may use the Reserved Font
-Name(s) unless explicit written permission is granted by the corresponding
-Copyright Holder. This restriction only applies to the primary font name as
-presented to the users.
 
-4) The name(s) of the Copyright Holder(s) or the Author(s) of the Font
-Software shall not be used to promote, endorse or advertise any
-Modified Version, except to acknowledge the contribution(s) of the
-Copyright Holder(s) and the Author(s) or with their explicit written
-permission.
 
-5) The Font Software, modified or unmodified, in part or in whole,
-must be distributed entirely under this license, and must not be
-distributed under any other license. The requirement for fonts to
-remain under this license does not apply to any document created
-using the Font Software.
 
-TERMINATION
-This license becomes null and void if any of the above conditions are
-not met.
 
-DISCLAIMER
-THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF
-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT
-OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL THE
-COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
-INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
-DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
-FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
-OTHER DEALINGS IN THE FONT SOFTWARE.
- */
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 @font-face {
   font-family: 'Archivo Black';
   font-style: normal;
@@ -991,13 +991,35 @@ var EO_CONFIG = Object.freeze({blockSizes:Object.freeze([10,20]), questionSecond
 var EO = null, EO_BANK_READY = false, EO_STARTED_SESSION = 0;
 var EO_SNAPSHOT_ID='examSnapshotV1', EO_SNAPSHOT_MAX=180000;
 var EO_PRIVATE_POOL=null;
-var EO_SCHEDULE = Object.freeze({zone:'America/New_York', hour:14, minute:0});
-var EO_ET_FORMAT = new Intl.DateTimeFormat('en-US',{timeZone:EO_SCHEDULE.zone,year:'numeric',month:'numeric',day:'numeric',hour:'numeric',minute:'numeric',second:'numeric',hourCycle:'h23'});
-function eoETParts(ms){var v={}; EO_ET_FORMAT.formatToParts(ms).forEach(function(p){if(p.type!=='literal')v[p.type]=+p.value;}); return v;}
-function eoSessionAt(ms, dayOffset){
-  var t=eoETParts(ms), wall=Date.UTC(t.year,t.month-1,t.day+(dayOffset||0),EO_SCHEDULE.hour,EO_SCHEDULE.minute), x=wall;
-  for(var i=0;i<3;i++){var p=eoETParts(x);var change=wall-Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute,p.second);if(!change)break;x+=change;}
-  return x;
+// Epoch is the first published hourly exam; set it before release.
+var EO_SCHEDULE = Object.freeze({intervalMs:3600000, first:Date.UTC(2026,11,12,21), blockSize:20, wakeToleranceMs:5000});
+function eoNextSession(ms){
+  return Math.max(EO_SCHEDULE.first,(Math.floor(ms/EO_SCHEDULE.intervalMs)+1)*EO_SCHEDULE.intervalMs);
+}
+function eoStemKey(q){return q.stem.trim().replace(/\s+/g,' ').toLowerCase();}
+function eoRotation(pool){
+  var seen=new Set();
+  var list=eoOrderBank(pool.filter(function(q){
+    return q&&typeof q.stem==='string'&&q.stem.trim()&&Array.isArray(q.options)&&q.options.length>=2&&q.options.every(function(o){return typeof o==='string'&&o.trim();})&&Number.isInteger(q.answer)&&q.answer>=0&&q.answer<q.options.length;
+  })).filter(function(q){var k=eoStemKey(q);if(seen.has(k))return false;seen.add(k);return true;});
+  var random=eoDayRandom(0);
+  for(var i=list.length-1;i>0;i--){var j=Math.floor(random()*(i+1)),tmp=list[j];list[j]=list[i];list[i]=tmp;}
+  return list;
+}
+function eoHourlyDraw(pool,count,session){
+  var size=EO_SCHEDULE.blockSize, interval=EO_SCHEDULE.intervalMs;
+  if(!EO_CONFIG.blockSizes.includes(count)||session<EO_SCHEDULE.first||(session-EO_SCHEDULE.first)%interval!==0)return [];
+  var list=eoRotation(pool), n=list.length;
+  if(n<=size)return [];
+  var start=(session-EO_SCHEDULE.first)/interval*size;
+  // Each cycle is a rotated permutation. With stride <= n - size, the head
+  // of the next cycle cannot overlap the old tail within a single exam.
+  var stride=Math.min(7,n-size), out=[];
+  for(var i=0;i<count;i++){
+    var k=start+i, cycle=Math.floor(k/n), position=k%n;
+    out.push(list[(position+(cycle*stride)%n)%n]);
+  }
+  return out;
 }
 function eoScheduleClock(seconds){
   var h=Math.floor(seconds/3600), m=Math.floor(seconds%3600/60), s=seconds%60;
@@ -1057,8 +1079,8 @@ function eoFormat(seconds){ return Math.floor(seconds/60)+':'+String(seconds%60)
 function eoShell(){
   if(TIER!=='full') { eoReset(); return '<h2>Exam online</h2>'+lockedHtml(); }
   if(!EO_BANK_READY) return '<h2>Exam online</h2><div id="eo-run"><div class="eo-card" role="status">Loading the MCQ bank...</div></div>';
-  if(!Array.isArray(EO_PRIVATE_POOL)||EO_PRIVATE_POOL.length<20) return '<h2>Exam online</h2><div id="eo-run"><div class="eo-card"><p>The shared exam questions are not available yet.</p>'+((me&&me.uid===ADMIN_UID&&privateSectionsReady)?'<button type="button" class="eo-primary" id="eo-snapshot">Set up shared exam questions</button><p role="status" id="eo-snapshot-status"></p>':'')+'</div></div>';
-  if(!EO){var now=Date.now(), today=eoSessionAt(now);EO={phase:'lobby',count:0,deadline:now<today?today:eoSessionAt(now,1),qs:[],index:0,picks:[],marks:[],timer:null};}
+  if(!Array.isArray(EO_PRIVATE_POOL)||EO_PRIVATE_POOL.length<=EO_SCHEDULE.blockSize) return '<h2>Exam online</h2><div id="eo-run"><div class="eo-card"><p>The shared exam questions are not available yet.</p>'+((me&&me.uid===ADMIN_UID&&privateSectionsReady)?'<button type="button" class="eo-primary" id="eo-snapshot">Set up shared exam questions</button><p role="status" id="eo-snapshot-status"></p>':'')+'</div></div>';
+  if(!EO){EO={phase:'lobby',count:0,deadline:eoNextSession(Date.now()),qs:[],index:0,picks:[],marks:[],timer:null};}
   return '<h2>Exam online</h2><div id="eo-run"></div>';
 }
 async function eoProvisionSnapshot(){
@@ -1097,20 +1119,20 @@ function eoMount(root){
   if(!examOnly) eoExitNative(root);
   if(EO.timer){clearInterval(EO.timer);EO.timer=null;}
   if(EO.phase==='lobby'){
-    root.innerHTML='<div class="eo-ready"><div class="eo-tag">Online Exam</div><div class="eo-ring" id="eo-ring"><div class="eo-clock"><time id="eo-time" role="timer" aria-label="Time until the exam begins"></time><span>UNTIL START</span></div></div><h3>Be ready</h3><p class="eo-subtitle">Exam will start soon</p><p>Next exam: '+esc(new Intl.DateTimeFormat('en-US',{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'}).format(new Date(EO.deadline)))+' (your time). No late entry.</p><p class="eo-muted" id="eo-lobby-notice"></p><div class="eo-choices" aria-label="Choose an exam block">'+EO_CONFIG.blockSizes.map(function(n){return '<button class="eo-primary" type="button" aria-pressed="'+(EO.count===n)+'" data-eo-block="'+n+'">'+n+' questions block</button>';}).join('')+'</div></div>';
+    root.innerHTML='<div class="eo-ready"><div class="eo-tag">Online Exam</div><div class="eo-ring" id="eo-ring"><div class="eo-clock"><time id="eo-time" role="timer" aria-label="Time until the exam begins"></time><span>UNTIL START</span></div></div><h3>Be ready</h3><p class="eo-subtitle">Exam will start soon</p><p>Exams start every hour. No late entry.</p><p>You should be online 5 minutes before the exam starts.</p><p class="eo-muted" id="eo-lobby-notice"></p><div class="eo-choices" aria-label="Choose an exam block">'+EO_CONFIG.blockSizes.map(function(n){return '<button class="eo-primary" type="button" aria-pressed="'+(EO.count===n)+'" data-eo-block="'+n+'">'+n+' questions block</button>';}).join('')+'</div></div>';
     function tick(){
       if(!EO||EO.phase!=='lobby')return;
       var now=Date.now(), ms=Math.max(0,EO.deadline-now), seconds=Math.ceil(ms/1000);
       if(ms===0){
-        if(EO.count && EO_STARTED_SESSION!==EO.deadline){
-          EO.qs=eoQuotaDraw(EO_PRIVATE_POOL,EO.count,eoDayRandom(EO.deadline));
+        if(EO.count && EO_STARTED_SESSION!==EO.deadline && now-EO.deadline<EO_SCHEDULE.wakeToleranceMs){
+          EO.qs=eoHourlyDraw(EO_PRIVATE_POOL,EO.count,EO.deadline);
           if(EO.qs.length!==EO.count){EO.phase='empty';eoMount(root);return;}
           EO_STARTED_SESSION=EO.deadline; EO.phase='question'; EO.blockDeadline=EO.deadline+EO.count*EO_CONFIG.questionSeconds*1000; eoMount(root);return;
         }
-        EO.count=0;EO.deadline=eoSessionAt(now,1);eoMount(root);return;
+        EO.count=0;EO.deadline=eoNextSession(now);eoMount(root);return;
       }
       $('eo-lobby-notice').textContent=EO.count?'You selected '+EO.count+' questions. Keep this page open to start automatically.':'Choose a block before the countdown ends and keep this page open. The 10-question block lasts 15 minutes; the 20-question block lasts 30 minutes.';
-      $('eo-time').textContent=eoScheduleClock(seconds); $('eo-ring').style.setProperty('--eo-progress',Math.min(100,ms/864000)+'%');
+      $('eo-time').textContent=eoScheduleClock(seconds); $('eo-ring').style.setProperty('--eo-progress',Math.min(100,ms/(EO_SCHEDULE.intervalMs/100))+'%');
     }
     root.querySelectorAll('[data-eo-block]').forEach(function(b){b.addEventListener('click',function(){
       var count=+b.dataset.eoBlock;if(!EO||EO.phase!=='lobby'||!EO_CONFIG.blockSizes.includes(count)||Date.now()>=EO.deadline)return;
@@ -3239,4 +3261,4 @@ if('serviceWorker' in navigator){
 }
 </script>
 </body>
-                                                                                                  </html>
+  </html>
