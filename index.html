@@ -253,10 +253,8 @@ mark{background:#fff0a8}
 #ivtitle:has(.library-author){white-space:normal;overflow:visible;overflow-wrap:anywhere}
 
 .library-featured-title{display:flex;align-items:center;gap:10px;min-width:0}
-.library-featured-star{color:#128342;font-size:26px;line-height:1;flex:none}
+.library-featured-star{color:#128342;font-size:32px;line-height:1;flex:none}
 .library-volumes .row{background:#fff}
-.library-volume-details a{display:inline-block;margin-top:6px;padding:10px 16px;background:var(--teal);color:#fff;border-radius:8px;font-weight:600;text-decoration:none}
-#itemview:has(.library-volume-details)>.ivbody{align-content:start}
 .library-row-author{display:block;margin-top:3px;font-size:.86em;font-weight:500;color:var(--mut)}
 .library-book-presentation{max-width:640px;margin:clamp(18px,5vh,48px) auto 0}
 .library-book-meta{border:1px solid var(--line);border-radius:14px;background:#fff;padding:16px 18px;color:var(--ink);font-size:.94rem;line-height:1.55;overflow-wrap:anywhere}
@@ -1187,7 +1185,7 @@ function openPearls(it, volume){
   }else{
     var range=PEARLS_RANGES[volume], lines=PEARLS_CHAPTERS.slice(range[0]-1,range[1]).map(function(title,i){return '<li>Chapter '+(range[0]+i)+': '+esc(title)+'</li>';}).join('');
     var url=pearlsDriveUrl(it.volumes[volume]);
-    root.innerHTML='<div class="library-book-meta library-volume-details"><p><strong>Anesthesia Pearls</strong><br>'+PEARLS_AUTHOR+'</p><p>Volume '+(volume+1)+' includes:</p><ul>'+lines+'</ul><p>Published here upon official permission from the author.</p>'+(url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Read Now</a>':'')+'</div>';
+    root.innerHTML='<div class="library-book-presentation"><div class="library-book-meta"><p><strong>Anesthesia Pearls</strong><br>'+PEARLS_AUTHOR+'</p><p>Volume '+(volume+1)+' includes:</p><ul>'+lines+'</ul><p>Published here upon official permission from the author.</p></div>'+(url?'<div class="yt-education-link"><div class="yt-education-point" aria-hidden="true">👇</div><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Read Now</a></div>':'')+'</div>';
     $('ivback').onclick=function(){openPearls(it,null);};
   }
   $('itemview').style.display='block'; $('itemview').scrollTop=0;
@@ -3179,7 +3177,6 @@ if('serviceWorker' in navigator){
 </script>
 </body>
 </html>
-
 
 
 
