@@ -310,6 +310,7 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 .qverdict.ok{color:#1f7a45}.qverdict.no{color:#b03030}
 .qex{margin:6px 0;padding:8px 10px;border-radius:8px;background:#eef6f9;font-size:15px}
 .qex.ok{background:#e6f6ec}
+.qsource{margin:6px 0 0;padding:0 2px;color:var(--mut);font-size:.88rem;line-height:1.45;overflow-wrap:anywhere}.qteach-text{white-space:pre-line}
 .qteach{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#fff6dc;border:1px solid #f0dca0;font-size:15px}
 .qztime{font-weight:700;color:var(--acc);font-size:17px}
 .qzprog{height:6px;background:#e3ebf1;border-radius:3px;overflow:hidden;margin:6px 0 12px}
@@ -848,6 +849,19 @@ function quizset(it){
   });
   return h+'</div>';
 }
+function quizTeaching(raw,stem){
+  var text=String(raw||'').trim(), source='';
+  var match=text.match(/(?:^|\n)\s*Source:\s*([^\n][\s\S]*)$/i);
+  if(match){source=match[1].trim();text=text.slice(0,match.index).trim();}
+  if(text==='examination' && /^Bonica.s Management of Pain, 5th ed, Ch\. 89\.\s*$/i.test(source) && String(stem||'').startsWith('A 44-year-old office worker who pushes papers all day has triceps weakness without nerve or muscle injury, plus poor activation of his scapular stabilizers.')){
+    text='Relative disuse weakness comes from underusing a muscle, even without immobilization. Muscle de-education is altered muscle activation, which can follow pain, fatigue, or poor movement mechanics.';
+  }
+  return {text:text,source:source};
+}
+function quizTeachingHtml(raw,stem){
+  var a=quizTeaching(raw,stem);
+  return (a.text?'<div class="qteach"><b>Teaching point:</b> <span class="qteach-text">'+esc(a.text)+'</span></div>':'')+(a.source?'<div class="qsource"><b>Source:</b> '+esc(a.source)+'</div>':'');
+}
 function moreLink(u){
   u=String(u||'').trim(); if(!/^https?:\/\//i.test(u)) return '';
   return '<div class="qmore">For more details see the <a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">link</a>.</div>';
@@ -868,7 +882,7 @@ function handlePq(e){
     h+='<div class="qverdict '+(good?'ok':'no')+'">'+(good?'Correct.':'Not correct. The correct answer is '+L[a]+'.')+'</div>';
     h+='<div class="qex ok"><b>Correct answer: '+L[a]+'.</b> '+inline(it.options[a])+'</div>';
     if(it.explanation) h+='<div class="qex">'+md(it.explanation)+'</div>';
-    if(it.teaching) h+='<div class="qteach"><b>Teaching point:</b> '+esc(it.teaching)+'</div>';
+    h+=quizTeachingHtml(it.teaching,it.title);
     h+=moreLink(it.more);
     var res=box.querySelector('.qres'); res.innerHTML=h; res.style.display='block';
     [].forEach.call(box.querySelectorAll('.qopt'),function(o){var i=+o.getAttribute('data-i');o.classList.remove('ok','no','sel');if(i===a)o.classList.add('ok');else if(i===pick)o.classList.add('no');o.querySelector('input').disabled=true});
@@ -894,7 +908,7 @@ function handleQset(e){
       var t=i===a?q.why:(q.wrong[String(i)]||'');
       h+='<div class="qex'+(i===a?' ok':'')+'"><b>'+L[i]+(i===a?' (correct answer)':'')+'.</b> '+(i===a?'':'')+esc(t)+'</div>';
     });
-    h+='<div class="qteach"><b>Teaching point:</b> '+esc(q.teaching)+'</div>'+moreLink(q.more);
+    h+=quizTeachingHtml(q.teaching,q.stem)+moreLink(q.more);
     var res=card.querySelector('.qres'); res.innerHTML=h; res.style.display='block';
     [].forEach.call(card.querySelectorAll('.qopt'),function(o){var i=+o.getAttribute('data-i');o.classList.remove('ok','no','sel');if(i===a)o.classList.add('ok');else if(i===pick)o.classList.add('no');o.querySelector('input').disabled=true});
     e.target.closest('.qsub').disabled=true; e.target.closest('.qsub').textContent='Submitted';
@@ -2338,7 +2352,7 @@ function mcqPool(){
         pool.push({k:f+'#'+qi, stem:q.stem||'', options:q.options||[], answer:q.answer|0, why:q.why||'', wrong:q.wrong||{}, teaching:q.teaching||'', more:q.more||'', image:q.image||'', sub:sub, src:it.title});
       });
     } else if(it.options&&it.options.length){
-      pool.push({k:'it:'+it.title, stem:it.body?(it.title+'\n'+it.body):it.title, options:it.options, answer:+it.answer||0, why:it.explanation||'', wrong:{}, teaching:'', more:'', image:'', sub:sub, src:it.title});
+      pool.push({k:'it:'+it.title, stem:it.body?(it.title+'\n'+it.body):it.title, options:it.options, answer:+it.answer||0, why:it.explanation||'', wrong:{}, teaching:it.teaching||'', more:it.more||'', image:'', sub:sub, src:it.title});
     }
   });
   return pool;
@@ -2498,7 +2512,7 @@ function renderQuizResult(r, err){
     h+='<div class="qres" style="display:block">';
     h+='<div class="qverdict '+(pick===a?'ok':'no')+'">'+(pick===a?'Correct.':(pick<0?'No answer. The best answer is '+L[a]+'.':'Not correct. The best answer is '+L[a]+'.'))+'</div>';
     q.o.forEach(function(o,i){ var t=i===a?q.w:((q.x||{})[String(i)]||''); if(t) h+='<div class="qex'+(i===a?' ok':'')+'"><b>'+L[i]+(i===a?' (correct answer)':'')+'.</b> '+esc(t)+'</div>'; });
-    if(q.t) h+='<div class="qteach"><b>Teaching point:</b> '+esc(q.t)+'</div>';
+    h+=quizTeachingHtml(q.t,q.s);
     h+=moreLink(q.m);
     h+='</div></div>';
   });
@@ -3040,6 +3054,7 @@ if('serviceWorker' in navigator){
 </script>
 </body>
 </html>
+
 
 
 
