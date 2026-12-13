@@ -1,0 +1,98 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Site mainfifteenance</title><style>body{font:16px/1.55 system-ui,sans-serif;max-width:650px;margin:32px auto;padding:0 18px;background:#f4f8fa;color:#132d3e}label,input,button{display:block;margin:8px 0 16px}button{min-height:44px;padding:8px 14px}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>Site mainfifteenance</h1><p id="status" role="status">Checking admin sign-in…</p><div id="admin-only" hidden><label for="chapters">Reviewed Pain chapters bundle</label><input type="file" accept=".json,application/json" id="chapters"><button type="button" id="check-files">Check selected files</button><button type="button" id="apply-update" disabled>Apply reviewed teaching update</button><button type="button" id="verify">Verify live</button><pre id="readback"></pre></div><a href="./">Return to main site</a></main><script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {getFirestore,doc,getDocFromServer,runTransaction,Bytes,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+const app=initializeApp({"apiKey":"AIzaSyDEe2C2kGwBuvDYF4wuU9YVTRcIrz_Mu0I","authDomain":"doha-anesthesiology.firebaseapp.com","projectId":"doha-anesthesiology","storageBucket":"doha-anesthesiology.firebasestorage.app","messagingSenderId":"1076484208899","appId":"1:1076484208899:web:2b3e9d152197ae590c1136"}), ADMIN_UID='r2a6UAgZWhgIAfMVHbhaUHpFvwJ2';
+const db=getFirestore(app), auth=getAuth(app);
+const rawSpec='[{"n":"099","count":19,"before":"3d2f37cc934e6a98a79d6b499ff5b556f84a27d21d907128aeb244612c5b6937","after":"0a89f36cea42fd5832d79996abc80ab2dbb7bcd06bd11a5f891a4cf7b604ce22","size":29769,"held":[16],"changed":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,17,18,19,20]},{"n":"100","count":12,"before":"6ade069e60319688f3c02d00b37da82b2673ded0befd2e7447fc0e0f453e190c","after":"f4f1bc256d2868f26ab29a751576dd0079c354b9fb7fb9fb6d6e8cc741b57caa","size":29180,"held":[1,3,6,8,11,13,19,20],"changed":[2,4,5,7,9,10,12,14,15,16,17,18]},{"n":"101","count":20,"before":"0d38f56fd64658702c865548f32a174796b8456e36f7da482740315f4a78771e","after":"c5ca0466decf812c1702daa8f3a9d3674127a34b4ba6bcc0b220572f302c65a3","size":29964,"held":[],"changed":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20]},{"n":"102","count":16,"before":"7ea7a3e8a96a8897baa72b8ea2c2dc36c5bc8557f2d70da2fa85209be3e8be64","after":"1564c082eb6cf260216e5ce4d086751a9f6ccf0e2a071534b7899d4685a91586","size":28861,"held":[7,12,16,18],"changed":[1,2,3,4,5,6,8,9,10,11,13,14,15,17,19,20]},{"n":"103","count":17,"before":"d7029831b71b883290838dd9c9cb25c5f06cb833585eb687ac1d61569a081d62","after":"85ef6966121965ff112dba3a8ba0b448c1b5fb921c04f7ad9ef07bbe0239b608","size":29502,"held":[14,17,20],"changed":[1,2,3,4,5,6,7,8,9,10,11,12,13,15,16,18,19]},{"n":"104","count":18,"before":"5365f5cb8f94710d5a6a45e8d7c532177d6fd9729e4a08223f451c5b40cdba9b","after":"10941f2b6b65805cdfbd99bff2159227eca44b749fc4b5c478cf3c80458c8ca8","size":28595,"held":[13,16],"changed":[1,2,3,4,5,6,7,8,9,10,11,12,14,15,17,18,19,20]},{"n":"105","count":15,"before":"a1dee913667f2d0675ebcdbb106e707aa738e768e07b0a3e7d83ec05a12f229e","after":"e0ce96cbf356a7977d60b155ab319fa1521802553e6edc76133feef8b8dafd8c","size":29530,"held":[3,10,13,16,19],"changed":[1,2,4,5,6,7,8,9,11,12,14,15,17,18,20]},{"n":"106","count":18,"before":"ad3410dc4c8ac8565c88febfb325ad9a76d5b253873faee4c92ceb71b5fe9134","after":"343ed08c283c34c8f52e5305da6c2644899a49d4cac213aa39f15f603f71538c","size":30204,"held":[5,17],"changed":[1,2,3,4,6,7,8,9,10,11,12,13,14,15,16,18,19,20]},{"n":"107","count":17,"before":"ff9162f63e688fa3b05547e06e492e8ab036ecca28a41b7fffaf39453503e732","after":"7564e4b330e6e29708e2b99e7b62dc4cb0feeebcad1296e7231a047ad1b05e11","size":28016,"held":[5,6,19],"changed":[1,2,3,4,7,8,9,10,11,12,13,14,15,16,17,18,20]},{"n":"108","count":19,"before":"9d3ac145f0b9c4dbcfd6aa7462110f2a5c7d2ef99c51981489cccb5e573dc940","after":"46a70ecdfb5aebcb84b75f839958527577c940278b8f5785ccf0d0df6f19a83f","size":27579,"held":[6],"changed":[1,2,3,4,5,7,8,9,10,11,12,13,14,15,16,17,18,19,20]},{"n":"109","count":12,"before":"8ce55cdb9b243dfcdf34e99be7ea8c8850e31734d40a5c2914ad8276d7bb4513","after":"0b0e75dac0e450c26b2874880da07aebaf8a759869b3cc7ccb78683dd7a3160c","size":24594,"held":[7,12,13,14,15,16,18,20],"changed":[1,2,3,4,5,6,8,9,10,11,17,19]},{"n":"111","count":15,"before":"c3602c73f163d6b7a46080426a61237c9e7a4e417fd1c78e6ab579c44af6d981","after":"cfec57a1e48e423b9be4f4da0267b91d7f4425784e72b8de410986160e865d40","size":25494,"held":[11,13,14,15,18],"changed":[1,2,3,4,5,6,7,8,9,10,12,16,17,19,20]},{"n":"112","count":16,"before":"28b39dc965146269eb52402b470627dcbe9a55afd158d2799f7e221bec796819","after":"0f81288ef600a19b91b622bc35e03a1b1eac48c90e2a4f7d67c0923b1fa0adb7","size":25264,"held":[3,11,15,17],"changed":[1,2,4,5,6,7,8,9,10,12,13,14,16,18,19,20]},{"n":"113","count":19,"before":"796277c6b5400b30739871ed3f01e4a7e064a38763c840714e2dd965174c26a5","after":"01621d653c07123819d09272f92612e99930809175971b5ec97ccddda1a681c2","size":25781,"held":[10],"changed":[1,2,3,4,5,6,7,8,9,11,12,13,14,15,16,17,18,19,20]},{"n":"114","count":17,"before":"15c2c2e8b2edd4c1723c43d14df50ff01cd392269ea6a4b97475d3ba8a0c06c4","after":"29fca8f69497c429c62b3f93b7a8bf6960cb97b3461d942a3d516a8c4d9b8791","size":26131,"held":[9,12,13],"changed":[1,2,3,4,5,6,7,8,10,11,14,15,16,17,18,19,20]}]';
+export const SPEC=JSON.parse(rawSpec);
+const dec=new TextDecoder('utf-8',{fatal:true}), enc=new TextEncoder();
+async function hash(bytes){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');}
+export async function loadFiles(files,spec=SPEC){
+ if(files.length!==spec.length)throw Error('Select exactly the fifteen approved chapter files.');
+ const result=new Map();
+ await Promise.all(files.map(async file=>{
+  const bytes=new Uint8Array(await file.arrayBuffer()), sum=await hash(bytes);
+  const e=spec.find(s=>sum===s.after&&bytes.length===s.size);
+  if(!e||result.has(e.n))throw Error('A chapter file is unrecognized, changed, or selected twice.');
+  result.set(e.n,bytes);
+ }));
+ return result;
+}
+export function teachingOnly(prev,next,chapter,e,frozen){
+ const a=JSON.parse(dec.decode(prev)),b=JSON.parse(dec.decode(next));
+ if(a.questions?.length!==20||b.questions?.length!==20)throw Error('Unexpected bank length in chapter '+chapter);
+ const changed=[];
+ for(let i=0;i<20;i++){
+  const x=a.questions[i],y=b.questions[i];
+  if(x.teaching!==y.teaching){
+   const cite=s=>typeof s==='string'?(s.match(/(?:^|\n)\s*Source:[^\n]*\s*$/i)?.[0]||'').trim():'';
+   if(typeof y.teaching!=='string'||!cite(y.teaching)||cite(x.teaching)!==cite(y.teaching)||e.held.includes(i+1)||frozen.has('mcq-pain1-'+chapter+'.json#'+i))throw Error('Teaching scope or citation mismatch in chapter '+chapter+', Q'+(i+1));
+   changed.push(i+1);
+  }
+  delete x.teaching;delete y.teaching;
+ }
+ if(changed.length!==e.count||JSON.stringify(changed)!==JSON.stringify(e.changed)||JSON.stringify(a)!==JSON.stringify(b))throw Error('Unexpected diff in chapter '+chapter);
+ return changed;
+}
+export function paths(db,doc,n){const k='data-mcq-pain1-'+n;return {meta:doc(db,'media',k),chunk:doc(db,'media',k,'chunks','0000')};}
+function snapshotData(m,c,n){
+ const md=m.data(), cd=c.data(), bytes=cd?.d?.toUint8Array?.();
+ if(md?.chunks!==1||md.mime!=='application/json'||cd?.i!==0||!bytes||bytes.length!==md.size)throw Error('Unexpected data layout for chapter '+n);
+ return bytes;
+}
+export async function apply({db,doc,Bytes,runTransaction,serverTimestamp,isAdmin},files,spec=SPEC){
+ if(!isAdmin())throw Error('Admin sign-in required.');
+ const content=doc(db,'site','content'), exam=doc(db,'site','full-access-sections');
+ return runTransaction(db,async tx=>{
+  const [x,v,...rows]=await Promise.all([tx.get(exam),tx.get(content),...spec.map(async e=>{const p=paths(db,doc,e.n);const [m,c]=await Promise.all([tx.get(p.meta),tx.get(p.chunk)]);return {e,p,raw:snapshotData(m,c,e.n)};})]);
+  if(!isAdmin()||!v.exists()||typeof x.data()?.examSnapshotV1!=='string')throw Error('Required records or admin sign-in missing.');
+  const frozen=new Set(JSON.parse(x.data().examSnapshotV1).map(q=>q.k));
+  const checks=await Promise.all(rows.map(async row=>{
+   const {e,raw}=row, after=files.get(e.n), before=await hash(raw);
+   if(before===e.after)return {...row,already:true};
+   if(before!==e.before||!after)throw Error('Live baseline changed in chapter '+e.n+'. No changes saved.');
+   return {...row,after,changed:teachingOnly(raw,after,e.n,e,frozen)};
+  }));
+  if(checks.every(r=>r.already))return 'All fifteen were already published. No data written.';
+  if(checks.some(r=>r.already))throw Error('The live bank is partially at the approved after state. No changes saved.');
+  if(!isAdmin())throw Error('Admin sign-in changed.');
+  for(const r of checks){tx.update(r.p.chunk,{d:Bytes.fromUint8Array(r.after)});tx.update(r.p.meta,{size:r.after.length});}
+  tx.update(content,{updated:serverTimestamp()});
+  return 'Atomic teaching update committed.';
+ });
+}
+export async function verify({db,doc,getDocFromServer},spec=SPEC){
+ const rows=await Promise.all(spec.map(async e=>{const p=paths(db,doc,e.n);const [m,c]=await Promise.all([getDocFromServer(p.meta),getDocFromServer(p.chunk)]);const bytes=snapshotData(m,c,e.n),sum=await hash(bytes);return {chapter:e.n,bytes:bytes.length,sha256:sum,exact:sum===e.after&&bytes.length===e.size};}));
+ const version=(await getDocFromServer(doc(db,'site','content'))).data()?.updated?.toMillis?.();
+ return {rows,version,exact:rows.every(r=>r.exact)};
+}
+const $=id=>document.getElementById(id), isAdmin=()=>auth.currentUser?.uid===ADMIN_UID;
+const status=$('status');
+onAuthStateChanged(auth,()=>{const ok=isAdmin();$('admin-only').hidden=!ok;$('apply-update').disabled=true;status.textContent=ok?'Choose the reviewed bundle for chapters 99–114 (excluding 110).':'Sign in as site admin on the main site, then reopen this page.';});
+$('chapters').onchange=()=>{$('apply-update').disabled=true;status.textContent='Bundle selected. Press Check selected files.';};
+async function loadBundle(file){
+ if(!file||file.size>1300000)throw Error('Choose the reviewed chapter bundle.');
+ const rows=JSON.parse(await file.text());
+ if(!Array.isArray(rows)||rows.length!==SPEC.length||rows.some(row=>typeof row!=='string'))throw Error('Invalid bundle shape.');
+ return loadFiles(rows.map(row=>new Blob([Uint8Array.from(atob(row),c=>c.charCodeAt(0))])));
+}
+$('check-files').onclick=async()=>{
+ if(!isAdmin())return;$('apply-update').disabled=true;
+ const current=[...$('chapters').files];
+ try{await loadBundle(current[0]);if(!isAdmin()||current.length!==$('chapters').files.length||current.some((f,i)=>f!==$('chapters').files[i]))return;$('apply-update').disabled=false;status.textContent='All fifteen approved files match. Only 250 teaching points in Pain chapters 99–114 (excluding 110) are in scope. No changes saved yet.';}
+ catch(e){status.textContent=e.message;}
+};
+$('apply-update').onclick=async()=>{
+ if(!isAdmin())return;
+ $('chapters').disabled=$('check-files').disabled=$('apply-update').disabled=$('verify').disabled=true;
+ try{const b=await loadBundle($('chapters').files[0]);status.textContent='Checking the fifteen fresh baselines and applying the atomic update…';status.textContent=await apply({db,doc,Bytes,runTransaction,serverTimestamp,isAdmin},b)+' Use Verify live to confirm all fifteen hashes.';}
+ catch(e){status.textContent='Update not confirmed: '+(e.code||e.message)+' Use Verify live before retrying.';}
+ finally{$('chapters').value='';$('chapters').disabled=$('check-files').disabled=$('verify').disabled=!isAdmin();}
+};
+$('verify').onclick=async()=>{
+ if(!isAdmin())return;
+ try{const result=await verify({db,doc,getDocFromServer});$('readback').textContent=JSON.stringify(result,null,2);status.textContent=result.exact?'Verified: all fifteen published chapters match the approved files exactly.':'Readback complete; not all chapters match the approved after state.';}
+ catch(e){status.textContent='Readback could not be confirmed: '+(e.code||e.message);}
+};
+</script></html>
