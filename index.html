@@ -999,10 +999,11 @@ var PEARLS_RANGES=[[1,2],[3,4],[5,8],[9,12],[13,14],[15,16]];
 function libraryMember(){ return !!me && TIER==='full'; }
 function pearlsGroup(it){ return it && it.libraryGroup===PEARLS_ID && Array.isArray(it.volumes) && it.volumes.length===6; }
 function gaberBook(it){ return it && it.title==='Approach to Clinical Anesthesia, 3rd Edition'; }
+function vt(s,it){return s.id!=='vipmcq'?it.title:String(it.title||'').split(' - ')[0]}
 function libraryRowTitle(s,it,credit){
   var starred=s.id==='library' && (gaberBook(it) || pearlsGroup(it));
   if(pearlsGroup(it)) credit=PEARLS_AUTHOR;
-  var title=credit?'<span>'+esc(it.title)+'<small class="library-row-author">'+esc(credit)+'</small></span>':esc(it.title);
+  var title=credit?'<span>'+esc(vt(s,it))+'<small class="library-row-author">'+esc(credit)+'</small></span>':esc(vt(s,it));
   return starred?'<span class="library-featured-title"><span class="library-featured-star" aria-hidden="true">★</span>'+title+'</span>':title;
 }
 function pearlsDriveUrl(value){
@@ -1119,11 +1120,11 @@ function render(){
         var s10rows = '';
         if(!sub){
           s10names.forEach(function(nm){ var c=s10items.filter(function(it){return canonSub('summary10',it.sub)===nm;}).length; var h9=subHidden('summary10',nm); s10rows += '<button class="row subrow'+(h9?' hid':'')+'" data-s10sub="'+esc(nm)+'">'+esc(nm)+(h9?'<span class="hidtag">Hidden</span>':'')+'<span class="cnt">'+c+' &rsaquo;</span>'+(adminMode()?mngRow('sub','summary10',nm,h9):'')+'</button>'; });
-          s10ord.forEach(function(idx){ var it=s10items[idx]; if(it.sub) return; n++; s10rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>'; });
+          s10ord.forEach(function(idx){ var it=s10items[idx]; if(it.sub) return; n++; s10rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(vt(s,it))+'<span class="chev">&rsaquo;</span></button>'; });
           html += '<h2>'+esc(s.title)+'</h2>'+s10rows;
         } else {
           s10rows = '<button class="row backrow" data-back="1">&lsaquo; Back</button>';
-          s10ord.forEach(function(idx){ var it=s10items[idx]; if(canonSub('summary10',it.sub)!==sub) return; n++; s10rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>'; });
+          s10ord.forEach(function(idx){ var it=s10items[idx]; if(canonSub('summary10',it.sub)!==sub) return; n++; s10rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(vt(s,it))+'<span class="chev">&rsaquo;</span></button>'; });
           html += '<h2>'+esc(s.title)+' &rsaquo; '+esc(sub)+'</h2>'+s10rows;
         }
         return;
@@ -1146,7 +1147,7 @@ function render(){
         items.forEach(function(it, idx){
           if(it.sub) return;
           n++;
-          rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>';
+          rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(vt(s,it))+'<span class="chev">&rsaquo;</span></button>';
         });
         if(s.id==='mcq'){ rows = '<button class="row" data-quiz="home">Quiz<span class="cnt">Build your own quiz &rsaquo;</span></button>' + rows; }
         if(s.id==='vipmcq' && V.isAdmin()){
@@ -1168,13 +1169,13 @@ function render(){
         });
       }
       var inl=false; var xs = (subDef.xsubs||{})[sub];
-      if(xs){ xs.forEach(function(sn){ var p = sub+' > '+sn; var hs2 = subHidden(s.id, p); if(hs2 && !adminMode()) return; rows += '<button class="row subrow'+(hs2?' hid':'')+'" data-subtitle2="'+esc(sn)+'">'+esc(sn)+(hs2?'<span class="hidtag">Hidden</span>':'')+'<span class="cnt">'+countPath(p)+' &rsaquo;</span>'+(adminMode()?mngRow('sub',s.id,p,hs2):'')+'</button>'; if(sub==='Clinical anesthesia > Clinical 2' && sn==='Cardiac Diseases'){ inl=true; items.forEach(function(it, idx){ if((it.sub||'')!==sub) return; n++; rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>'; }); } }); }
+      if(xs){ xs.forEach(function(sn){ var p = sub+' > '+sn; var hs2 = subHidden(s.id, p); if(hs2 && !adminMode()) return; rows += '<button class="row subrow'+(hs2?' hid':'')+'" data-subtitle2="'+esc(sn)+'">'+esc(sn)+(hs2?'<span class="hidtag">Hidden</span>':'')+'<span class="cnt">'+countPath(p)+' &rsaquo;</span>'+(adminMode()?mngRow('sub',s.id,p,hs2):'')+'</button>'; if(sub==='Clinical anesthesia > Clinical 2' && sn==='Cardiac Diseases'){ inl=true; items.forEach(function(it, idx){ if((it.sub||'')!==sub) return; n++; rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(vt(s,it))+'<span class="chev">&rsaquo;</span></button>'; }); } }); }
       var n0 = n;
       items.forEach(function(it, idx){
         if(inl || canonSub(s.id,it.sub)!==sub) return;
         if(subHidden(s.id,it.sub) && !adminMode()) return;
         n++;
-        rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(it.title)+'<span class="chev">&rsaquo;</span></button>';
+        rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(vt(s,it))+'<span class="chev">&rsaquo;</span></button>';
       });
       if(sub!==subDef.title && !xs && n===n0) rows += '<div class="empty">No content yet.</div>';
       if(adminMode() && (s.id==='mcq'||s.id==='tips'||s.id==='vipmcq')) rows += '<button class="mngadd" data-mngnew="sub" data-sec="'+esc(s.id)+'" data-p="'+esc(sub)+'">+ New subsubsection inside &ldquo;'+esc(sub.split(' > ').pop())+'&rdquo;</button>';
@@ -1719,7 +1720,7 @@ function openItem(secId, idx, azNavigation){
   var it = allItems(s)[idx];
   if(s.id==='library' && pearlsGroup(it)){ openPearls(it,null); return; }
   $('ivback').onclick=null;
-  $('ivtitle').textContent = it.title;
+  $('ivtitle').textContent = vt(s,it);
   var libraryAuthor=libraryBookCredit(s,it);
   if(libraryAuthor){
     var credit=document.createElement('span');credit.className='library-author';credit.textContent=libraryAuthor;$('ivtitle').appendChild(credit);
@@ -2749,7 +2750,7 @@ function editItem(s, it){
   if(!me || me.uid!==ADMIN_UID) return;
   var isMcq=!!(it.options&&it.options.length);
   var isFile=!!it._file;
-  var h='<label>Title</label><input class="in" id="e-title" value="'+esc(it.title)+'">';
+  var h='<label>Title</label><input class="in" id="e-title" value="'+esc(vt(s,it))+'">';
   if(isMcq){
     h+='<label>Question</label><textarea class="in" id="e-body" rows="3">'+esc(it.body||'')+'</textarea>';
     h+='<label>Answer options (one per line)</label><textarea class="in" id="e-opts" rows="5">'+esc((it.options||[]).join('\n'))+'</textarea>';
@@ -3071,4 +3072,4 @@ if('serviceWorker' in navigator){
 }
 </script>
 </body>
-</html>
+  </html>
