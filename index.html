@@ -888,6 +888,21 @@ function eoNav(){
     return '<button type="button" class="eo-jump'+(answered?' answered':'')+(marked?' marked':'')+'" data-eo-index="'+i+'" aria-label="Question '+(i+1)+(answered?', answered':', unanswered')+(marked?', marked':'')+'"'+(current?' aria-current="step"':'')+'>'+(i+1)+(marked?'<span class="eo-flag" aria-hidden="true">⚑</span>':'')+'</button>';
   }).join('')+'</div>';
 }
+function eoReviewItem(q,i,pick,bank){
+  var good=pick===q.answer, missed=pick==null, tone=missed?'missed':good?'good':'wrong';
+  var h='<details class="eo-review"><summary>Question '+(i+1)+' <span class="eo-status '+tone+'">'+(missed?'Unanswered':good?'Correct':'Incorrect')+'</span></summary><p class="qstem">'+esc(q.stem)+'</p>';
+  if(!good)h+='<p class="eo-status '+tone+'"><b>Your answer:</b> '+esc(q.options[pick]||'Not answered')+'</p>';
+  h+='<p class="eo-status good"><b>Correct answer:</b> '+esc(q.options[q.answer])+'</p>';
+  if(q.why)h+='<p>'+esc(q.why)+'</p>';
+  var explanations=bank&&bank.k===q.k&&bank.stem===q.stem&&bank.answer===q.answer&&Array.isArray(bank.options)&&bank.options.length===q.options.length&&q.options.every(function(o,j){return o===bank.options[j];})?bank.wrong:null;
+  h+='<p><b>Why the other options are wrong</b></p><ul>';
+  q.options.forEach(function(option,j){
+    if(j===q.answer)return;
+    var explanation=explanations&&typeof explanations[j]==='string'?explanations[j].trim():'';
+    h+='<li><b>'+esc(L[j]||String(j+1))+'. '+esc(option)+'</b>: '+esc(explanation||'Explanation not available for this option.')+'</li>';
+  });
+  return h+'</ul>'+(q.teaching?'<p class="eo-teaching">'+esc(q.teaching)+'</p>':'')+(q.src?'<p class="eo-muted">MCQ bank: '+esc(q.src)+'</p>':'')+moreLink(q.more)+'</details>';
+}
 function eoMount(root){
   if(!root||!EO) return;
   var examOnly=EO.phase==='question';
@@ -966,7 +981,9 @@ function eoMount(root){
   }
   var score=EO.qs.reduce(function(n,q,i){return n+(EO.picks[i]===q.answer?1:0);},0);
   var h='<div class="eo-card"><div class="eo-tag">TRIAL COMPLETE</div><h3 tabindex="-1">'+score+' of '+EO.qs.length+' correct</h3><p>Review your answers below. This trial does not save a score.</p><button type="button" class="eo-primary" id="eo-redo">Back to Online Exam</button></div>';
-  EO.qs.forEach(function(q,i){var good=EO.picks[i]===q.answer, tone=EO.picks[i]==null?'missed':good?'good':'wrong';h+='<details class="eo-review"><summary>Question '+(i+1)+' <span class="eo-status '+tone+'">'+(EO.picks[i]==null?'Unanswered':good?'Correct':'Incorrect')+'</span></summary><p class="qstem">'+esc(q.stem)+'</p><p class="eo-status '+tone+'"><b>Your answer:</b> '+esc(q.options[EO.picks[i]]||'Not answered')+'</p><p class="eo-status good"><b>Correct answer:</b> '+esc(q.options[q.answer])+'</p>'+(q.why?'<p>'+esc(q.why)+'</p>':'')+(q.teaching?'<p class="eo-teaching">'+esc(q.teaching)+'</p>':'')+(q.src?'<p class="eo-muted">MCQ bank: '+esc(q.src)+'</p>':'')+moreLink(q.more)+'</details>';});
+  var bankByKey=new Map();
+  mcqPool().forEach(function(q){if(q.k)bankByKey.set(q.k,bankByKey.has(q.k)?null:q);});
+  EO.qs.forEach(function(q,i){h+=eoReviewItem(q,i,EO.picks[i],bankByKey.get(q.k));});
   root.innerHTML=h;root.querySelector('h3').focus({preventScroll:true});$('eo-redo').addEventListener('click',function(){eoReset();render();});
 }
 
