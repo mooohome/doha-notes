@@ -513,7 +513,7 @@ setTimeout(window.__hideLoader,10000);
 </script>
 <script type="module">
 import {createAz} from "./az-see.js";
-import {makeVIP} from './vip.js?v=2';
+import {makeVIP,vipExplanationLines} from './vip.js?v=3';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, sendPasswordResetEmail, reauthenticateWithCredential, updatePassword, EmailAuthProvider, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, doc, getDoc, getDocFromServer, setDoc, collection, getDocs, addDoc, updateDoc, deleteDoc, query, orderBy, Bytes, serverTimestamp, onSnapshot, runTransaction, arrayUnion } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
@@ -776,7 +776,10 @@ var ch=box.querySelector('input:checked'); if(!ch) return;
 var pick=+ch.value, a=+it.answer, good=pick===a, h='';
 h+='<div class="qverdict '+(good?'ok':'no')+'">'+(good?'Correct.':'Not correct. The correct answer is '+L[a]+'.')+'</div>';
 h+='<div class="qex ok"><b>Correct answer: '+L[a]+'.</b> '+inline(it.options[a])+'</div>';
-if(it.explanation) h+='<div class="qex">'+md(it.explanation)+'</div>';
+if(it.explanation){
+var vipText=box._vip?vipExplanationLines(it,true):it.explanation;
+h+='<div class="qex'+(box._vip&&vipText!==it.explanation?' vip-explanation':'')+'">'+(box._vip&&vipText!==it.explanation?esc(vipText):md(it.explanation))+'</div>';
+}
 h+=quizTeachingHtml(it.teaching,it.title);
 h+=moreLink(it.more);
 var res=box.querySelector('.qres'); res.innerHTML=h; res.style.display='block';
@@ -1841,7 +1844,7 @@ var bookDetails=libraryBookDetails(s,it);
 if(bookDetails) $('ivbody').innerHTML=bookDetails;
 else if(!it.pdf && !it.quizset && !it.calc) styleBareLink($('ivbody'));
 if(it.quizset){ [].forEach.call($('ivbody').querySelectorAll('.qcard'),function(c){c._d=it.quizset}); }
-[].forEach.call($('ivbody').querySelectorAll('.pq'),function(c){c._it=it});
+[].forEach.call($('ivbody').querySelectorAll('.pq'),function(c){c._it=it;c._vip=s.id==='vipmcq';});
 $('itemview').style.display = 'block';
 $('itemview').scrollTop = 0;
 resolveMediaIn($('ivbody'));
