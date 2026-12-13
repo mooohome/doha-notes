@@ -634,6 +634,40 @@ add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:
     {k:'chr',label:'Respiratory disorder is known to be chronic (days to weeks)',t:'c'}],
   calc:function(v){
     if(!ok(v.ph,v.pco2)) return null;
+    /* Entry check: a value outside its unit's possible range stops the interpretation until it is corrected or the field is cleared. Blank optional fields keep their usual behavior (the defaults shown in their labels apply). Bounds are unit or physics based, not clinical cutoffs: pH is on the 0 to 14 scale; percentages run 0 to 100 and the dyshemoglobins cannot exceed 100% combined; concentrations and pressures are never negative; gas tensions are above zero and, by Dalton's law, cannot exceed the barometric pressure (checked only when a barometric pressure was entered); temperature is above absolute zero. */
+    var badEntries=[];
+    var pbEntered=ok(v.pb)&&v.pb>0;
+    function inv(k,label,unit,test,range){
+      if(v['$bad'+k]){ badEntries.push(label+' (enter a number)'); return; }
+      if(!ok(v[k])) return;
+      if(!test(v[k])) badEntries.push(label+' = '+v[k]+(unit?' '+unit:'')+' (possible: '+range+')');
+    }
+    inv('ph','pH','',function(x){return x>0&&x<=14;},'above 0, up to 14');
+    inv('pco2','PaCO2','mmHg',function(x){return x>0&&(!pbEntered||x<=v.pb);},'above 0'+(pbEntered?', up to the barometric pressure ('+v.pb+' mmHg)':''));
+    inv('hco3','HCO3','mmol/L',function(x){return x>0;},'above 0');
+    inv('pao2','PaO2','mmHg',function(x){return x>0&&(!pbEntered||x<=v.pb);},'above 0'+(pbEntered?', up to the barometric pressure ('+v.pb+' mmHg)':''));
+    inv('fio2','FiO2','%',function(x){return x>0&&x<=100;},'1 to 100');
+    inv('pb','Barometric pressure','mmHg',function(x){return x>0;},'above 0');
+    inv('p50','P50','mmHg',function(x){return x>0;},'above 0');
+    inv('age','Age','years',function(x){return x>=0;},'0 or more');
+    inv('tmp','Temperature','C',function(x){return x>-273.15;},'above absolute zero (-273.15 C)');
+    inv('hb','Hemoglobin','g/dL',function(x){return x>=0;},'0 or more');
+    inv('sao2','SaO2','%',function(x){return x>=0&&x<=100;},'0 to 100');
+    inv('cohb','COHb','%',function(x){return x>=0&&x<=100;},'0 to 100');
+    inv('methb','MetHb','%',function(x){return x>=0&&x<=100;},'0 to 100');
+    inv('na','Sodium','mmol/L',function(x){return x>=0;},'0 or more');
+    inv('k','Potassium','mmol/L',function(x){return x>=0;},'0 or more');
+    inv('cl','Chloride','mmol/L',function(x){return x>=0;},'0 or more');
+    inv('alb','Albumin','g/dL',function(x){return x>=0;},'0 or more');
+    inv('lac','Lactate','mmol/L',function(x){return x>=0;},'0 or more');
+    inv('glu','Glucose','mg/dL',function(x){return x>=0;},'0 or more');
+    inv('bun','BUN','mg/dL',function(x){return x>=0;},'0 or more');
+    inv('svo2','SvO2','%',function(x){return x>=0&&x<=100;},'0 to 100');
+    inv('pvo2','PvO2','mmHg',function(x){return x>0&&(!pbEntered||x<=v.pb);},'above 0'+(pbEntered?', up to the barometric pressure ('+v.pb+' mmHg)':''));
+    inv('co','Cardiac output','L/min',function(x){return x>0;},'above 0');
+    inv('map_aw','Mean airway pressure','cmH2O',function(x){return x>=0;},'0 or more');
+    if(ok(v.cohb)&&ok(v.methb)&&v.cohb+v.methb>100) badEntries.push('COHb + MetHb = '+r1(v.cohb+v.methb)+' % (possible: up to 100% combined)');
+    if(badEntries.length) return {main:'',cards:[{title:'Check '+badEntries.length+' entr'+(badEntries.length===1?'y':'ies')+' before the interpretation runs',tone:'red',details:badEntries.map(function(x){return 'Out of range: '+x+'.';}).concat(['Correct each value above. If a field is optional, you can clear it instead and the default shown in its label applies. pH and PaCO2 are required.']) }],note:'No interpretation was produced.'};
     var ph=v.ph, pc=v.pco2, calc=false, h=v.hco3;
     if(!ok(h)){ h=0.03*pc*Math.pow(10,ph-6.1); calc=true; }
     var cards=[], extras=[], checked=false;
@@ -1059,7 +1093,7 @@ function bind(root){
     [].forEach.call(box.querySelectorAll('[data-k]'), function(el){
       var k = el.getAttribute('data-k');
       if(el.type==='checkbox') v[k] = el.checked;
-      else if(el.type==='number') v[k] = el.value===''?NaN:parseFloat(el.value);
+      else if(el.type==='number'){ var nv=el.value===''?NaN:parseFloat(el.value); v[k]=nv; if((el.value!==''&&!isFinite(nv))||(el.validity&&el.validity.badInput)) v['$bad'+k]=1; }
       else v[k] = el.value;
     });
     var r = null; try{ r = c.calc(v); }catch(e){ r = null; }
