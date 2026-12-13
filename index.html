@@ -2093,7 +2093,7 @@ $('ivbody').addEventListener('click', async function(e){
     var pmsg=$('pp-msg');
     if(!pendingPhoto){ pmsg.textContent='Choose a photo first.'; return; }
     try{
-      await setDoc(doc(db,'profiles',me.uid), {photo: pendingPhoto});
+      await setDoc(doc(db,'profiles',me.uid), {photo: pendingPhoto}, {merge:true});
       $('pp-go').style.display='none'; pendingPhoto=null;
       pmsg.textContent='Photo saved.';
     }catch(pe){ pmsg.textContent='Error: '+(pe.code||'')+' '+pe.message; }
@@ -3186,4 +3186,5 @@ if('serviceWorker' in navigator){
 </script>
 </body>
   </html>
+
 
