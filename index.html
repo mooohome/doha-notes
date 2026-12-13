@@ -212,6 +212,11 @@ input.in,textarea.in,select.in{width:100%;padding:10px 12px;border:1px solid var
 .qzscore{background:var(--acc);color:#fff;border-radius:12px;padding:14px 16px;font-size:18px;font-weight:700;margin-bottom:12px}
 .qzdel{background:none;border:1px solid #c0392b;color:#c0392b;border-radius:8px;padding:4px 10px;font-size:13px;cursor:pointer}
 .qzgrp{font-weight:700;margin:12px 0 2px;font-size:14px;color:var(--acc)}
+label.qzgrp[for="qz-n"]{display:block}
+#qz-count-error{min-height:0}
+#qz-count-error:empty{margin:0}
+#qz-n[aria-invalid="true"]{border-color:#b03030}
+#qz-start:disabled{background:#dbe5e9;color:#465b67;cursor:not-allowed}
 #qz-subs .qz-row{display:flex;align-items:stretch;gap:4px;margin:8px 0;border:1px solid var(--line);border-radius:10px;background:#fff}
 #qz-subs .qz-row .cchk{flex:1;min-width:0;align-items:center;margin:0;border:0;background:transparent;cursor:pointer}
 #qz-subs .qz-row input{margin-block:0}
@@ -2441,9 +2446,9 @@ h+='<p class="calcdesc">Select a bank to include all its questions, or open it t
 h+='<div class="qzgrp">Subsections</div><button type="button" class="qz-filter-btn" id="qz-all">Select all</button> <button type="button" class="qz-filter-btn" id="qz-none">Clear all</button><div id="qz-subs">';
 root.children.forEach(node=>{h+=render(node,node.name);});
 h+='</div>';
-h+='<div class="qzgrp">Questions in the block</div><input class="in" id="qz-n" type="number" min="1" value="10">';
+h+='<label class="qzgrp" for="qz-n">Questions in the block</label><input class="in" id="qz-n" type="number" min="1" step="1" value="10" required aria-describedby="qz-count-error"><div class="amsg" id="qz-count-error" aria-live="polite"></div>';
 h+='<div class="qzgrp">Questions</div><label class="cchk"><input type="radio" name="qz-mode" value="all" checked><span>All questions</span></label><label class="cchk"><input type="radio" name="qz-mode" value="unused"><span>Only questions not used in my previous quizzes</span></label>';
-h+='<div class="qzgrp">Block time</div><p id="qz-duration" class="calcdesc"></p>';
+h+='<div class="qzgrp" id="qz-time-label">Block time</div><p id="qz-duration" class="calcdesc"></p>';
 h+='<div class="hint" id="qz-avail" role="status" style="margin:10px 0 2px"></div>';
 h+='<button class="go" id="qz-start">Start the quiz</button><div class="amsg" id="qz-msg"></div></div>';
 $('ivtitle').textContent='Create a quiz';
@@ -2474,13 +2479,23 @@ if(!a.scopes.length) return 'Choose a bank or chapter first.';
 if(a.mode==='unused'&&a.total) return 'You already used all these questions. Choose more chapters or switch to All questions.';
 return 'No questions match this selection.';
 }
-function blockSize(p){return Math.max(1,Math.min(p.length,Math.floor(+$('qz-n').value)||10));}
+var countField=$('qz-n'), countEdited=false;
+function blockSize(p){
+var n=countField.valueAsNumber;
+return countField.validity.valid&&Number.isInteger(n)&&n>=1&&n<=p.length?n:null;
+}
 function upd(){
 var a=avail(), p=a.questions;
 $('qz-avail').textContent=p.length+' questions available with these choices.';
-if(p.length>0&&+$('qz-n').value>p.length) $('qz-n').value=Math.min(10,p.length);
-$('qz-duration').textContent=p.length?eoFormat(blockSize(p)*90)+' for the whole block. The quiz submits automatically at zero.':emptyText(a);
-$('qz-start').disabled=!p.length;
+if(p.length){countField.max=p.length;if(!countEdited)countField.value=Math.min(10,p.length);}
+else countField.removeAttribute('max');
+var n=blockSize(p), countError=$('qz-count-error');
+var message=p.length&&n===null?(p.length===1?'Enter 1 question.':'Enter a whole number from 1 to '+p.length+'.'):'';
+countError.textContent=message;
+countField.setAttribute('aria-invalid',message?'true':'false');
+$('qz-duration').textContent=!p.length?emptyText(a):n===null?'':eoFormat(n*90)+' for the whole block. The quiz submits automatically at zero.';
+$('qz-time-label').hidden=!!message;
+$('qz-start').disabled=n===null;
 $('qz-msg').textContent='';
 }
 $('qz-subs').addEventListener('click',e=>{
@@ -2498,13 +2513,15 @@ syncBranches(); upd();
 ['all','none'].forEach(which=>{$('qz-'+which).addEventListener('click',()=>{
 leaves.forEach(c=>{c.checked=which==='all';}); syncBranches(); upd();
 });});
-$('qz-n').addEventListener('input',upd);
+countField.addEventListener('input',function(){countEdited=true; upd();});
 [].forEach.call($('ivbody').querySelectorAll('input[name="qz-mode"]'),r=>r.addEventListener('change',upd));
 syncBranches(); upd();
 $('qz-start').addEventListener('click',()=>{
 var a=avail(), p=a.questions;
 if(!p.length){ $('qz-msg').textContent=emptyText(a); return; }
-var n=blockSize(p), sh=p.slice();
+var n=blockSize(p);
+if(n===null){upd(); countField.focus(); return;}
+var sh=p.slice();
 for(var i=sh.length-1;i>0;i--){ var j=Math.floor(Math.random()*(i+1)), t=sh[i]; sh[i]=sh[j]; sh[j]=t; }
 var started=Date.now(), duration=n*90000; QZ={qs:sh.slice(0,n),i:0,picks:Array(n).fill(-1),marks:[],timed:true,mode:a.mode,subs:a.scopes,t0:started,duration:duration,deadline:started+duration,timer:null};
 runQuestion();
