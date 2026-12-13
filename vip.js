@@ -85,6 +85,9 @@ const style=document.createElement('style');style.textContent=`
 #vip-run .eo-jump[aria-current]{border-color:#168478;box-shadow:inset 0 0 0 1px #168478}
 #vip-run .eo-jump.marked,#vip-run #vip-mark[aria-pressed=true]{background:#fff0d1;border-color:#d4912e}
 #vip-run .eo-next-row{display:grid;gap:8px} #vip-run .eo-next-row .go{margin:0} #vip-run .eo-next-row .go:disabled{background:#dae5e6;color:#586b73}
+#vip-run .eo-finish-area{margin:28px 0 20px;padding-top:16px;border-top:1px solid var(--line)}
+#vip-run .eo-finish-title{margin:0 0 8px;font-size:.9rem;font-weight:700;color:var(--mut)}
+#vip-run .eo-finish-area .go{width:100%;margin:0}
 .vip-explanation{white-space:pre-wrap}
 #vip-import-paste{margin:14px 0 4px} #vip-import-paste label{display:block;font-weight:650;margin:10px 0}
 #vip-import-paste textarea{display:block;width:100%;padding:8px;border-radius:6px;border:1px solid #cbd9df}`;document.head.append(style);
@@ -225,7 +228,7 @@ function vipQuestion(){
   clearInterval(r.timer);var q=r.qs[r.i], pick=r.picks[r.i], n=r.qs.length;
   var nav=r.qs.map((_,i)=>'<button type="button" class="eo-jump'+(r.picks[i]>=0?' answered':'')+(r.marks[i]?' marked':'')+'" data-vip-jump="'+i+'" aria-label="Question '+(i+1)+(r.picks[i]>=0?', answered':', unanswered')+(r.marks[i]?', marked':'')+'"'+(r.i===i?' aria-current="step"':'')+'>'+(i+1)+(r.marks[i]?'<span aria-hidden="true"> ⚑</span>':'')+'</button>').join('');
   var opts=q.options.map((o,i)=>'<label class="qopt'+(i===pick?' sel':'')+'"><input type="radio" name="vip-answer" value="'+i+'"'+(i===pick?' checked':'')+'><span><b>'+L[i]+'.</b> '+esc(o)+'</span></label>').join('');
-  vipPanel('VIP Quiz','<div id="vip-run"><div class="eo-topline"><span>Question '+(r.i+1)+' of '+n+'</span><span id="vip-clock" role="timer" aria-label="Time remaining"></span></div><div class="eo-navigation" role="group" aria-label="Go to question">'+nav+'</div><button type="button" class="eo-secondary" id="vip-mark" aria-pressed="'+r.marks[r.i]+'">'+(r.marks[r.i]?'Unmark':'Mark')+'</button><fieldset><legend tabindex="-1">'+esc(q.body)+'</legend>'+opts+'</fieldset><div class="eo-next-row">'+(r.i<n-1?'<button type="button" class="go" id="vip-next"'+(pick<0?' disabled':'')+'>Next</button>':'')+'<button type="button" class="eo-secondary" id="vip-finish">Finish and review</button></div><p>Only the questions you answer are remembered privately on your account, so &ldquo;Not answered before&rdquo; can skip them. Scores and run details are not saved.</p><button type="button" class="qzdel" id="vip-quit">Quit quiz</button></div>');
+  vipPanel('VIP Quiz','<div id="vip-run"><div class="eo-topline"><span>Question '+(r.i+1)+' of '+n+'</span><span id="vip-clock" role="timer" aria-label="Time remaining"></span></div><div class="eo-navigation" role="group" aria-label="Go to question">'+nav+'</div><button type="button" class="eo-secondary" id="vip-mark" aria-pressed="'+r.marks[r.i]+'">'+(r.marks[r.i]?'Unmark':'Mark')+'</button><fieldset><legend tabindex="-1">'+esc(q.body)+'</legend>'+opts+'</fieldset><div class="eo-next-row">'+(r.i<n-1?'<button type="button" class="go" id="vip-next"'+(pick<0?' disabled':'')+'>Next</button>':'')+'</div><p>Only the questions you answer are remembered privately on your account, so &ldquo;Not answered before&rdquo; can skip them. Scores and run details are not saved.</p><div class="eo-finish-area" role="group" aria-labelledby="vip-finish-title"><p id="vip-finish-title" class="eo-finish-title">End this quiz</p><button type="button" class="go" id="vip-finish">Finish and review</button></div><button type="button" class="qzdel" id="vip-quit">Quit quiz</button></div>');
   var tick=()=>{if(VIP_RUN!==r)return;if(!vipSection()||!$('vip-clock')){vipQuit();return;}var left=Math.ceil((r.deadline-Date.now())/1000);if(left<=0){vipResult();return;}$('vip-clock').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');};
   var live=()=>{if(VIP_RUN!==r)return false;if(Date.now()>=r.deadline){tick();return false;}return true;};
   $('ivbody').querySelectorAll('[name="vip-answer"]').forEach(el=>el.addEventListener('change',()=>{if(!live())return;r.picks[r.i]=+el.value;el.closest('fieldset').querySelectorAll('.qopt').forEach(x=>x.classList.toggle('sel',x.contains(el)));if($('vip-next'))$('vip-next').disabled=false;var btn=$('ivbody').querySelector('[aria-current=step]');btn.classList.add('answered');btn.setAttribute('aria-label','Question '+(r.i+1)+', answered'+(r.marks[r.i]?', marked':''));}));
@@ -251,4 +254,4 @@ async function vipResult(){
 }
 
 return {isAdmin:vipIsAdmin, active:()=>!!VIP_RUN, quit:vipQuit, quiz:vipQuiz, importPanel:vipImportPanel};
-                                                                                                          }
+  }
