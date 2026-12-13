@@ -1,0 +1,84 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Site maintenance</title><style>body{font:16px/1.55 system-ui,sans-serif;max-width:650px;margin:32px auto;padding:0 18px;background:#f4f8fa;color:#132d3e}label,input,button{display:block;margin:8px 0 16px}button{min-height:44px;padding:8px 14px}pre{white-space:pre-wrap;overflow-wrap:anywhere}</style><main><h1>Site maintenance</h1><p id="status" role="status">Checking admin sign-in…</p><div id="admin-only" hidden><label for="bank">Reviewed Physics 2 bank file</label><input type="file" accept=".json,application/json" id="bank"><label for="exam">Reviewed frozen exam file</label><input type="file" accept=".json,application/json" id="exam"><button type="button" id="apply" disabled>Apply reviewed update</button><button type="button" id="verify" disabled>Verify live</button><pre id="readback"></pre></div><a href="./">Return to main site</a></main><script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {getFirestore,doc,getDocFromServer,runTransaction,Bytes,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+const app=initializeApp({"apiKey":"AIzaSyDEe2C2kGwBuvDYF4wuU9YVTRcIrz_Mu0I","authDomain":"doha-anesthesiology.firebaseapp.com","projectId":"doha-anesthesiology","storageBucket":"doha-anesthesiology.firebasestorage.app","messagingSenderId":"1076484208899","appId":"1:1076484208899:web:2b3e9d152197ae590c1136"}), ADMIN_UID='r2a6UAgZWhgIAfMVHbhaUHpFvwJ2';
+const db=getFirestore(app), auth=getAuth(app);
+export const EXPECT=Object.freeze({bankBefore:'a1c690615fb1170cb294765f7b40e488de46e4a546125a3f5d8a4ceceb97e951',bankAfter:'c53ec6f80e17e34e0709e617bc0c1df3e872f3eba31126e051e7f90437f3c757',examBefore:'52f726e404b80bd88656259925e033c1cf704ab6c2d65ca850ca5a170ed4bc37',examAfter:'f7a206999c66288d1632251a2e914f870297278d36e971db424bb9f738f2a6d4',oldBankSize:129195,bankSize:129369,examSize:179175});
+const enc=new TextEncoder(), dec=new TextDecoder('utf-8',{fatal:true});
+const mutable=['stem','why','teaching','more'];
+const key='mcq-physics2.json#0';
+export async function sha(bytes){return Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)), x=>x.toString(16).padStart(2,'0')).join('');}
+export async function payload(bank,examBytes,e=EXPECT){
+ if(bank.length!==e.bankSize || examBytes.length!==e.examSize || await sha(bank)!==e.bankAfter || await sha(examBytes)!==e.examAfter) throw Error('The selected files do not match the reviewed payloads.');
+ const exam=dec.decode(examBytes);
+ if(await sha(enc.encode(exam))!==e.examAfter) throw Error('Snapshot is not exactly reproducible as UTF-8.');
+ return {bank,exam};
+}
+export function scopedChange(bankBefore,bankAfter,examBefore,examAfter){
+ const a=JSON.parse(dec.decode(bankBefore)), b=JSON.parse(dec.decode(bankAfter)), c=JSON.parse(examBefore), d=JSON.parse(examAfter);
+ const ba=a.questions?.[0], bb=b.questions?.[0], ca=c[70], cb=d[70];
+ if(a.questions?.length!==64 || b.questions?.length!==64 || c.length!==118 || d.length!==118 || c.filter(q=>q.k===key).length!==1 || d.filter(q=>q.k===key).length!==1 || ca?.k!==key || cb?.k!==key || [ba,bb,ca,cb].some(q=>q?.answer!==1)) throw Error('Wrong question position or key.');
+ for(const name of mutable){
+  if(typeof bb[name]!=='string'||bb[name]!==cb[name]||ba[name]===bb[name]||ca[name]===cb[name]) throw Error('Unexpected approved field differences.');
+  delete ba[name];delete bb[name];delete ca[name];delete cb[name];
+ }
+ if(JSON.stringify(a)!==JSON.stringify(b)||JSON.stringify(c)!==JSON.stringify(d)) throw Error('The release would change additional question fields.');
+}
+export async function apply({db,doc,runTransaction,Bytes,serverTimestamp,isAdmin},data,e=EXPECT){
+ if(!isAdmin()) throw Error('Admin sign-in is required.');
+ const meta=doc(db,'media','data-mcq-physics2'), chunk=doc(db,'media','data-mcq-physics2','chunks','0000'), exam=doc(db,'site','full-access-sections'), content=doc(db,'site','content');
+ return runTransaction(db,async tx=>{
+  const [m,c,x,v]=await Promise.all([tx.get(meta),tx.get(chunk),tx.get(exam),tx.get(content)]);
+  if(!isAdmin()||![m,c,x,v].every(s=>s.exists())) throw Error('Required documents or admin sign-in missing.');
+  const md=m.data(), cd=c.data(), ex=x.data().examSnapshotV1;
+  if(md.chunks!==1 || md.mime!=='application/json'|| cd.i!==0 || typeof ex!=='string' || !cd.d?.toUint8Array) throw Error('Unexpected document layout.');
+  const oldBytes=cd.d.toUint8Array(), h1=await sha(oldBytes), h2=await sha(enc.encode(ex));
+  if(h1===e.bankAfter && h2===e.examAfter && md.size===e.bankSize) return 'Already published. No data written.';
+  if(h1!==e.bankBefore || h2!==e.examBefore || md.size!==e.oldBankSize || oldBytes.length!==md.size) throw Error('The live baseline changed. No data written.');
+  scopedChange(oldBytes,data.bank,ex,data.exam);
+  if(!isAdmin()) throw Error('Admin sign-in changed.');
+  tx.update(chunk,{d:Bytes.fromUint8Array(data.bank)});
+  tx.update(meta,{size:data.bank.length});
+  tx.update(exam,{examSnapshotV1:data.exam});
+  tx.update(content,{updated:serverTimestamp()});
+  return 'Atomic update committed.';
+ });
+}
+const $=id=>document.getElementById(id);
+const refs=()=>[doc(db,'media','data-mcq-physics2'),doc(db,'media','data-mcq-physics2','chunks','0000'),doc(db,'site','full-access-sections'),doc(db,'site','content')];
+const isAdmin=()=>auth.currentUser?.uid===ADMIN_UID;
+const status=$('status');
+function authUI(){const ok=isAdmin();$('admin-only').hidden=!ok;$('verify').disabled=!ok;if(!ok)status.textContent='Sign in as site admin on the main site, then reopen this page.';else if(!$('admin-only').dataset.ready){$('admin-only').dataset.ready='1';status.textContent='Select both reviewed private JSON files to check the update.';}}
+onAuthStateChanged(auth,authUI);
+async function verify(){
+ const [m,c,x,v]=await Promise.all(refs().map(r=>getDocFromServer(r)));
+ const meta=m.data(), cdata=c.data(), exam=x.data()?.examSnapshotV1, raw=cdata?.d?.toUint8Array();
+ if(meta?.mime!=='application/json'||meta.chunks!==1||cdata?.i!==0||meta.size!==raw?.length||typeof exam!=='string'||!v.data()?.updated?.toMillis) throw Error('Unexpected live document layout.');
+ const examBytes=new TextEncoder().encode(exam), bankHash=await sha(raw), examHash=await sha(examBytes);
+ return {bankHash,examHash,bankSize:raw.length,examSize:examBytes.length,version:v.data().updated.toMillis()};
+}
+async function check(){
+ $('apply').disabled=true;
+ if(!isAdmin())return;
+ const b=$('bank').files[0], x=$('exam').files[0];
+ if(!b||!x)return;
+ try{await payload(new Uint8Array(await b.arrayBuffer()),new Uint8Array(await x.arrayBuffer()));if(b!==$('bank').files[0]||x!==$('exam').files[0]||!isAdmin())return;status.textContent='Both approved files match. Only Physics 2 Question 1 and its frozen Online Exam copy are in scope. No changes saved yet.';$('apply').disabled=false;}catch(e){status.textContent=e.message;}
+}
+$('bank').onchange=$('exam').onchange=check;
+$('verify').onclick=async()=>{
+ if(!isAdmin())return;
+ try { const result=await verify();$('readback').textContent=JSON.stringify(result,null,2);
+ const passed=result.bankHash===EXPECT.bankAfter&&result.examHash===EXPECT.examAfter&&result.bankSize===EXPECT.bankSize&&result.examSize===EXPECT.examSize;
+ status.textContent=passed?'Verified: both published documents match the approved files exactly.':'Readback complete; the published documents are not both at the approved after state.';
+ } catch(e){status.textContent='Readback could not be confirmed: '+(e.code||e.message);}
+};
+$('apply').onclick=async()=>{
+ if(!isAdmin())return;
+ const b=$('bank').files[0], x=$('exam').files[0]; if(!b||!x)return;
+ $('bank').disabled=$('exam').disabled=$('apply').disabled=$('verify').disabled=true;
+ try{const update=await payload(new Uint8Array(await b.arrayBuffer()),new Uint8Array(await x.arrayBuffer()));status.textContent='Checking live baselines and applying the atomic update…';const result=await apply({db,doc,runTransaction,Bytes,serverTimestamp,isAdmin},update);status.textContent=result+' Use Verify live to check both hashes.';}
+ catch(e){status.textContent='Update not confirmed: '+(e.code||e.message)+' Use Verify live before retrying.';}
+ finally{$('verify').disabled=!isAdmin();$('bank').value=$('exam').value='';$('bank').disabled=$('exam').disabled=!isAdmin();}
+};
+</script></html>
