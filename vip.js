@@ -1,3 +1,24 @@
+// Pure presentation transform. Call only for VIP items, before the existing HTML escape/render step.
+export function vipExplanationLines(item, hideDuplicate=false) {
+  let text=String(item?.explanation??'');
+  const options=item?.options, key=item?.answer;
+  if (!Array.isArray(options)||options.length!==4||!Number.isInteger(key)||key<0||key>3) return text;
+  const expected='ABCD'[key];
+  const normalize=s=>String(s).normalize('NFKC').replace(/[’‘]/g,"'").replace(/\s+/g,' ').replace(/[.:;\s]+$/,'').trim().toLowerCase();
+  const opening=/^\s*Correct\s+Answer\s*:\s*([A-D])[.)]\s+([\s\S]*?)(?:\s+)(?:Explanation(?:\s+of\s+the\s+Correct\s+Answer)?|Rationale)\s*:\s*/i.exec(text);
+  if(hideDuplicate&&opening&&opening[1].toUpperCase()===expected&&normalize(opening[2])===normalize(options[key])) text=text.slice(opening[0].length);
+  const header=/\bWhy\s+(?:the\s+)?(?:other\s+)?(?:answers|options|choices)\s+are\s+(?:wrong|incorrect)\s*:\s*/i.exec(text);
+  if(!header)return text;
+  const rest=text.slice(header.index+header[0].length);
+  const markers=[...rest.matchAll(/(?:^|(?<=\s))([A-D])[.)]\s+/g)];
+  const want=[...'ABCD'].filter(l=>l!==expected);
+  if(markers.length!==want.length || new Set(markers.map(m=>m[1])).size!==want.length || want.some(l=>!markers.some(m=>m[1]===l)) || rest.slice(0,markers[0].index).trim())return text;
+  const lines=markers.map((m,i)=>rest.slice(m.index,markers[i+1]?.index??rest.length).trim());
+  if(lines.some((s,i)=>!s.slice(markers[i][0].length).trim()))return text;
+  const lead=text.slice(0,header.index).trimEnd();
+  return (lead?lead+'\n\n':'')+header[0].trim()+'\n'+lines.join('\n');
+}
+
 export function makeVIP({$,L,esc,quizTeachingHtml,subHidden,adminMode,db,doc,runTransaction,render,getDocFromServer,setDoc,arrayUnion,me,isAdmin,sections,defaultSubs,setSubs}){
 const style=document.createElement('style');style.textContent=`
 .row[data-vip-quiz]{background:var(--teal);border-color:var(--teal);color:#fff}
@@ -175,7 +196,7 @@ async function vipResult(){
     await setDoc(doc(db,'profiles',u.uid),{bookmarks:{[VIP_STORE]:arrayUnion(...new Set(answered))}},{merge:true});
   }catch(e){saveErr='The answered-question IDs could not be saved. These questions may still appear under "Not answered before".';}
   if(!$('vip-clock')||$('itemview').style.display==='none'||!vipSection())return;
-  vipPanel('VIP Quiz result','<div class="qzscore">Score: '+score+' / '+r.qs.length+'</div>'+(saveErr?'<div class="amsg">'+esc(saveErr)+'</div>':'')+'<button type="button" class="go" id="vip-again">Build another VIP quiz</button>'+r.qs.map((q,i)=>'<div class="qcard"><div class="qnum">Question '+(i+1)+' · '+esc(q.sub)+'</div><p class="qstem">'+esc(q.body)+'</p>'+q.options.map((o,j)=>'<p class="qopt'+(j===q.answer?' ok':j===r.picks[i]?' no':'')+'"><b>'+L[j]+'.</b> '+esc(o)+'</p>').join('')+'<div class="qres" style="display:block"><div class="qverdict '+(r.picks[i]===q.answer?'ok':'no')+'">'+(r.picks[i]===q.answer?'Correct.':r.picks[i]<0?'No answer.':'Not correct.')+'</div><div class="qex vip-explanation">'+esc(q.explanation)+'</div>'+quizTeachingHtml(q.teaching,q.body)+'</div></div>').join(''));
+  vipPanel('VIP Quiz result','<div class="qzscore">Score: '+score+' / '+r.qs.length+'</div>'+(saveErr?'<div class="amsg">'+esc(saveErr)+'</div>':'')+'<button type="button" class="go" id="vip-again">Build another VIP quiz</button>'+r.qs.map((q,i)=>'<div class="qcard"><div class="qnum">Question '+(i+1)+' · '+esc(q.sub)+'</div><p class="qstem">'+esc(q.body)+'</p>'+q.options.map((o,j)=>'<p class="qopt'+(j===q.answer?' ok':j===r.picks[i]?' no':'')+'"><b>'+L[j]+'.</b> '+esc(o)+'</p>').join('')+'<div class="qres" style="display:block"><div class="qverdict '+(r.picks[i]===q.answer?'ok':'no')+'">'+(r.picks[i]===q.answer?'Correct.':r.picks[i]<0?'No answer.':'Not correct.')+'</div><div class="qex ok"><b>Correct answer: '+L[q.answer]+'.</b> '+esc(q.options[q.answer])+'</div><div class="qex vip-explanation">'+esc(vipExplanationLines(q,true))+'</div>'+quizTeachingHtml(q.teaching,q.body)+'</div></div>').join(''));
   $('vip-again').addEventListener('click',vipQuiz);
 }
 
