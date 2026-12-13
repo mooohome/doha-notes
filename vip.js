@@ -1,4 +1,4 @@
-// Pure presentation transform. Call only for VIP items, before the existing HTML escape/render step.
+// VIP-only presentation: recognize explicit distractor headings, never infer missing labels.
 export function vipExplanationLines(item, hideDuplicate=false) {
   let text=String(item?.explanation??'');
   const options=item?.options, key=item?.answer;
@@ -7,16 +7,21 @@ export function vipExplanationLines(item, hideDuplicate=false) {
   const normalize=s=>String(s).normalize('NFKC').replace(/[’‘]/g,"'").replace(/\s+/g,' ').replace(/[.:;\s]+$/,'').trim().toLowerCase();
   const opening=/^\s*Correct\s+Answer\s*:\s*([A-D])[.)]\s+([\s\S]*?)(?:\s+)(?:Explanation(?:\s+of\s+the\s+Correct\s+Answer)?|Rationale)\s*:\s*/i.exec(text);
   if(hideDuplicate&&opening&&opening[1].toUpperCase()===expected&&normalize(opening[2])===normalize(options[key])) text=text.slice(opening[0].length);
-  const header=/\bWhy\s+(?:the\s+)?(?:other\s+)?(?:answers|options|choices)\s+are\s+(?:wrong|incorrect)\s*:\s*/i.exec(text);
-  if(!header)return text;
-  const rest=text.slice(header.index+header[0].length);
-  const markers=[...rest.matchAll(/(?:^|(?<=\s))([A-D])[.)]\s+/g)];
-  const want=[...'ABCD'].filter(l=>l!==expected);
-  if(markers.length!==want.length || new Set(markers.map(m=>m[1])).size!==want.length || want.some(l=>!markers.some(m=>m[1]===l)) || rest.slice(0,markers[0].index).trim())return text;
-  const lines=markers.map((m,i)=>rest.slice(m.index,markers[i+1]?.index??rest.length).trim());
-  if(lines.some((s,i)=>!s.slice(markers[i][0].length).trim()))return text;
-  const lead=text.slice(0,header.index).trimEnd();
-  return (lead?lead+'\n\n':'')+header[0].trim()+'\n'+lines.join('\n');
+  const headers=[...text.matchAll(/\b(?:(?:Why\s+(?:the\s+)?(?:other\s+)?(?:answers|options|choices)\s+are\s+(?:wrong|incorrect))|(?:Explanation\s+of\s+(?:the\s+)?(?:wrong|incorrect)\s+(?:answers|options|choices)))\s*:?\s*(?=(?:\*\s+Incorrect\s+Answer\s*:\s*)?[A-D](?:[.)]\s|\s+is\s+wrong\s*:))/gi)];
+  if(headers.length>1)return text;
+  const listOnly=/(?<!\S)\*\s+Incorrect\s+Answer\s*:\s*[A-D][.)]\s+/i.exec(text);
+  if(!headers.length&&!listOnly)return text;
+  const start=headers.length?headers[0].index+headers[0][0].length:listOnly.index;
+  const rest=text.slice(start), marker=headers.length?/(?<!\S)(?:\*\s+Incorrect\s+Answer\s*:\s*)?([A-D])(?:[.)]\s+|\s+is\s+wrong\s*:\s*)/g:/(?<!\S)\*\s+Incorrect\s+Answer\s*:\s*([A-D])[.)]\s+/gi;
+  const markers=[...rest.matchAll(marker)];
+  const got=markers.map(m=>m[1].toUpperCase()).sort().join(''), wanted='ABCD'.replace(expected,'');
+  if(got!==wanted||!markers.length||rest.slice(0,markers[0].index).trim()||markers.some((m,i)=>!rest.slice(m.index+m[0].length,markers[i+1]?.index??rest.length).trim()))return text;
+  // Add only whitespace and keep list prefixes and wording intact.
+  for(const m of [...markers].reverse()){
+    const i=start+m.index;
+    if(i>0&&!/\n[\t ]*$/.test(text.slice(0,i)))text=text.slice(0,i)+'\n'+text.slice(i);
+  }
+  return text;
 }
 
 export function makeVIP({$,L,esc,quizTeachingHtml,subHidden,adminMode,db,doc,runTransaction,render,getDocFromServer,setDoc,arrayUnion,me,isAdmin,sections,defaultSubs,setSubs}){
@@ -201,4 +206,4 @@ async function vipResult(){
 }
 
 return {isAdmin:vipIsAdmin, active:()=>!!VIP_RUN, quit:vipQuit, quiz:vipQuiz, importPanel:vipImportPanel};
-}
+                                                                                                                                                                                 }
