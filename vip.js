@@ -13,7 +13,9 @@ const style=document.createElement('style');style.textContent=`
 #vip-run .eo-jump[aria-current]{border-color:#168478;box-shadow:inset 0 0 0 1px #168478}
 #vip-run .eo-jump.marked,#vip-run #vip-mark[aria-pressed=true]{background:#fff0d1;border-color:#d4912e}
 #vip-run .eo-next-row{display:grid;gap:8px} #vip-run .eo-next-row .go{margin:0} #vip-run .eo-next-row .go:disabled{background:#dae5e6;color:#586b73}
-.vip-explanation{white-space:pre-wrap}`;document.head.append(style);
+.vip-explanation{white-space:pre-wrap}
+#vip-import-paste{margin:14px 0 4px} #vip-import-paste label{display:block;font-weight:650;margin:10px 0}
+#vip-import-paste textarea{display:block;width:100%;padding:8px;border-radius:6px;border:1px solid #cbd9df}`;document.head.append(style);
 /* The private VIP bank does not share the standard MCQ pool or quiz history. */
 var VIP_MODULES=['Module 1','Module 2'], VIP_RUN=null;
 function vipIsAdmin(){ return !!(isAdmin()); }
@@ -45,21 +47,31 @@ function vipPanel(title, html){
 }
 function vipImportPanel(){
   var sec=vipSection();if(!sec||!adminMode())return;
-  vipPanel('Import VIP questions','<p>Import a reviewed JSON bank into the empty private VIP section. This does not change MCQ or Online Exam.</p><label>VIP bank file <input type="file" id="vip-file" accept=".json,application/json"></label><p role="status" id="vip-import-status"></p><button type="button" class="go" id="vip-save" disabled>Publish to VIP only</button>');
+  vipPanel('Import VIP questions','<p>Import a reviewed JSON bank into the empty private VIP section. This does not change MCQ or Online Exam.</p><label>VIP bank file <input type="file" id="vip-file" accept=".json,application/json"></label><details id="vip-import-paste"><summary>Paste two parts instead</summary><p>Paste part 1 and part 2 in order, then check the counts before publishing.</p><label>Part 1 <textarea id="vip-paste-first" rows="3" autocapitalize="off" spellcheck="false"></textarea></label><label>Part 2 <textarea id="vip-paste-second" rows="3" autocapitalize="off" spellcheck="false"></textarea></label><button type="button" class="go" id="vip-paste-check">Check pasted bank</button></details><p role="status" id="vip-import-status"></p><button type="button" class="go" id="vip-save" disabled>Publish to VIP only</button>');
   var f=$('vip-file'), b=$('vip-save'), msg=$('vip-import-status'), items=null;
+  var first=$('vip-paste-first'), second=$('vip-paste-second'), check=$('vip-paste-check'), fileGeneration=0;
+  function inspect(parsed){items=parsed;var counts=vipCounts(items);msg.textContent='Ready: Module 1: '+counts[0]+'; Module 2: '+counts[1]+'; total: '+items.length+'.';b.disabled=false;}
+  function reset(){fileGeneration++;items=null;b.disabled=true;msg.textContent='';}
+  [first,second].forEach(el=>el.addEventListener('input',()=>{if(el.disabled)return;f.value='';reset();}));
+  check.addEventListener('click',()=>{
+    if(!adminMode()||first.disabled)return;
+    f.value='';reset();
+    try{if(!first.value||!second.value)throw Error('Paste both parts of the same bank.');inspect(vipParseBatch(first.value+second.value));}
+    catch(e){msg.textContent='Could not prepare the VIP bank: '+e.message;}
+  });
   f.addEventListener('change',async()=>{
-    var file=f.files[0];items=null;b.disabled=true;msg.textContent='';
+    var file=f.files[0];reset();var generation=fileGeneration;first.value='';second.value='';
     if(!file)return;
     try{
       if(file.size>700000)throw Error('The file is too large.');
       var parsed=vipParseBatch(await file.text());
-      if(f.files[0]!==file)return;
-      items=parsed;var counts=vipCounts(items);msg.textContent='Ready: Module 1: '+counts[0]+'; Module 2: '+counts[1]+'; total: '+items.length+'.';b.disabled=false;
-    }catch(e){if(f.files[0]===file)msg.textContent='Could not prepare the VIP bank: '+e.message;}
+      if(f.files[0]!==file||generation!==fileGeneration)return;
+      inspect(parsed);
+    }catch(e){if(f.files[0]===file&&generation===fileGeneration)msg.textContent='Could not prepare the VIP bank: '+e.message;}
   });
   b.addEventListener('click',async()=>{
     if(!adminMode()||!items||b.disabled||vipSection()!==sec)return;
-    b.disabled=true;f.disabled=true;msg.textContent='Publishing to VIP…';
+    b.disabled=true;f.disabled=true;first.disabled=true;second.disabled=true;check.disabled=true;msg.textContent='Publishing to VIP…';
     try{
       var batch=items, ref=doc(db,'site','vipmcq');
       var subs=await runTransaction(db,async tx=>{
@@ -72,9 +84,9 @@ function vipImportPanel(){
         tx.set(ref,{items:batch,subs:next},{merge:true});return next;
       });
       if(!vipIsAdmin()||vipSection()!==sec)return;
-      sec.items=batch;setSubs(subs);render();
+      sec.items=batch;setSubs(subs);first.value='';second.value='';f.value='';$('vip-import-paste').open=false;render();
       var counts=vipCounts(batch);msg.textContent='Published to VIP only. Module 1: '+counts[0]+'; Module 2: '+counts[1]+'; total: '+batch.length+'.';
-    }catch(e){msg.textContent='Could not confirm publication. Check the VIP counts before retrying. '+e.message;f.disabled=false;}
+    }catch(e){msg.textContent='Could not confirm publication. Check the VIP counts before retrying. '+e.message;f.disabled=false;first.disabled=false;second.disabled=false;check.disabled=false;}
   });
 }
 function vipQuiz(){
@@ -120,4 +132,4 @@ function vipResult(){
 }
 
 return {isAdmin:vipIsAdmin, active:()=>!!VIP_RUN, quit:vipQuit, quiz:vipQuiz, importPanel:vipImportPanel};
-        }
+}
