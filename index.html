@@ -513,7 +513,7 @@ setTimeout(window.__hideLoader,10000);
 </script>
 <script type="module">
 import {createAz} from "./az-see.js";
-import {makeVIP,vipExplanationLines} from './vip.js?v=3';
+import {makeVIP,vipExplanationLines} from './vip.js?v=4';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, sendPasswordResetEmail, reauthenticateWithCredential, updatePassword, EmailAuthProvider, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, doc, getDoc, getDocFromServer, setDoc, collection, getDocs, addDoc, updateDoc, deleteDoc, query, orderBy, Bytes, serverTimestamp, onSnapshot, runTransaction, arrayUnion } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
@@ -3187,4 +3187,3 @@ navigator.serviceWorker.getRegistrations().then(function(rs){ rs.forEach(functio
 </script>
 </body>
   </html>
-
