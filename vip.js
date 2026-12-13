@@ -1,9 +1,10 @@
-export function makeVIP({$,L,esc,quizTeachingHtml,subHidden,adminMode,db,doc,runTransaction,render,isAdmin,sections,defaultSubs,setSubs}){
+export function makeVIP({$,L,esc,quizTeachingHtml,subHidden,adminMode,db,doc,runTransaction,render,getDocFromServer,setDoc,arrayUnion,me,isAdmin,sections,defaultSubs,setSubs}){
 const style=document.createElement('style');style.textContent=`
 .row[data-vip-quiz]{background:var(--teal);border-color:var(--teal);color:#fff}
 .row[data-vip-quiz] .cnt{color:#fff}
 #vip-builder{max-width:460px} #vip-builder label{display:block;font-weight:650;margin:16px 0 5px}
-#vip-builder select{width:100%;min-height:44px;padding:8px;border:1px solid #cbd9df;border-radius:8px;background:#fff;color:#172d3b;font:inherit}
+#vip-builder select,#vip-builder input{width:100%;min-height:44px;padding:8px;border:1px solid #cbd9df;border-radius:8px;background:#fff;color:#172d3b;font:inherit;box-sizing:border-box}
+#vip-builder .go:disabled{background:#dae5e6;color:#586b73;cursor:default}
 #vip-run fieldset{border:0;padding:0;min-width:0;margin:12px 0} #vip-run legend{font-weight:700;font-size:1.05rem;margin-bottom:12px;line-height:1.45}
 #vip-run .eo-topline{display:flex;justify-content:space-between;align-items:center;gap:12px;font-weight:700}
 #vip-run #vip-clock{font-variant-numeric:tabular-nums;background:#e3f3ef;color:#14554d;border-radius:20px;padding:5px 12px}
@@ -16,8 +17,29 @@ const style=document.createElement('style');style.textContent=`
 .vip-explanation{white-space:pre-wrap}
 #vip-import-paste{margin:14px 0 4px} #vip-import-paste label{display:block;font-weight:650;margin:10px 0}
 #vip-import-paste textarea{display:block;width:100%;padding:8px;border-radius:6px;border:1px solid #cbd9df}`;document.head.append(style);
-/* The private VIP bank does not share the standard MCQ pool or quiz history. */
-var VIP_MODULES=['Module 1','Module 2'], VIP_RUN=null;
+/* The private VIP bank does not share the standard MCQ pool or the standard quiz list. Finished VIP runs record only the answered question IDs in the owner's own profile doc (bookmarks.a_vipquiz, the same verified per-user write shape as Library marks) and feed the "Not answered before" option. IDs are content hashes: no titles or question text are stored. */
+var VIP_MODULES=['Module 1','Module 2'], VIP_RUN=null, VIP_ANSWERED=null, VIP_VIEW=0, VIP_STORE='a_vipquiz';
+function vipKey(it){
+  var s=it.sub+'|'+it.body,h=0;
+  for(var i=0;i<s.length;i++){h=(h*31+s.charCodeAt(i))>>>0;}
+  return it.sub+'#'+h.toString(36);
+}
+async function vipAnswered(){
+  var u=me(); if(!u||!vipIsAdmin())throw Error('Admin sign-in required.');
+  var snap=await getDocFromServer(doc(db,'profiles',u.uid)), set=Object.create(null);
+  var ids=snap.data()?.bookmarks?.[VIP_STORE];
+  if(Array.isArray(ids))ids.forEach(k=>{if(typeof k==='string')set[k]=true;});
+  return set;
+}
+function vipPool(scope,filter){
+  var pool=vipBank(scope);
+  if(filter==='unanswered'&&VIP_ANSWERED)pool=pool.filter(it=>!VIP_ANSWERED[vipKey(it)]);
+  return pool;
+}
+function vipMinutes(n){
+  var s=n*90,m=Math.floor(s/60),r=s%60;
+  return r?m+' min '+r+' sec':m+(m===1?' minute':' minutes');
+}
 function vipIsAdmin(){ return !!(isAdmin()); }
 function vipSection(){ return vipIsAdmin() ? sections().find(s=>s.id==='vipmcq') : null; }
 function vipCounts(items){return VIP_MODULES.map(n=>items.filter(it=>it.sub===n).length);}
@@ -89,19 +111,38 @@ function vipImportPanel(){
     }catch(e){msg.textContent='Could not confirm publication. Check the VIP counts before retrying. '+e.message;f.disabled=false;first.disabled=false;second.disabled=false;check.disabled=false;}
   });
 }
-function vipQuiz(){
+async function vipQuiz(){
   if(!vipSection())return;vipQuit();
+  var version=++VIP_VIEW;VIP_ANSWERED=null;
   var choices=VIP_MODULES.concat('both').map(v=>'<option value="'+v+'"'+(v==='both'?' selected':'')+'>'+ (v==='both'?'Both modules':v)+'</option>').join('');
-  vipPanel('VIP Quiz','<div id="vip-builder"><p>Build a timed quiz from the private VIP modules.</p><label for="vip-scope">Question bank</label><select id="vip-scope">'+choices+'</select><label for="vip-size">Block size</label><select id="vip-size"><option value="10">10 questions · 15 minutes</option><option value="20">20 questions · 30 minutes</option><option value="30">30 questions · 45 minutes</option></select><p role="status" id="vip-available"></p><button type="button" class="go" id="vip-start">Start VIP quiz</button></div>');
+  vipPanel('VIP Quiz','<div id="vip-builder"><p>Build a timed quiz from the private VIP modules. You get 1.5 minutes per question.</p><label for="vip-scope">Question bank</label><select id="vip-scope">'+choices+'</select><label for="vip-filter">Questions</label><select id="vip-filter"><option value="all" selected>All questions</option><option value="unanswered">Not answered before</option></select><label for="vip-count">Number of questions</label><input id="vip-count" type="number" min="1" step="1" value="10" inputmode="numeric"><p role="status" id="vip-available">Loading your VIP history…</p><button type="button" class="go" id="vip-start" disabled>Start VIP quiz</button></div>');
+  var histErr=false, history;
+  try{history=await vipAnswered();}catch(e){histErr=true;}
+  if(version!==VIP_VIEW||!vipSection())return;
+  VIP_ANSWERED=history||null;
+  var scope=$('vip-scope'),filter=$('vip-filter'),count=$('vip-count'),start=$('vip-start');
+  if(!scope||!filter||!count||!start)return;
   var update=()=>{
-    var count=vipBank($('vip-scope').value).length,size=+$('vip-size').value;
-    $('vip-available').textContent=count+' questions available'+(count<size?'. Choose a smaller block or a different bank.':'. The quiz submits at the end of the block.');
-    $('vip-start').disabled=count<size;
+    var all=vipBank(scope.value).length,pool=vipPool(scope.value,filter.value);
+    var n=count.valueAsNumber, valid=Number.isInteger(n)&&n>=1&&n<=pool.length;
+    count.max=pool.length;
+    var txt='';
+    if(filter.value==='unanswered'){
+      if(histErr){$('vip-available').textContent='VIP history could not be loaded. Reopen VIP Quiz to retry, or choose All questions.';start.disabled=true;return;}
+      txt=pool.length+' of '+all+' questions not answered before. ';
+      if(!pool.length)txt+='You have answered every question in this bank. Switch to All questions to practice again. ';
+    }else txt=all+' questions available. ';
+    if(pool.length){
+      if(valid)txt+=n+(n===1?' question':' questions')+' · '+vipMinutes(n)+'. The quiz submits at the end of the block.';
+      else txt+='Choose between 1 and '+pool.length+(pool.length===1?' question.':' questions.');
+    }
+    $('vip-available').textContent=txt;
+    start.disabled=!valid;
   };
-  $('vip-scope').addEventListener('change',update);$('vip-size').addEventListener('change',update);update();
-  $('vip-start').addEventListener('click',()=>{
-    var pool=vipBank($('vip-scope').value), n=+$('vip-size').value;
-    if(![10,20,30].includes(n)||pool.length<n)return;
+  scope.addEventListener('change',update);filter.addEventListener('change',update);count.addEventListener('input',update);update();
+  start.addEventListener('click',()=>{
+    var pool=vipPool(scope.value,filter.value), n=count.valueAsNumber;
+    if(!Number.isInteger(n)||n<1||n>pool.length||(filter.value==='unanswered'&&histErr))return;
     for(var i=pool.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]];}
     VIP_RUN={qs:pool.slice(0,n),picks:Array(n).fill(-1),marks:Array(n).fill(false),i:0,deadline:Date.now()+n*90000,timer:null};
     vipQuestion();
@@ -113,7 +154,7 @@ function vipQuestion(){
   clearInterval(r.timer);var q=r.qs[r.i], pick=r.picks[r.i], n=r.qs.length;
   var nav=r.qs.map((_,i)=>'<button type="button" class="eo-jump'+(r.picks[i]>=0?' answered':'')+(r.marks[i]?' marked':'')+'" data-vip-jump="'+i+'" aria-label="Question '+(i+1)+(r.picks[i]>=0?', answered':', unanswered')+(r.marks[i]?', marked':'')+'"'+(r.i===i?' aria-current="step"':'')+'>'+(i+1)+(r.marks[i]?'<span aria-hidden="true"> ⚑</span>':'')+'</button>').join('');
   var opts=q.options.map((o,i)=>'<label class="qopt'+(i===pick?' sel':'')+'"><input type="radio" name="vip-answer" value="'+i+'"'+(i===pick?' checked':'')+'><span><b>'+L[i]+'.</b> '+esc(o)+'</span></label>').join('');
-  vipPanel('VIP Quiz','<div id="vip-run"><div class="eo-topline"><span>Question '+(r.i+1)+' of '+n+'</span><span id="vip-clock" role="timer" aria-label="Time remaining"></span></div><div class="eo-navigation" role="group" aria-label="Go to question">'+nav+'</div><button type="button" class="eo-secondary" id="vip-mark" aria-pressed="'+r.marks[r.i]+'">'+(r.marks[r.i]?'Unmark':'Mark')+'</button><fieldset><legend tabindex="-1">'+esc(q.body)+'</legend>'+opts+'</fieldset><div class="eo-next-row">'+(r.i<n-1?'<button type="button" class="go" id="vip-next"'+(pick<0?' disabled':'')+'>Next</button>':'')+'<button type="button" class="eo-secondary" id="vip-finish">Finish and review</button></div><p>This private practice run is not saved.</p><button type="button" class="qzdel" id="vip-quit">Quit quiz</button></div>');
+  vipPanel('VIP Quiz','<div id="vip-run"><div class="eo-topline"><span>Question '+(r.i+1)+' of '+n+'</span><span id="vip-clock" role="timer" aria-label="Time remaining"></span></div><div class="eo-navigation" role="group" aria-label="Go to question">'+nav+'</div><button type="button" class="eo-secondary" id="vip-mark" aria-pressed="'+r.marks[r.i]+'">'+(r.marks[r.i]?'Unmark':'Mark')+'</button><fieldset><legend tabindex="-1">'+esc(q.body)+'</legend>'+opts+'</fieldset><div class="eo-next-row">'+(r.i<n-1?'<button type="button" class="go" id="vip-next"'+(pick<0?' disabled':'')+'>Next</button>':'')+'<button type="button" class="eo-secondary" id="vip-finish">Finish and review</button></div><p>Only the questions you answer are remembered privately on your account, so &ldquo;Not answered before&rdquo; can skip them. Scores and run details are not saved.</p><button type="button" class="qzdel" id="vip-quit">Quit quiz</button></div>');
   var tick=()=>{if(VIP_RUN!==r)return;if(!vipSection()||!$('vip-clock')){vipQuit();return;}var left=Math.ceil((r.deadline-Date.now())/1000);if(left<=0){vipResult();return;}$('vip-clock').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');};
   var live=()=>{if(VIP_RUN!==r)return false;if(Date.now()>=r.deadline){tick();return false;}return true;};
   $('ivbody').querySelectorAll('[name="vip-answer"]').forEach(el=>el.addEventListener('change',()=>{if(!live())return;r.picks[r.i]=+el.value;el.closest('fieldset').querySelectorAll('.qopt').forEach(x=>x.classList.toggle('sel',x.contains(el)));if($('vip-next'))$('vip-next').disabled=false;var btn=$('ivbody').querySelector('[aria-current=step]');btn.classList.add('answered');btn.setAttribute('aria-label','Question '+(r.i+1)+', answered'+(r.marks[r.i]?', marked':''));}));
@@ -124,10 +165,17 @@ function vipQuestion(){
   $('vip-quit').addEventListener('click',()=>{if(live()&&window.confirm('Quit this VIP quiz?'))vipQuiz();});
   $('ivbody').querySelector('legend').focus({preventScroll:true});r.timer=setInterval(tick,200);tick();
 }
-function vipResult(){
+async function vipResult(){
   var r=VIP_RUN;if(!r||!vipSection())return;vipQuit();
   var score=r.qs.filter((q,i)=>r.picks[i]===q.answer).length;
-  vipPanel('VIP Quiz result','<div class="qzscore">Score: '+score+' / '+r.qs.length+'</div><button type="button" class="go" id="vip-again">Build another VIP quiz</button>'+r.qs.map((q,i)=>'<div class="qcard"><div class="qnum">Question '+(i+1)+' · '+esc(q.sub)+'</div><p class="qstem">'+esc(q.body)+'</p>'+q.options.map((o,j)=>'<p class="qopt'+(j===q.answer?' ok':j===r.picks[i]?' no':'')+'"><b>'+L[j]+'.</b> '+esc(o)+'</p>').join('')+'<div class="qres" style="display:block"><div class="qverdict '+(r.picks[i]===q.answer?'ok':'no')+'">'+(r.picks[i]===q.answer?'Correct.':r.picks[i]<0?'No answer.':'Not correct.')+'</div><div class="qex vip-explanation">'+esc(q.explanation)+'</div>'+quizTeachingHtml(q.teaching,q.body)+'</div></div>').join(''));
+  var answered=r.qs.filter((q,i)=>r.picks[i]>=0).map(vipKey);
+  var saveErr='';
+  if(answered.length)try{
+    var u=me&&me();if(!u)throw Error('not signed in');
+    await setDoc(doc(db,'profiles',u.uid),{bookmarks:{[VIP_STORE]:arrayUnion(...new Set(answered))}},{merge:true});
+  }catch(e){saveErr='The answered-question IDs could not be saved. These questions may still appear under "Not answered before".';}
+  if(!$('vip-clock')||$('itemview').style.display==='none'||!vipSection())return;
+  vipPanel('VIP Quiz result','<div class="qzscore">Score: '+score+' / '+r.qs.length+'</div>'+(saveErr?'<div class="amsg">'+esc(saveErr)+'</div>':'')+'<button type="button" class="go" id="vip-again">Build another VIP quiz</button>'+r.qs.map((q,i)=>'<div class="qcard"><div class="qnum">Question '+(i+1)+' · '+esc(q.sub)+'</div><p class="qstem">'+esc(q.body)+'</p>'+q.options.map((o,j)=>'<p class="qopt'+(j===q.answer?' ok':j===r.picks[i]?' no':'')+'"><b>'+L[j]+'.</b> '+esc(o)+'</p>').join('')+'<div class="qres" style="display:block"><div class="qverdict '+(r.picks[i]===q.answer?'ok':'no')+'">'+(r.picks[i]===q.answer?'Correct.':r.picks[i]<0?'No answer.':'Not correct.')+'</div><div class="qex vip-explanation">'+esc(q.explanation)+'</div>'+quizTeachingHtml(q.teaching,q.body)+'</div></div>').join(''));
   $('vip-again').addEventListener('click',vipQuiz);
 }
 
