@@ -1,0 +1,46 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Review VIP explanation cleanup</title><main><h1>VIP explanation cleanup administration</h1><p id="s" role="status">Checking sign-in…</p><section id="panel" hidden><label for="p">Approved payload</label><textarea id="p" rows="5" autocomplete="off" spellcheck="false"></textarea><button id="check">Check payload and baseline</button><button id="apply" disabled>Apply approved fragment cleanup</button><button id="verify">Verify from server</button><pre id="read"></pre></section><a href="./">Main site</a></main><script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {getAuth,onAuthStateChanged} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {getFirestore,doc,getDocFromServer,runTransaction,Bytes,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+const app=initializeApp({"apiKey":"AIzaSyDEe2C2kGwBuvDYF4wuU9YVTRcIrz_Mu0I","authDomain":"doha-anesthesiology.firebaseapp.com","projectId":"doha-anesthesiology","storageBucket":"doha-anesthesiology.firebasestorage.app","messagingSenderId":"1076484208899","appId":"1:1076484208899:web:2b3e9d152197ae590c1136"}), ADMIN_UID='r2a6UAgZWhgIAfMVHbhaUHpFvwJ2';
+const db=getFirestore(app), auth=getAuth(app);
+const HASH='f5fb87d592a4a3a5be3ef44e15d5363f82ddf27b05595d43997ad639bb2d782c';
+const before='5bdcc0653f52c2b463e4b15c184309d3562bda57844f3ac67871f1ae329a7d2d',after='bc27a57ab1d1831b8f761e2ba5a6ba2bb7b50ef53d7437dce579be821a513379';
+const enc=new TextEncoder();
+export const hash=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)), x=>x.toString(16).padStart(2,'0')).join('');
+function sorted(x){if(Array.isArray(x))return x.map(sorted);if(x&&typeof x==='object')return Object.fromEntries(Object.keys(x).sort().map(k=>[k,sorted(x[k])]));return x;}
+export const digest=x=>hash(enc.encode(JSON.stringify(sorted(x))));
+export function id(q){const s=q.sub+'|'+q.body;let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return q.sub+'#'+h.toString(36);}
+export async function payload(bytes){
+ if(await hash(bytes)!==HASH)throw Error('File does not match the approved cleanup.');
+ const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+ if(p.bank!=='site/vipmcq'||p.canonical_items_before_sha256!==before||p.canonical_items_after_sha256!==after||p.rows.map(r=>r.index).join(',')!=='28,97,100,101,104,112,130,131,132,133,134,135,136,137')throw Error('Unexpected cleanup scope.');
+ return p;
+}
+export async function patch(items,p,exam){
+ if(!Array.isArray(items)||items.length!==139||new Set(items.map(id)).size!==139||await digest(items)!==before)throw Error('VIP bank baseline changed.');
+ const next=[...items], frozen=JSON.parse(exam);
+ if(frozen.length!==118)throw Error('Unexpected exam baseline.');
+ const stem=x=>String(x??'').toLowerCase().replace(/\s+/g,' ').trim();
+ for(const r of p.rows){
+  const a=items[r.index];if(a.sub!==r.sub||a.title!==r.title||await digest(a)!==r.before_hash||a.explanation!==r.before_explanation||typeof r.after_explanation!=='string'||!r.after_explanation.trim()||typeof r.fragment_text!=='string'||r.fragment_text.length!==r.fragment_chars||a.explanation!==r.after_explanation+' '+r.fragment_text)throw Error('Trailing boundary or question identity changed.');
+  if(frozen.some(q=>q.k===id(a)||stem(q.s??q.body??q.stem)===stem(a.body)))throw Error('Unexpected frozen exam match.');
+  const b={...a,explanation:r.after_explanation};if(id(a)!==id(b)||await digest(b)!==r.after_hash)throw Error('Unexpected resulting row.');
+  next[r.index]=b;
+ }
+ if(await digest(next)!==after)throw Error('Unexpected resulting VIP bank.');
+ return next;
+}
+const $=id=>document.getElementById(id), out=m=>$('s').textContent=m, admin=()=>auth.currentUser?.uid===ADMIN_UID;
+const [bank,meta,examRef]=[doc(db,'site','vipmcq'),doc(db,'site','content'),doc(db,'site','full-access-sections')];
+let staged=null, snapshot=null;
+function read([b,v,f]){const bank=b.data(),exam=f.data()?.examSnapshotV1;if(!admin()||!b.exists()||!v.exists()||typeof exam!=='string'||JSON.parse(exam).length!==118)throw Error('Required records or admin session missing.');const {items,...rest}=bank;return {items,rest,exam,version:v.data().updated?.toMillis?.()};}
+async function fingerprint(r){return {frozen:await hash(enc.encode(r.exam)),metadata:await digest(r.rest)};}
+const get=async()=>read(await Promise.all([bank,meta,examRef].map(getDocFromServer)));
+function reset(){staged=null;$('apply').disabled=true;}
+onAuthStateChanged(auth,()=>{reset();$('panel').hidden=!admin();out(admin()?'Enter the approved fragment cleanup payload.':'Sign-in is required.');});
+$('p').oninput=reset;$('check').onclick=async()=>{reset();try{const text=$('p').value.trim();if(text.length!==63340)throw Error('Payload length mismatch.');const p=await payload(Uint8Array.from(atob(text),x=>x.charCodeAt(0))),r=await get();await patch(r.items,p,r.exam);if(admin()&&$('p').value.trim()===text){snapshot=await fingerprint(r);staged=p;$('apply').disabled=false;out('Approved payload and current baseline match. No changes saved.');}}catch(e){out(e.message);}};
+$('apply').onclick=async()=>{if(!admin()||!staged)return;const p=staged;reset();$('p').value='';$('check').disabled=true;out('Checking current records and applying the approved correction…');try{await runTransaction(db,async tx=>{const r=read(await Promise.all([bank,meta,examRef].map(ref=>tx.get(ref))));const next=await patch(r.items,p,r.exam);if(!admin()||JSON.stringify(snapshot)!==JSON.stringify(await fingerprint(r)))throw Error('Session, bank metadata or frozen exam changed.');tx.update(bank,{items:next});tx.update(meta,{updated:serverTimestamp()});});out('Correction committed. Verify from server.');}catch(e){out('Commit not confirmed. Verify from server before retrying. '+(e.code||e.message));}finally{$('check').disabled=false;}};
+$('verify').onclick=async()=>{try{const r=await get(), f=await fingerprint(r), sha256=await digest(r.items), exact=r.items.length===139&&sha256===after;$('read').textContent=JSON.stringify({sha256,count:r.items.length,exact,version:r.version,frozenUnchanged:f.frozen===snapshot?.frozen,metadataUnchanged:f.metadata===snapshot?.metadata},null,2);out(exact?'Exact approved correction verified.':'Live contents are not at the approved after state.');}catch(e){out(e.message);}};
+
+</script></html>
