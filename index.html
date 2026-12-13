@@ -1667,6 +1667,7 @@ function loadContent(){
     DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='vipmcq'});
     if(SUBS && SUBS.vipmcq) delete SUBS.vipmcq;
     if(me && me.uid===ADMIN_UID){ var vpd=rr[3]; SUBS.vipmcq=(vpd&&vpd.exists&&vpd.exists()&&vpd.data().subs)?vpd.data().subs:JSON.parse(JSON.stringify(SUBSECTIONS.vipmcq)); var vci=DATA.sections.findIndex(function(x){return x.id==='calculators'}); DATA.sections.splice(vci>-1?vci+1:DATA.sections.length,0,{id:'vipmcq',title:'VIP MCQ',items:(vpd&&vpd.exists&&vpd.exists()?(vpd.data().items||[]):[])}); }
+    if(!(DATA.sections||[]).some(function(x){return x.id==='dohacourses'})){ var dci=DATA.sections.findIndex(function(x){return x.id==='vipmcq'}); if(dci<0) dci=DATA.sections.findIndex(function(x){return x.id==='calculators'}); DATA.sections.splice(dci>-1?dci+1:DATA.sections.length,0,{id:'dohacourses',title:'Doha’s Courses',items:[]}); }
     if(pr && TIER==='full'){
       privateSectionsReady=true;
       EO_PRIVATE_POOL=null;
@@ -3073,3 +3074,4 @@ if('serviceWorker' in navigator){
 </script>
 </body>
   </html>
+
