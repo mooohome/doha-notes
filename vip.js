@@ -24,6 +24,51 @@ export function vipExplanationLines(item, hideDuplicate=false) {
   return text;
 }
 
+// VIP response formatting only. Never infer an option from prose or position.
+export function vipReviewParts(item) {
+  const text=String(item?.explanation??''), options=item?.options, key=item?.answer;
+  if(!Array.isArray(options)||options.length!==4||!Number.isInteger(key)||key<0||key>3)return null;
+  const correct='ABCD'[key];
+  const norm=s=>String(s).normalize('NFKC').replace(/[’‘]/g,"'").replace(/\s+/g,' ').replace(/[.:;\s]+$/,'').trim().toLowerCase();
+  const headings=[...text.matchAll(/\b(?:Why\s+(?:the\s+)?(?:other\s+)?(?:answers|options|choices)\s+are\s+(?:wrong|incorrect)|Explanation\s+of\s+(?:the\s+)?(?:wrong|incorrect)\s+(?:answers|options|choices))\s*:?\s*(?=(?:\*\s+Incorrect\s+Answer\s*:\s*)?[A-D](?:[.)]\s|\s+is\s+wrong\s*:))/gi)];
+  const list=/(?<!\S)\*\s+Incorrect\s+Answer\s*:\s*[A-D][.)]\s+/i.exec(text);
+  if(headings.length>1)return null;
+  function entries(s,rx,want){
+    const marks=[...s.matchAll(rx)], keys=marks.map(m=>m[1].toUpperCase());
+    if(!marks.length||keys.slice().sort().join('')!==want||s.slice(0,marks[0].index).trim())return null;
+    const parts=marks.map((m,i)=>s.slice(m.index+m[0].length,marks[i+1]?.index??s.length).trim());
+    if(parts.some(s=>!s))return null;
+    return Object.fromEntries(keys.map((k,i)=>[k,parts[i]]));
+  }
+  if(headings.length||list){
+    const stop=headings[0]?.index??list.index;
+    const start=stop+(headings[0]?.[0].length??0);
+    const marker=headings.length?/(?<!\S)(?:\*\s+Incorrect\s+Answer\s*:\s*)?([A-D])(?:[.)]\s+|\s+is\s+wrong\s*:\s*)/g:/(?<!\S)\*\s+Incorrect\s+Answer\s*:\s*([A-D])[.)]\s+/gi;
+    const parts=entries(text.slice(start),marker,'ABCD'.replace(correct,''));
+    const open=/^\s*Correct\s+Answer\s*:?\s+([A-D])[.)]\s+/i.exec(text);
+    if(!parts||!open||open[1].toUpperCase()!==correct||open[0].length>=stop)return null;
+    let rationale=text.slice(open[0].length,stop).trim();
+    const duplicate=/^([\s\S]+?)\s+(?:Explanation(?:\s+of\s+the\s+Correct\s+Answer)?|Rationale)\s*:?\s+/i.exec(rationale);
+    if(duplicate&&norm(duplicate[1])===norm(options[key])&&rationale.slice(duplicate[0].length).trim())rationale=rationale.slice(duplicate[0].length).trim();
+    if(!rationale)return null;
+    parts[correct]=rationale;
+    return 'ABCD'.split('').map(k=>parts[k]);
+  }
+  // An alternate import shape uses four separately and explicitly labeled rationales.
+  const top=/^\s*Correct\s+Answer\s*:\s*([A-D])\b\s*(?:Explanations?\s*:\s*)?(?:[*•]\s*)?(?:\r?\n\s*)+(?=Rationale\s+for\b)/i.exec(text);
+  if(!top||top[1].toUpperCase()!==correct)return null;
+  const parts=entries(text.slice(top[0].length),/(?:(?<!\S)[*•][\t ]*(?:\r?\n[\t ]*)+|^|(?<=\n))[\t ]*Rationale\s+for\s+([A-D])\s*:\s*/gi,'ABCD');
+  return parts?'ABCD'.split('').map(k=>parts[k]):null;
+}
+export function vipReviewHtml(item,esc){
+  const parts=vipReviewParts(item), key=item?.answer;
+  if(!parts){
+    const option=item?.options?.[key];
+    return (option!=null?'<div class="qex ok"><b>Correct answer: '+('ABCD'[key]??'')+'.</b> '+esc(option)+'</div>':'')+(item?.explanation?'<div class="qex vip-explanation">'+esc(vipExplanationLines(item))+'</div>':'');
+  }
+  return parts.map((text,i)=>'<div class="qex vip-explanation'+(i===key?' ok':'')+'"><b>'+'ABCD'[i]+(i===key?' (correct answer)':'')+'.</b> '+esc(text)+'</div>').join('');
+}
+
 export function makeVIP({$,L,esc,quizTeachingHtml,subHidden,adminMode,db,doc,runTransaction,render,getDocFromServer,setDoc,arrayUnion,me,isAdmin,sections,defaultSubs,setSubs}){
 const style=document.createElement('style');style.textContent=`
 .row[data-vip-quiz]{background:var(--teal);border-color:var(--teal);color:#fff}
@@ -201,9 +246,9 @@ async function vipResult(){
     await setDoc(doc(db,'profiles',u.uid),{bookmarks:{[VIP_STORE]:arrayUnion(...new Set(answered))}},{merge:true});
   }catch(e){saveErr='The answered-question IDs could not be saved. These questions may still appear under "Not answered before".';}
   if(!$('vip-clock')||$('itemview').style.display==='none'||!vipSection())return;
-  vipPanel('VIP Quiz result','<div class="qzscore">Score: '+score+' / '+r.qs.length+'</div>'+(saveErr?'<div class="amsg">'+esc(saveErr)+'</div>':'')+'<button type="button" class="go" id="vip-again">Build another VIP quiz</button>'+r.qs.map((q,i)=>'<div class="qcard"><div class="qnum">Question '+(i+1)+' · '+esc(q.sub)+'</div><p class="qstem">'+esc(q.body)+'</p>'+q.options.map((o,j)=>'<p class="qopt'+(j===q.answer?' ok':j===r.picks[i]?' no':'')+'"><b>'+L[j]+'.</b> '+esc(o)+'</p>').join('')+'<div class="qres" style="display:block"><div class="qverdict '+(r.picks[i]===q.answer?'ok':'no')+'">'+(r.picks[i]===q.answer?'Correct.':r.picks[i]<0?'No answer.':'Not correct.')+'</div><div class="qex ok"><b>Correct answer: '+L[q.answer]+'.</b> '+esc(q.options[q.answer])+'</div><div class="qex vip-explanation">'+esc(vipExplanationLines(q,true))+'</div>'+quizTeachingHtml(q.teaching,q.body)+'</div></div>').join(''));
+  vipPanel('VIP Quiz result','<div class="qzscore">Score: '+score+' / '+r.qs.length+'</div>'+(saveErr?'<div class="amsg">'+esc(saveErr)+'</div>':'')+'<button type="button" class="go" id="vip-again">Build another VIP quiz</button>'+r.qs.map((q,i)=>'<div class="qcard"><div class="qnum">Question '+(i+1)+' · '+esc(q.sub)+'</div><p class="qstem">'+esc(q.body)+'</p>'+q.options.map((o,j)=>'<p class="qopt'+(j===q.answer?' ok':j===r.picks[i]?' no':'')+'"><b>'+L[j]+'.</b> '+esc(o)+'</p>').join('')+'<div class="qres" style="display:block"><div class="qverdict '+(r.picks[i]===q.answer?'ok':'no')+'">'+(r.picks[i]===q.answer?'Correct.':r.picks[i]<0?'No answer.':'Not correct.')+'</div>'+vipReviewHtml(q,esc)+quizTeachingHtml(q.teaching,q.body)+'</div></div>').join(''));
   $('vip-again').addEventListener('click',vipQuiz);
 }
 
 return {isAdmin:vipIsAdmin, active:()=>!!VIP_RUN, quit:vipQuit, quiz:vipQuiz, importPanel:vipImportPanel};
-                                                                                                                                                                                 }
+                                                                                                          }
