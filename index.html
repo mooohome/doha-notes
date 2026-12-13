@@ -2,10 +2,12 @@
 :root{--bg:#f4f8fa;--card:#fff;--ink:#12202b;--mut:#5b6b78;--acc:#0f2a3d;--teal:#1b9c8f;--line:#dfe8ee}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.55 -apple-system,system-ui,"Segoe UI",Roboto,"Noto Naskh Arabic",sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
-header{background:var(--acc);color:#fff;padding:calc(14px + env(safe-area-inset-top)) 16px 14px;position:sticky;top:0;z-index:5}
+header{background:var(--acc);color:#fff;padding:calc(6px + env(safe-area-inset-top)) 16px 12px;position:sticky;top:0;z-index:5}
 header h1{margin:0;font-size:20px}
 .brand{display:flex;align-items:center;gap:10px;padding-right:76px}
+header .brand{padding-right:96px}
 .brand h1{font-size:18px}
+header .brand h1{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .betaw{margin:4px 0 0}
 .beta{display:inline-block;font-size:11px;font-weight:600;letter-spacing:.3px;color:#5fd0c5;border:1px solid #5fd0c5;border-radius:999px;padding:1px 8px;white-space:nowrap}
 .logo{width:36px;height:34px;flex:none}
@@ -14,7 +16,7 @@ header h1{margin:0;font-size:20px}
 .authbrand .logo{width:44px;height:41px}
 header small{color:#a9c4d3}
 #q{width:100%;margin-top:10px;padding:10px 12px;border-radius:10px;border:0;font:inherit}
-#signout{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;background:none;border:1px solid #4a6a7d;color:#cfe2ec;border-radius:8px;padding:4px 10px;font-size:13px}
+#signout{position:absolute;top:calc(70px + env(safe-area-inset-top));right:94px;background:none;border:1px solid #4a6a7d;color:#cfe2ec;border-radius:8px;padding:3px 7px;font-size:12px}
 #forgot{background:none;border:0;color:#2a9d8f;font-size:13px;margin-top:6px;cursor:pointer;text-decoration:underline}
 .plab{display:block;font-size:12.5px;color:#445566;margin:12px 0 5px;font-weight:600}
 .pval{font-size:14px;color:#223344;margin-bottom:4px}
@@ -417,7 +419,98 @@ body:has(#itemview.qz-exam-only) #app{visibility:hidden;}
 .upd-actions{display:flex;gap:6px;flex:none}
 .upd-actions button{font:inherit;cursor:pointer;border-radius:999px;padding:6px 14px;font-weight:600;font-size:13px;border:0}
 #upd-reload{background:var(--teal);color:#fff}
-#upd-later{background:#eef2f5;color:var(--ink)}</style></head><body><div id="auth" style="display:none"><div class="card"><div class="brand authbrand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Doha's anesthesiology</h1></div><div class="betaw" style="margin:-6px 0 10px 4px"><span class="beta" style="color:#2a9d8f;border-color:#2a9d8f">Beta version</span></div><p class="sub">Sign in or create a free profile to view the content.</p><div class="tabs"><button id="tab-in" class="on">Sign in</button><button id="tab-up">Create account</button></div><div id="upfields" style="display:none"><label>First name</label><input class="in" id="fn" autocomplete="given-name"><label>Family name</label><input class="in" id="ln" autocomplete="family-name"><label for="reg-region">Region</label><select class="in" id="reg-region" required><option value="">Choose your region</option><option value="EG">Egypt</option><option value="SA">Saudi Arabia</option><option value="US">USA</option><option value="OTHER">Others</option></select><div id="reg-code"><label for="icode">Invite code (optional)</label><input class="in" id="icode" autocomplete="off"></div><p class="hint">For automatic Full Access in Egypt or Saudi Arabia, Cloudflare and proxycheck.io check the network country and VPN status. The lookup does not receive your email or password and is configured not to store your IP address.</p><p class="hint" id="reg-hint" aria-live="polite">Choose your region to see how access works.</p></div><label>Email</label><input class="in" id="em" type="email" autocomplete="email"><label>Password</label><input class="in" id="pw" type="password" autocomplete="current-password"><p class="hint" id="pwhint" style="display:none">At least 8 characters with at least one capital letter.</p><button class="go" id="go">Sign in</button><button id="forgot">Forgot password?</button><div class="amsg" id="amsg"></div><div id="vbox" style="display:none"><h3 style="margin:14px 0 6px">Check your email to verify.</h3><p class="sub" id="vtext"></p><p class="hint" style="display:block">Open the link, then come back and tap the button below. Check your spam folder if you do not see it.</p><button class="go" id="v-done">I have verified my email</button><button class="go" id="v-resend" style="background:none;border:1px solid #2a9d8f;color:#2a9d8f;margin-top:8px">Send the email again</button><button id="v-out" style="background:none;border:0;color:#6b7c88;font-size:13px;margin-top:10px;text-decoration:underline">Sign out</button><div class="amsg" id="vmsg"></div></div></div><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="app" style="display:none"><div class="refbar"><span>To get the latest updates, always refresh the website.</span><button type="button" aria-label="Refresh" onclick="hardRefresh()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button></div><header><div class="brand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1 id="t">Doha's anesthesiology</h1></div><div class="betaw"><span class="beta">Beta version</span></div><small id="u"></small><button id="signout">Sign out</button><input id="q" type="search" placeholder="Search" autocomplete="off"></header><nav id="nav"></nav><div id="admin"><h3>Add content</h3><div id="editmodebar"><span class="emlabel">Edit mode</span><button type="button" id="editmodebtn" aria-label="Edit mode" aria-pressed="false" aria-describedby="editmodehint">Off</button><small id="editmodehint" class="hint" style="display:block;flex-basis:100%">Turn on to manage sections and edit supported items. Turn off to return to the usual site layout.</small></div><label>Section</label><select class="in" id="a-sec"></select><label>Title</label><input class="in" id="a-title"><div id="subfield" style="display:none"><label>Subsection (optional, e.g. Migraine and Headache)</label><input class="in" id="a-sub" type="text"></div><label>Text</label><textarea class="in" id="a-body" rows="4"></textarea><label>Link (YouTube, audio or web link, optional)</label><input class="in" id="a-url" type="url"><label id="a-file-label" for="a-file">File (video, audio or image, optional)</label><input class="in" id="a-file" type="file" accept="video/*,audio/*,image/*,application/pdf"><p id="a-shared-note" class="hint" style="display:none">All members sections accept text and links. Use a Full Access section for uploaded files.</p><div id="mcqdest" style="display:none"><label>1. Which subsection does it go in?</label><select class="in" id="a-dest"></select><div id="a-destnew" style="display:none"><label>New subsection name</label><input class="in" id="a-destname" placeholder="e.g. Obstetric anesthesia"><label>Inside</label><select class="in" id="a-destparent"></select></div></div><div id="mcqfields"><label>2. Options (one per line)</label><textarea class="in" id="a-opts" rows="4"></textarea><label>Correct answer &mdash; tap the option itself</label><div class="picklist" id="a-pick"></div><label>Explanation (shown after Submit)</label><textarea class="in" id="a-expl" rows="2"></textarea><label>Teaching point (optional, shown after Submit)</label><textarea class="in" id="a-teach" rows="2"></textarea><div id="pqfields"><label>More details link (optional, shown after Submit)</label><input class="in" id="a-more" type="url" placeholder="https://"></div></div><label id="a-library-replace-row" style="display:none"><input type="checkbox" id="a-library-replace"> Replace the current Library catalog with this PDF. Existing PDF files are retained.</label><button class="go" id="a-go">Add</button><div class="amsg" id="a-msg"></div><hr><h3>Study files</h3><p class="hint">Copies the question sets, the ventilator chapter and its figures into the protected database. Safe to run again.</p><button class="go" id="imp-go">Import study files</button><div class="amsg" id="imp-msg"></div><hr><h3>Add one file from this device</h3><p class="hint">Saves one study or picture quiz file from this device straight into the protected database. The file name must match its manifest entry exactly (for example picquiz-13.json). The file never goes to the public site.</p><input class="in" id="dev-file" type="file" accept=".json,application/json"><button class="go" id="dev-go">Import from this device</button><div class="amsg" id="dev-msg"></div><label>Remove a file from the database (type its exact file name)</label><input class="in" id="del-name" placeholder="picquiz-13.json"><button class="go" id="del-go">Remove from database</button><div class="amsg" id="del-msg"></div><hr><h3>Invite code</h3><p class="hint">New registrations need this code for full access. Without a code they can still register and read Mnemonics, Case discussion, Journals, Youtube Education, Anesthesia Links and Anesthesia in Arabic. Change it any time; existing accounts keep working.</p><label>Invite code</label><input class="in" id="inv-code" autocomplete="off"><button class="go" id="inv-go">Save invite code</button><div class="amsg" id="inv-msg"></div></div><main id="main"><div class="empty">Loading...</div></main><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="itemview"><div class="ivhead"><button id="ivback">&larr; Back</button><span id="ivtitle"></span></div><div class="ivbody" id="ivbody"></div><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="zoom"><button aria-label="Close">&times;</button><img alt=""></div><script src="calculators.js"></script>
+#upd-later{background:#eef2f5;color:var(--ink)}#trilogo{position:absolute;top:calc(2px + env(safe-area-inset-top));right:4px;width:80px;height:80px;border-radius:18px;pointer-events:none}
+#loader{position:fixed;inset:0;z-index:100;background:#050510;transition:opacity .45s ease}
+#loader.hide{opacity:0;pointer-events:none}
+#loadtri{position:absolute;inset:0;width:100%;height:100%;display:block}
+</style></head><body><div id="loader"><canvas id="loadtri"></canvas></div><div id="auth" style="display:none"><div class="card"><div class="brand authbrand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Doha's anesthesiology</h1></div><div class="betaw" style="margin:-6px 0 10px 4px"><span class="beta" style="color:#2a9d8f;border-color:#2a9d8f">Beta version</span></div><p class="sub">Sign in or create a free profile to view the content.</p><div class="tabs"><button id="tab-in" class="on">Sign in</button><button id="tab-up">Create account</button></div><div id="upfields" style="display:none"><label>First name</label><input class="in" id="fn" autocomplete="given-name"><label>Family name</label><input class="in" id="ln" autocomplete="family-name"><label for="reg-region">Region</label><select class="in" id="reg-region" required><option value="">Choose your region</option><option value="EG">Egypt</option><option value="SA">Saudi Arabia</option><option value="US">USA</option><option value="OTHER">Others</option></select><div id="reg-code"><label for="icode">Invite code (optional)</label><input class="in" id="icode" autocomplete="off"></div><p class="hint">For automatic Full Access in Egypt or Saudi Arabia, Cloudflare and proxycheck.io check the network country and VPN status. The lookup does not receive your email or password and is configured not to store your IP address.</p><p class="hint" id="reg-hint" aria-live="polite">Choose your region to see how access works.</p></div><label>Email</label><input class="in" id="em" type="email" autocomplete="email"><label>Password</label><input class="in" id="pw" type="password" autocomplete="current-password"><p class="hint" id="pwhint" style="display:none">At least 8 characters with at least one capital letter.</p><button class="go" id="go">Sign in</button><button id="forgot">Forgot password?</button><div class="amsg" id="amsg"></div><div id="vbox" style="display:none"><h3 style="margin:14px 0 6px">Check your email to verify.</h3><p class="sub" id="vtext"></p><p class="hint" style="display:block">Open the link, then come back and tap the button below. Check your spam folder if you do not see it.</p><button class="go" id="v-done">I have verified my email</button><button class="go" id="v-resend" style="background:none;border:1px solid #2a9d8f;color:#2a9d8f;margin-top:8px">Send the email again</button><button id="v-out" style="background:none;border:0;color:#6b7c88;font-size:13px;margin-top:10px;text-decoration:underline">Sign out</button><div class="amsg" id="vmsg"></div></div></div><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="app" style="display:none"><div class="refbar"><span>To get the latest updates, always refresh the website.</span><button type="button" aria-label="Refresh" onclick="hardRefresh()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button></div><header><div class="brand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1 id="t">Doha's anesthesiology</h1></div><div class="betaw"><span class="beta">Beta version</span></div><small id="u"></small><canvas id="trilogo" aria-hidden="true"></canvas><button id="signout">Sign out</button><input id="q" type="search" placeholder="Search" autocomplete="off"></header><nav id="nav"></nav><div id="admin"><h3>Add content</h3><div id="editmodebar"><span class="emlabel">Edit mode</span><button type="button" id="editmodebtn" aria-label="Edit mode" aria-pressed="false" aria-describedby="editmodehint">Off</button><small id="editmodehint" class="hint" style="display:block;flex-basis:100%">Turn on to manage sections and edit supported items. Turn off to return to the usual site layout.</small></div><label>Section</label><select class="in" id="a-sec"></select><label>Title</label><input class="in" id="a-title"><div id="subfield" style="display:none"><label>Subsection (optional, e.g. Migraine and Headache)</label><input class="in" id="a-sub" type="text"></div><label>Text</label><textarea class="in" id="a-body" rows="4"></textarea><label>Link (YouTube, audio or web link, optional)</label><input class="in" id="a-url" type="url"><label id="a-file-label" for="a-file">File (video, audio or image, optional)</label><input class="in" id="a-file" type="file" accept="video/*,audio/*,image/*,application/pdf"><p id="a-shared-note" class="hint" style="display:none">All members sections accept text and links. Use a Full Access section for uploaded files.</p><div id="mcqdest" style="display:none"><label>1. Which subsection does it go in?</label><select class="in" id="a-dest"></select><div id="a-destnew" style="display:none"><label>New subsection name</label><input class="in" id="a-destname" placeholder="e.g. Obstetric anesthesia"><label>Inside</label><select class="in" id="a-destparent"></select></div></div><div id="mcqfields"><label>2. Options (one per line)</label><textarea class="in" id="a-opts" rows="4"></textarea><label>Correct answer &mdash; tap the option itself</label><div class="picklist" id="a-pick"></div><label>Explanation (shown after Submit)</label><textarea class="in" id="a-expl" rows="2"></textarea><label>Teaching point (optional, shown after Submit)</label><textarea class="in" id="a-teach" rows="2"></textarea><div id="pqfields"><label>More details link (optional, shown after Submit)</label><input class="in" id="a-more" type="url" placeholder="https://"></div></div><label id="a-library-replace-row" style="display:none"><input type="checkbox" id="a-library-replace"> Replace the current Library catalog with this PDF. Existing PDF files are retained.</label><button class="go" id="a-go">Add</button><div class="amsg" id="a-msg"></div><hr><h3>Study files</h3><p class="hint">Copies the question sets, the ventilator chapter and its figures into the protected database. Safe to run again.</p><button class="go" id="imp-go">Import study files</button><div class="amsg" id="imp-msg"></div><hr><h3>Add one file from this device</h3><p class="hint">Saves one study or picture quiz file from this device straight into the protected database. The file name must match its manifest entry exactly (for example picquiz-13.json). The file never goes to the public site.</p><input class="in" id="dev-file" type="file" accept=".json,application/json"><button class="go" id="dev-go">Import from this device</button><div class="amsg" id="dev-msg"></div><label>Remove a file from the database (type its exact file name)</label><input class="in" id="del-name" placeholder="picquiz-13.json"><button class="go" id="del-go">Remove from database</button><div class="amsg" id="del-msg"></div><hr><h3>Invite code</h3><p class="hint">New registrations need this code for full access. Without a code they can still register and read Mnemonics, Case discussion, Journals, Youtube Education, Anesthesia Links and Anesthesia in Arabic. Change it any time; existing accounts keep working.</p><label>Invite code</label><input class="in" id="inv-code" autocomplete="off"><button class="go" id="inv-go">Save invite code</button><div class="amsg" id="inv-msg"></div></div><main id="main"><div class="empty">Loading...</div></main><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="itemview"><div class="ivhead"><button id="ivback">&larr; Back</button><span id="ivtitle"></span></div><div class="ivbody" id="ivbody"></div><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="zoom"><button aria-label="Close">&times;</button><img alt=""></div><script src="calculators.js"></script>
+<script>
+(function(){
+var TWO_PI=Math.PI*2;
+function triangle(r,spin){var p=[];for(var k=0;k<3;k++){var a=spin+TWO_PI*k/3;p.push([r*Math.cos(a),r*Math.sin(a),0]);}return p;}
+function rotX(a){var c=Math.cos(a),s=Math.sin(a);return[[1,0,0],[0,c,-s],[0,s,c]];}
+function rotY(a){var c=Math.cos(a),s=Math.sin(a);return[[c,0,s],[0,1,0],[-s,0,c]];}
+function mul(A,B){return A.map(function(r,i){return B[0].map(function(_,j){return r[0]*B[0][j]+r[1]*B[1][j]+r[2]*B[2][j];});});}
+function apply(m,p){return[p[0]*m[0][0]+p[1]*m[0][1]+p[2]*m[0][2],p[0]*m[1][0]+p[1]*m[1][1]+p[2]*m[1][2],p[0]*m[2][0]+p[1]*m[2][1]+p[2]*m[2][2]];}
+var tris=[
+  {r:1.55,color:[0,220,255],spd:[0.45,0.60,0.25],spin:0.0},
+  {r:1.05,color:[255,176,32],spd:[-0.55,0.35,0.50],spin:0.6},
+  {r:0.58,color:[236,72,220],spd:[0.65,-0.50,-0.40],spin:1.1}
+];
+var LOOP=8000;
+function startTri(cv,fixedSize){
+  if(!cv) return {stop:function(){}};
+  var ctx=cv.getContext('2d'),W,H,DPR,run=true;
+  function resize(){
+    if(fixedSize){ DPR=2; W=cv.width=fixedSize; H=cv.height=fixedSize; }
+    else{
+      DPR=Math.min(window.devicePixelRatio||1,2);
+      var r=cv.getBoundingClientRect();
+      W=cv.width=Math.max(2,Math.round(r.width*DPR));
+      H=cv.height=Math.max(2,Math.round(r.height*DPR));
+    }
+  }
+  resize(); window.addEventListener('resize',resize);
+  function project(pts,dist,scale){return pts.map(function(p){var z=p[2]+dist,f=scale*dist/z;return[W/2+p[0]*f,H/2-p[1]*f,z];});}
+  function draw(now){
+    if(!run) return;
+    var t=(now%LOOP)/LOOP;
+    ctx.fillStyle='#050510';
+    ctx.fillRect(0,0,W,H);
+    var g=mul(rotY(TWO_PI*t*0.5),rotX(0.35*Math.sin(TWO_PI*t)));
+    var dist=4.2;
+    ctx.lineWidth=1*DPR;
+    [1.55,1.05,0.58].forEach(function(rr){
+      ctx.beginPath();
+      var ring=[];
+      for(var k=0;k<64;k++){var th=TWO_PI*k/64;ring.push(apply(g,[rr*Math.cos(th),rr*Math.sin(th),0]));}
+      var pr=project(ring,dist,Math.min(W,H)*0.347);
+      pr.forEach(function(p,i){ i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]); });
+      ctx.closePath();
+      ctx.strokeStyle='rgba(60,60,90,0.5)';
+      ctx.stroke();
+    });
+    ctx.lineJoin='round';
+    ctx.lineCap='round';
+    tris.forEach(function(tr){
+      var base=triangle(tr.r,tr.spin+TWO_PI*t*tr.spd[2]);
+      var R=mul(rotY(TWO_PI*t*tr.spd[1]),rotX(TWO_PI*t*tr.spd[0]));
+      var pts=base.map(function(p){return apply(R,p);}).map(function(p){return apply(g,p);});
+      var zMean=(pts[0][2]+pts[1][2]+pts[2][2])/3+dist;
+      var bright=Math.min(1.35,Math.max(0.55,1.25-(zMean-dist)*0.25));
+      var c=tr.color.map(function(ch){return Math.min(255,Math.round(ch*bright));});
+      var pr=project(pts,dist,Math.min(W,H)*0.347);
+      ctx.shadowColor='rgba('+c[0]+','+c[1]+','+c[2]+',0.9)';
+      ctx.shadowBlur=18*DPR;
+      ctx.strokeStyle='rgb('+c[0]+','+c[1]+','+c[2]+')';
+      ctx.lineWidth=2.5*DPR;
+      ctx.beginPath();
+      pr.forEach(function(p,i){ i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]); });
+      ctx.closePath();
+      ctx.stroke();
+      ctx.stroke();
+      ctx.shadowBlur=12*DPR;
+      ctx.fillStyle='rgb('+Math.min(255,c[0]+40)+','+Math.min(255,c[1]+40)+','+Math.min(255,c[2]+40)+')';
+      pr.forEach(function(p){ctx.beginPath();ctx.arc(p[0],p[1],4*DPR,0,TWO_PI);ctx.fill();});
+      ctx.shadowBlur=0;
+    });
+    requestAnimationFrame(draw);
+  }
+  requestAnimationFrame(draw);
+  return {stop:function(){run=false;}};
+}
+var lt=startTri(document.getElementById('loadtri'),0);
+startTri(document.getElementById('trilogo'),560);
+var hidden=false;
+window.__hideLoader=function(){
+  if(hidden) return; hidden=true;
+  var l=document.getElementById('loader');
+  if(l){ l.classList.add('hide'); setTimeout(function(){ lt.stop(); if(l.parentNode) l.parentNode.removeChild(l); },600); }
+  else lt.stop();
+};
+setTimeout(window.__hideLoader,10000);
+})();
+</script>
 <script type="module">
 import {createAz} from "./az-see.js";
 import {makeVIP} from './vip.js';
@@ -1088,6 +1181,7 @@ function libraryBookDetails(s,it){
 function render(){
   if(!DATA) return;
   try{ if(!window.__m1){ window.__m1=1; performance.mark('menu-shown'); } }catch(e){}
+  if(window.__hideLoader)window.__hideLoader();
   $('t').textContent = DATA.title||"Doha's anesthesiology";
   document.title = DATA.title||document.title;
   var upd = DATA.updated;
@@ -2985,6 +3079,7 @@ function enterApp(){
   sec='all'; view='home'; term=''; sub=''; $('q').value=''; closeItem(); loadContent(); watchMessages();
 }
 function showVerify(u, sent){
+  if(window.__hideLoader)window.__hideLoader();
   $('auth').style.display = 'block'; $('app').style.display = 'none';
   [].forEach.call(document.querySelector('#auth .card').children, function(n){
     n.style.display = (n.classList.contains('brand') || n.id==='vbox') ? '' : 'none';
@@ -3026,7 +3121,7 @@ onAuthStateChanged(auth, function(u){
   me = u;
   MANAGE=false; paintEditMode(); $('admin').style.display='none';
   if(u && joining){ return; }
-  if(!u){ hideVerify(); watchMessages(); $('auth').style.display='block'; $('app').style.display='none'; return; }
+  if(!u){ hideVerify(); watchMessages(); if(window.__hideLoader)window.__hideLoader(); $('auth').style.display='block'; $('app').style.display='none'; return; }
   if(u.uid === ADMIN_UID){ TIER='full'; enterApp(); return; }
   Promise.all([
     getDoc(doc(db,'members',u.uid)).catch(function(){ return null; }),
