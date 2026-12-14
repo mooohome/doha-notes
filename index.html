@@ -848,9 +848,21 @@ if(k.indexOf('journal')>-1) return '\ud83d\udcf0';
 if(k.indexOf('topic')>-1) return '\ud83d\udcd8';
 return '\ud83d\udcc2';
 }
+function sectionMenuOrder(sections){
+var exam=sections.find(eoIsSection);
+if(!exam) return sections;
+var pair=['Doha\u2019s Triangles','Relax'].map(function(title){
+  var matches=sections.filter(function(s){ return sharedSectionId(s.id)&&s.title===title; });
+  return matches.length===1 ? matches[0] : null;
+});
+if(!pair[0]||!pair[1]) return sections;
+var ordered=sections.filter(function(s){ return s!==pair[0]&&s!==pair[1]; });
+ordered.splice(ordered.indexOf(exam)+1,0,pair[0],pair[1]);
+return ordered;
+}
 function homeTiles(){
 var h='<h2>Sections</h2><div class="home">';
-(DATA.sections||[]).forEach(function(s){
+sectionMenuOrder(DATA.sections||[]).forEach(function(s){
 var locked = TIER==='free' && RESTRICTED_SECTIONS[s.id];
 var n=allItems(s).length;
 h+='<button class="tile" data-sec="'+esc(s.id)+'"><span class="tico">'+secIcon(s)+'</span><span class="tname">'+esc(s.title)+'</span><span class="tcount">'+(locked?'Full access':n+(n===1?' item':' items'))+'</span>'+(adminMode()&&privateSectionId(s.id)?'<span class="full-tag">Full Access only</span>':'')+(adminMode()&&s.id==='vipmcq'?'<span class="full-tag">Admin only</span>':'')+(adminMode()?mngRow('sec',s.id,'',false):'')+'</button>';
@@ -1197,7 +1209,7 @@ if(upd instanceof Date) { var parts = new Intl.DateTimeFormat('en-US',{timeZone:
 $('u').textContent = upd?('Updated '+upd):'';
 var nav = '<button data-s="home" class="'+(view==='home'?'on':'')+'">Home</button>';
 nav += '<button data-s="all" class="'+(view==='list'&&sec==='all'?'on':'')+'">All</button>';
-(DATA.sections||[]).forEach(function(s){nav += '<button data-s="'+esc(s.id)+'" class="'+(view==='list'&&sec===s.id?'on':'')+'">'+esc(s.title)+'</button>'});
+sectionMenuOrder(DATA.sections||[]).forEach(function(s){nav += '<button data-s="'+esc(s.id)+'" class="'+(view==='list'&&sec===s.id?'on':'')+'">'+esc(s.title)+'</button>'});
 if(me) nav += '<button id="profbtn">Profile</button>';
 if(me && me.uid === ADMIN_UID) nav += '<button id="addbtn">+ Add</button>';
 if(me && me.uid === ADMIN_UID) nav += '<button id="usersbtn">Users</button>';
