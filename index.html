@@ -1328,7 +1328,7 @@ rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+library
 });
 if(s.id==='library' && sec==='library' && !t && adminMode() && libraryMember() && !HID_SECS.library && !allItems(s).some(pearlsGroup)) rows+='<button type="button" class="mngadd" id="pearls-add">+ Add Anesthesia Pearls</button>';
 if(rows) html += '<h2>'+esc(s.title)+'</h2>'+libNote(s)+triHero(s,t)+rows;
-else if(sec===s.id && !t){ n++; html += '<h2>'+esc(s.title)+'</h2>'+libNote(s)+triHero(s,t)+'<div class="empty">No content yet.</div>'; }
+else if(sec===s.id && !t){ n++; var sectionHero=triHero(s,t); html += '<h2>'+esc(s.title)+'</h2>'+libNote(s)+(sectionHero||'<div class="empty">No content yet.</div>'); }
 });
 $('main').innerHTML = n?html:'<div class="empty">Nothing found.</div>';
 if(eoHere){eoMount($('eo-run'));if($('eo-snapshot')) $('eo-snapshot').addEventListener('click',eoProvisionSnapshot);}
