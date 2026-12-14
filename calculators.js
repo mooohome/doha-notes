@@ -1080,7 +1080,10 @@ function html(id){
   var h = '<div class="calc" data-calc="'+esc(id)+'"><p class="calcdesc">'+esc(c.desc)+'</p>';
   if(c.top) h += '<div class="cnote">'+esc(c.top)+'</div>';
   c.fields.forEach(function(f){
-    if(f.t==='n') h += '<label class="clab">'+esc(f.label)+(f.unit?' ('+esc(f.unit)+')':'')+'</label><input class="in" type="number" inputmode="decimal" step="any" data-k="'+f.k+'"'+(f.def!=null?' placeholder="'+f.def+'"':'')+'>';
+    if(f.t==='n'){
+      var fieldId = id==='abg' ? 'calc-abg-'+esc(f.k) : '';
+      h += '<label class="clab"'+(fieldId?' for="'+fieldId+'"':'')+'>'+esc(f.label)+(f.unit?' ('+esc(f.unit)+')':'')+'</label><input class="in" type="number" inputmode="decimal" step="any" data-k="'+f.k+'"'+(fieldId?' id="'+fieldId+'"':'')+(f.def!=null?' placeholder="'+f.def+'"':'')+'>';
+    }
     else if(f.t==='s'){ h += '<label class="clab">'+esc(f.label)+'</label><select class="in" data-k="'+f.k+'">'; if(c.fields.length&&f.opts&&/^f\d+$/.test(f.k)) h += '<option value="0">Select</option>'; f.opts.forEach(function(o){ h += '<option value="'+esc(o[1])+'">'+esc(o[0])+'</option>'; }); h += '</select>'; }
     else h += '<label class="cchk"><input type="checkbox" data-k="'+f.k+'"><span>'+esc(f.label)+(f.pts?' <b>(+'+f.pts+')</b>':'')+'</span></label>';
   });
