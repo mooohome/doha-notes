@@ -133,6 +133,7 @@ main{max-width:1500px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .mdel-list span{color:var(--mut);flex:none}
 .mwarn{color:#7a1f1a;font-size:14px;margin:10px 0}
 .mfoot{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.mfoot button:disabled{opacity:.48;cursor:default}
 .mfoot button{flex:1 1 auto;border-radius:10px;padding:11px 12px;font:inherit;font-weight:600;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink)}
 .mfoot .mprimary{background:var(--teal);border-color:var(--teal);color:#fff}
 .mfoot .mdanger{background:#b3261e;border-color:#b3261e;color:#fff}
@@ -1242,7 +1243,7 @@ return;
 if(s.id==='crqs'){ if(sec===s.id && !t){ n++; html += '<h2>'+esc(s.title)+'</h2><div class="crqbar">the Constructed Response Questions (CRQs)</div>'; } return; }
 if(s.id==='summary10' && sec===s.id && !t){
 n++;
-var s10items = allItems(s), s10names = [];
+var s10items = allItems(s), s10names = [], s10MoveButton=adminMode()?'<button type="button" class="mngadd" id="s10-move-open">Move to subsection</button>':'';
 s10items.forEach(function(it){ var su=canonSub('summary10',it.sub); if(su && s10names.indexOf(su)<0 && (adminMode() || !subHidden('summary10',su))) s10names.push(su); });
 s10names.sort(function(a,b){return a.localeCompare(b,undefined,{sensitivity:'base',numeric:true});});
 var s10ord = s10items.map(function(x,i){return i;}).sort(function(a,b){return String(s10items[a].title||'').localeCompare(String(s10items[b].title||''),undefined,{sensitivity:'base',numeric:true});});
@@ -1251,11 +1252,11 @@ var s10rows = '';
 if(!sub){
 s10names.forEach(function(nm){ var c=s10items.filter(function(it){return canonSub('summary10',it.sub)===nm;}).length; var h9=subHidden('summary10',nm); s10rows += '<button class="row subrow'+(h9?' hid':'')+'" data-s10sub="'+esc(nm)+'">'+esc(nm)+(h9?'<span class="hidtag">Hidden</span>':'')+'<span class="cnt">'+c+' &rsaquo;</span>'+(adminMode()?mngRow('sub','summary10',nm,h9):'')+'</button>'; });
 s10ord.forEach(function(idx){ var it=s10items[idx]; if(it.sub) return; n++; s10rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(vt(s,it))+'<span class="chev">&rsaquo;</span></button>'; });
-html += '<h2>'+esc(s.title)+'</h2>'+s10rows;
+html += '<h2>'+esc(s.title)+'</h2>'+s10MoveButton+s10rows;
 } else {
 s10rows = '<button class="row backrow" data-back="1">&lsaquo; Back</button>';
 s10ord.forEach(function(idx){ var it=s10items[idx]; if(canonSub('summary10',it.sub)!==sub) return; n++; s10rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(vt(s,it))+'<span class="chev">&rsaquo;</span></button>'; });
-html += '<h2>'+esc(s.title)+' &rsaquo; '+esc(sub)+'</h2>'+s10rows;
+html += '<h2>'+esc(s.title)+' &rsaquo; '+esc(sub)+'</h2>'+s10MoveButton+s10rows;
 }
 return;
 }
@@ -1731,6 +1732,144 @@ return {id:s.id, title:s.title, items:s.items||[], hidden:!!HID_SECS[s.id]};
 })},{merge:true}).then(function(){ DATA.updated=new Date(); });
 }
 var S10SIG=null, S10CH=0; /* 10-Lines Summary items live in protected chunk docs site/s10-000, s10-001 ...; site/restricted keeps only {id,title,items:[],chunks:N} for that section */
+function s10Clone(v){
+if(Array.isArray(v))return v.map(s10Clone);
+if(v&&Object.getPrototypeOf(v)===Object.prototype)return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,s10Clone(x)]));
+return v;
+}
+function s10Canonical(value){
+return JSON.stringify(value,(_,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,v[k]])):v);
+}
+function s10Manifest(data){
+var hits=(data?.sections||[]).filter(x=>x.id==='summary10');
+if(hits.length>1)throw Error('Duplicate summary manifest.');
+var m=hits[0];
+if(m&&(!Number.isInteger(m.chunks)||m.chunks<0||m.chunks>20||!Array.isArray(m.items)||m.items.length))throw Error('Invalid summary manifest.');
+return m||null;
+}
+function s10Scope(data){
+var out={section:(data?.sections||[]).find(x=>x.id==='summary10')||null,hidden:(data?.hiddenSecs||[]).includes('summary10')};
+['subs','renames','hiddenSubs'].forEach(k=>{out[k]=data?.[k]?.summary10??null;});
+return out;
+}
+function s10KeepScope(payload,live){
+var original=(live.sections||[]).find(x=>x.id==='summary10'), i=payload.sections.findIndex(x=>x.id==='summary10');
+var out={...payload,sections:payload.sections.slice()};
+if(original){if(i<0)out.sections.push(original);else out.sections[i]=original;}
+else if(i>=0)out.sections.splice(i,1);
+var hidden=(payload.hiddenSecs||[]).filter(x=>x!=='summary10');
+if((live.hiddenSecs||[]).includes('summary10'))hidden.push('summary10');out.hiddenSecs=hidden;
+['subs','renames','hiddenSubs'].forEach(k=>{
+  var o={...(payload[k]||{})};
+  if(Object.hasOwn(live[k]||{},'summary10'))o.summary10=live[k].summary10;else delete o.summary10;
+  out[k]=o;
+});return out;
+}
+function s10RestoreManifest(sections,manifest){
+var out=sections.slice(), i=out.findIndex(x=>x.id==='summary10');
+if(manifest){if(i<0)out.push(manifest);else out[i]=manifest;}
+else if(i>=0)out.splice(i,1);
+return out;
+}
+function s10ReadChunks(get,m){
+return Promise.all(Array.from({length:m?.chunks||0},(_,i)=>get(s10ChunkRef(i)))).then(snaps=>snaps.map((snap,i)=>{
+  var c=snap.data();if(!c||c.n!==i||!Array.isArray(c.items))throw Error('Missing summary chunk.');return c;
+}));
+}
+function s10ChunkRef(i){return doc(db,'site','s10-'+String(i).padStart(3,'0'));}
+function s10Revision(content,manifest,chunks){return s10Canonical([s10Scope(content),manifest,chunks]);}
+function s10AssertRevision(review,content,manifest,chunks){if(!review||review!==s10Revision(content,manifest,chunks))throw Error('Summaries changed since this page opened. Refresh before editing again. Nothing was saved.');}
+function s10PlanMove(chunks,titles,destination,canonical,hidden){
+if(!Array.isArray(titles)||!titles.length||titles.some(x=>typeof x!=='string'||!x.trim())||new Set(titles).size!==titles.length)throw Error('Select uniquely titled summaries.');
+if(typeof destination!=='string'||!destination.trim()||hidden(destination)||canonical(destination)!==destination)throw Error('Choose an existing visible subsection.');
+var rows=chunks.flatMap(c=>c.items), counts=new Map(titles.map(t=>[t,0]));
+if(!rows.some(r=>canonical(r.sub)===destination))throw Error('The destination no longer exists.');
+rows.forEach(r=>{if(counts.has(r.title)){counts.set(r.title,counts.get(r.title)+1);if(r._file||r.quizset||typeof r.body!=='string'||!r.body.trim()||canonical(r.sub)===destination)throw Error('One of the selected summaries cannot be moved.');}});
+if([...counts.values()].some(n=>n!==1))throw Error('Could not uniquely find every selected summary.');
+var writes=new Map();chunks.forEach((c,i)=>{if(c.items.some(r=>counts.has(r.title)))writes.set(i,c.items.map(r=>counts.has(r.title)?{...r,sub:destination}:r));});return writes;
+}
+
+var S10BASE=null, S10BUSY=false, S10BLOCKED=false;
+function s10Run(work){
+if(!me||me.uid!==ADMIN_UID)return Promise.reject(Error('Admin sign-in required.'));
+if(S10BLOCKED)return Promise.reject(Error('Refresh before saving again.'));
+if(S10BUSY){S10BLOCKED=true;return Promise.reject(Error('A save is already running. Refresh before editing again.'));}
+S10BUSY=true;
+return Promise.resolve().then(work).catch(e=>{S10BLOCKED=true;throw e;}).finally(()=>{S10BUSY=false;});
+}
+function s10Refs(){return [doc(db,'site','content'),doc(db,'site','restricted')];}
+async function s10Snapshot(get){
+var refs=s10Refs(), [cs,rs]=await Promise.all(refs.map(get));
+if(!cs.exists()||!rs.exists())throw Error('Site data unavailable.');
+var content=cs.data(),restricted=rs.data(),manifest=s10Manifest(restricted);
+return {refs,content,restricted,manifest,chunks:await s10ReadChunks(get,manifest)};
+}
+function s10CommitMove(titles,destination,review){
+return s10Run(async()=>{
+if(!adminMode())throw Error('Open Edit mode first.');
+var expected=await runTransaction(db,async tx=>{
+var x=await s10Snapshot(ref=>tx.get(ref));
+s10AssertRevision(review,x.content,x.manifest,x.chunks);
+var writes=s10PlanMove(x.chunks,titles,destination,v=>canonSub('summary10',v),v=>subHidden('summary10',v));
+for(var [i,items] of writes)tx.update(s10ChunkRef(i),{items});
+tx.update(x.refs[0],{updated:serverTimestamp()});
+return s10Revision(x.content,x.manifest,x.chunks.map((c,i)=>writes.has(i)?{...c,items:writes.get(i)}:c));
+});
+// Invalidate the editing snapshot until a fresh load. Do not allow a second save with the old data.
+S10BLOCKED=true;
+var after=await s10Snapshot(getDocFromServer);
+if(expected!==s10Revision(after.content,after.manifest,after.chunks))throw Error('Saved result could not be verified. Stop and check the records.');
+});
+}
+function s10MovePanel(){
+if(!adminMode())return;
+var source=mngSec('summary10'), rows=source?.items||[], counts=new Map();
+rows.forEach(it=>counts.set(it.title,(counts.get(it.title)||0)+1));
+var choices=rows.filter(it=>!it._file&&!it.quizset&&counts.get(it.title)===1&&typeof it.title==='string'&&it.title.trim()&&typeof it.body==='string'&&it.body.trim()).sort((a,b)=>a.title.localeCompare(b.title));
+var destinations=[...new Set(rows.map(it=>canonSub('summary10',it.sub)))].filter(p=>p&&!subHidden('summary10',p)).sort((a,b)=>a.localeCompare(b));
+var selection=new Set(), deck='', review=S10BASE;
+function locked(){return !review||S10BLOCKED||S10BUSY;}
+function drawPicker(){
+if(!adminMode())return;
+mngForm('Move to subsection','<p>Select original 10-Lines Summary items and choose an existing subsection. Their content and links will stay unchanged.</p><label for="s10-move-target">Destination subsection</label><select class="in" id="s10-move-target"><option value="">Choose a subsection</option>'+destinations.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join('')+'</select><label for="s10-move-filter">Find summaries by title</label><input class="in" id="s10-move-filter" type="search" autocomplete="off"><p id="s10-move-count" role="status"></p><div id="s10-move-options"></div>', '<button type="button" data-x="cancel">Cancel</button><button type="button" class="mprimary" data-x="check">Review move</button>');
+$('s10-move-target').value=deck;
+function list(){
+var node=$('s10-move-options'), needle=$('s10-move-filter').value.trim().toLowerCase();
+var matches=choices.map((it,i)=>({it,i})).filter(({it})=>it.title.toLowerCase().includes(needle));
+node.innerHTML=matches.slice(0,40).map(({it,i})=>'<label style="display:block;padding:8px"><input type="checkbox" value="'+i+'" '+(selection.has(i)?'checked':'')+'> '+esc(it.title)+' <small>('+esc(canonSub('summary10',it.sub)||'Top level')+')</small></label>').join('')+(matches.length>40?'<p>Showing 40 of '+matches.length+'. Search to narrow the list.</p>':'')+(!matches.length?'<p>No matching summaries.</p>':'');
+count();
+}
+function count(){$('s10-move-count').textContent=selection.size+' selected';}
+$('s10-move-filter').addEventListener('input',list);
+$('s10-move-options').addEventListener('change',e=>{if(e.target.type!=='checkbox')return;var i=Number(e.target.value);if(e.target.checked)selection.add(i);else selection.delete(i);count();});
+list();
+if(locked())$('mng-msg').textContent='Refresh this page before moving summaries.';
+mngFoot(x=>{
+if(x==='cancel'){closeItem();return;}
+if(locked()){$('mng-msg').textContent='Refresh this page before moving summaries.';return;}
+deck=$('s10-move-target').value;
+var selected=[...selection].map(i=>choices[i]);
+if(!deck||!selected.length||selected.some(it=>canonSub('summary10',it.sub)===deck)){$('mng-msg').textContent='Select at least one summary outside the chosen destination.';return;}
+drawReview(selected);
+});
+}
+function drawReview(selected){
+mngForm('Review summary move','<p>Move <b>'+selected.length+'</b> selected '+(selected.length===1?'summary':'summaries')+' to <b>'+esc(deck)+'</b>?</p><ul>'+selected.map(it=>'<li>'+esc(it.title)+' <small>('+esc(canonSub('summary10',it.sub)||'Top level')+')</small></li>').join('')+'</ul><p>Titles, text, and links stay unchanged. The selected summaries move together or none move.</p>', '<button type="button" data-x="back">Back</button><button type="button" class="mprimary" data-x="move">Move selected</button>');
+mngFoot(async x=>{
+if(x==='back'){if(!S10BUSY)drawPicker();return;}
+if(locked())return;
+var status=$('mng-msg');
+[...$('ivbody').querySelectorAll('.mfoot button')].forEach(b=>b.disabled=true);
+status.textContent='Checking current data and moving selected summaries…';
+try{
+await s10CommitMove(selected.map(it=>it.title),deck,review);
+status.textContent='Move saved and verified. Refresh before making another edit.';
+}catch(e){status.textContent='Move not verified. Refresh and check the summaries before retrying. '+e.message;}
+});
+}
+drawPicker();
+}
+
 function saveSite(changed){
 if(changed && changed.id==='vipmcq'){
 if(!V.isAdmin())return Promise.reject(new Error('VIP changes require the admin account.'));
@@ -1745,16 +1884,52 @@ var needS10 = (s10sig!==S10SIG) || (s10items.length>0 && !S10CH), parts = [], cu
 if(needS10){ s10items.forEach(function(it){ var b = enc.encode(JSON.stringify(it)).length + 8; if(cur.length && csz+b>650000){ parts.push(cur); cur=[]; csz=0; } cur.push(it); csz+=b; }); if(cur.length) parts.push(cur); }
 var nCh = needS10 ? parts.length : S10CH;
 var rest = {sections: ALLS.filter(function(x){ return RESTRICTED_SECTIONS[x.id]; }).map(function(x){ return x.id==='summary10' ? {id:x.id, title:x.title, items:[], chunks:nCh} : {id:x.id, title:x.title, items:x.items||[]}; })};
-var pre = Promise.resolve();
-if(needS10){ parts.forEach(function(arr,i){ pre = pre.then(function(){ return setDoc(doc(db,'site','s10-'+String(i).padStart(3,'0')), {n:i, items:arr}); }); }); }
-var mb = (DATA.sections||[]).find(function(x){ return x.id==='mybooks'; });
-return pre.then(function(){ return setDoc(doc(db,'site','content'), free); }).then(function(){ return setDoc(doc(db,'site','restricted'), rest); }).then(function(){ if(!needS10) return null; var old = S10CH, dl = Promise.resolve(); for(var i=nCh;i<old;i++){ (function(k){ dl = dl.then(function(){ return deleteDoc(doc(db,'site','s10-'+String(k).padStart(3,'0'))).catch(function(){}); }); })(i); } S10SIG = s10sig; S10CH = nCh; return dl; }).then(function(){ return (mb && me && me.uid===ADMIN_UID) ? setDoc(doc(db,'site','mybooks'), {items: mb.items||[]}) : null; }).then(function(){ DATA.updated = new Date(); return syncDataVer(); });
+var summaryEdit=(changed?.id==='summary10');
+var mb=(DATA.sections||[]).find(x=>x.id==='mybooks');
+return s10Run(async()=>{
+// Capture staged payloads before transaction retries; concurrent local editor actions cannot change them.
+var stagedParts=parts.map(arr=>s10Clone(arr));
+var stagedFree=s10Clone(free);stagedFree.updated=null;
+var stagedSections=s10Clone(rest.sections), review=S10BASE;
+var result=await runTransaction(db,async tx=>{
+var refs=s10Refs(), [cs,rs]=await Promise.all(refs.map(ref=>tx.get(ref)));
+if(!cs.exists()||!rs.exists())throw Error('Site data unavailable.');
+var content=cs.data(), restricted=rs.data(), manifest=s10Manifest(restricted), nextManifest=manifest, nextChunks;
+if(summaryEdit){
+  var chunks=await s10ReadChunks(ref=>tx.get(ref),manifest);
+  s10AssertRevision(review,content,manifest,chunks);
+  nextManifest=stagedSections.find(x=>x.id==='summary10')||null;
+  nextChunks=needS10?stagedParts.map((items,n)=>({n,items})):chunks;
+  if(needS10){
+    nextChunks.forEach((c,i)=>tx.set(s10ChunkRef(i),c));
+    for(var i=nextChunks.length;i<chunks.length;i++)tx.delete(s10ChunkRef(i));
+  }
+}
+var nextContent=summaryEdit?s10KeepScope(content,stagedFree):s10KeepScope(stagedFree,content);
+var nextRestricted=summaryEdit?{...restricted,sections:s10RestoreManifest(restricted.sections,nextManifest)}:{...restricted,sections:s10RestoreManifest(stagedSections,manifest)};
+tx.set(refs[0],{...nextContent,updated:serverTimestamp()});
+tx.set(refs[1],nextRestricted);
+return {nextBase:summaryEdit?s10Revision(nextContent,nextManifest,nextChunks):null};
+});
+if(summaryEdit){S10BASE=result.nextBase;S10SIG=s10sig;S10CH=nCh;}
+if(!summaryEdit&&mb&&me&&me.uid===ADMIN_UID) await setDoc(doc(db,'site','mybooks'),{items:mb.items||[]});
+DATA.updated=new Date();await syncDataVer();
+});
 }
 function loadContent(){
 EO_BANK_READY=false; EO_PRIVATE_POOL=null;
 var isAdm = !!(me && me.uid===ADMIN_UID);
-var reads = [getDoc(doc(db,'site','content'))];
-if(TIER !== 'free') reads.push(getDoc(doc(db,'site','restricted')).catch(function(){ return null; }).then(function(rs0){
+var s10Loaded=null;S10BASE=null;
+var reads = [isAdm ? getDocFromServer(doc(db,'site','content')) : getDoc(doc(db,'site','content'))];
+if(isAdm) reads.push(getDocFromServer(doc(db,'site','restricted')).catch(function(){return null;}).then(async rs0=>{
+S10CH=0;if(!rs0||!rs0.exists())return rs0;
+var d0=rs0.data(), sc=s10Manifest(d0), chunks=await s10ReadChunks(getDocFromServer,sc);
+if(isAdm)s10Loaded={manifest:sc?s10Clone(sc):null,chunks};
+if(!sc)return rs0;
+sc.items=chunks.flatMap(c=>c.items);S10CH=sc.chunks;
+return {exists:()=>true,data:()=>d0};
+}));
+else if(TIER !== 'free') reads.push(getDoc(doc(db,'site','restricted')).catch(function(){ return null; }).then(function(rs0){
 S10CH = 0; if(!rs0 || !rs0.exists()) return rs0;
 var d0 = rs0.data(), sc = (d0.sections||[]).find(function(x){ return x.id==='summary10'; });
 if(!sc || !(sc.chunks>0)) return rs0;
@@ -1771,6 +1946,7 @@ var privateRead=(TIER==='full') ? getDocFromServer(doc(db,'site',PRIVATE_SECTION
 return Promise.all([Promise.all(reads), privateRead]).then(function(result){
 var rr=result[0], pr=result[1];
 var s = rr[0], rs = rr[1];
+if(isAdm&&s.exists()&&s10Loaded){S10BASE=s10Revision(s.data(),s10Loaded.manifest,s10Loaded.chunks);S10BLOCKED=false;}
 DATA = s.exists() ? s.data() : {title:"Doha's anesthesiology", sections:[]};
 if(rs && rs.exists()){ (rs.data().sections||[]).forEach(function(rsec){ var ex = (DATA.sections||[]).find(function(x){ return x.id===rsec.id; }); if(ex){ ex.items = rsec.items || []; } else { DATA.sections.push(rsec); } }); }
 if(!(DATA.sections||[]).some(function(x){return x.id==='mnemonics'})){ DATA.sections=DATA.sections||[]; var mi=DATA.sections.findIndex(function(x){return x.id==='mcq'}); DATA.sections.splice(mi>-1?mi+1:DATA.sections.length,0,{id:'mnemonics',title:'Mnemonics',items:[]}); }
@@ -2209,6 +2385,7 @@ if($('a-body').value.trim()) item.body = $('a-body').value.trim();
 var url = $('a-url').value.trim();
 var f = $('a-file').files[0];
 var secId = $('a-sec').value;
+if(secId==='summary10'&&(S10BUSY||S10BLOCKED||!S10BASE)){msg.textContent='Refresh before saving summaries.';return;}
 var libraryAdmin=secId==='library' && adminMode();
 var replaceLibrary=libraryAdmin && $('a-library-replace').checked;
 if(libraryAdmin && HID_SECS.library && !replaceLibrary){ msg.textContent='Confirm replacement to upload a PDF while the Library is hidden.'; return; }
@@ -2978,6 +3155,7 @@ $('ivbody').addEventListener('click', handlePq);
 $('ivbody').addEventListener('click', handleImgTap);
 $('zoom').addEventListener('click', function(e){ if(e.target.tagName==='BUTTON'||e.target.tagName==='DIV') this.style.display='none'; });
 $('main').addEventListener('click', function(e){
+if(e.target && e.target.id==='s10-move-open'){s10MovePanel();return;}
 if(e.target && e.target.id==='pearls-add'){ setupPearls(); return; }
 if(e.target && e.target.id==='ct-open'){ openContact(); return; }
 if(e.target.closest && e.target.closest('[data-more]')){ PAGE_LIMIT += 150; render(); return; }
