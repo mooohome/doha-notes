@@ -65,6 +65,7 @@ video.v{width:100%;border-radius:10px;margin:8px 0;background:#000}
 .opt.no{background:#fde4e4;border-color:#d04a4a}
 .expl{margin-top:8px;padding:8px 10px;background:#eef6f9;border-radius:8px;display:none}
 .ph{display:block;width:100%;height:auto;border-radius:8px;margin:8px 0;border:1px solid var(--line);background:#fff}
+.tri-hero{display:block;max-width:260px;width:60%;height:auto;margin:14px auto 4px}
 #zoom{display:none;position:fixed;inset:0;z-index:20;background:#000;overflow:auto;-webkit-overflow-scrolling:touch}
 #zoom img{display:block;width:230%;max-width:none;background:#fff}
 #zoom button{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:21;border:0;border-radius:999px;background:#fff;font-size:20px;width:40px;height:40px}
@@ -1322,8 +1323,8 @@ var credit=libraryBookCredit(s,it);
 rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+libraryRowTitle(s,it,credit)+'<span class="chev">&rsaquo;</span></button>';
 });
 if(s.id==='library' && sec==='library' && !t && adminMode() && libraryMember() && !HID_SECS.library && !allItems(s).some(pearlsGroup)) rows+='<button type="button" class="mngadd" id="pearls-add">+ Add Anesthesia Pearls</button>';
-if(rows) html += '<h2>'+esc(s.title)+'</h2>'+libNote(s)+rows;
-else if(sec===s.id && !t){ n++; html += '<h2>'+esc(s.title)+'</h2>'+libNote(s)+'<div class="empty">No content yet.</div>'; }
+if(rows) html += '<h2>'+esc(s.title)+'</h2>'+libNote(s)+triHero(s,t)+rows;
+else if(sec===s.id && !t){ n++; html += '<h2>'+esc(s.title)+'</h2>'+libNote(s)+triHero(s,t)+'<div class="empty">No content yet.</div>'; }
 });
 $('main').innerHTML = n?html:'<div class="empty">Nothing found.</div>';
 if(eoHere){eoMount($('eo-run'));if($('eo-snapshot')) $('eo-snapshot').addEventListener('click',eoProvisionSnapshot);}
@@ -1341,6 +1342,7 @@ if(el.matches && el.matches('button.row[data-i]')){ cnt++; if(cnt>PAGE_LIMIT){ e
 });
 flush();
 }
+function triHero(s,t){ var nt=String(s.title||"").replace(/[\u2018\u2019]/g,"'"); return (sec===s.id && !t && nt==="Doha's Triangles") ? '<img class="tri-hero" src="triangles-thinking.webp" alt="A doctor thinking, with three question marks around his head">' : ''; }
 function libNote(s){ return (s.id==='library' && sec===s.id) ? '<div class="libnote" style="background:#fff;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:10px;padding:12px 14px;margin:0 0 12px;color:var(--mut);font-size:14px;line-height:1.5">Books in this Library are available to read for educational use. Copyright and license terms are listed in each book.</div>' : ''; }
 
 /* read-only PDF viewer (best effort: no download button, no print, no copy; screenshots cannot be blocked) */
