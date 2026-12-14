@@ -1011,11 +1011,11 @@ var h='<details class="eo-review"><summary>Question '+(i+1)+' <span class="eo-st
 if(!good)h+='<p class="eo-status '+tone+'"><b>Your answer:</b> '+esc(q.options[pick]||'Not answered')+'</p>';
 h+='<p class="eo-status good"><b>Correct answer:</b> '+esc(q.options[q.answer])+'</p>';
 if(q.why)h+='<p>'+esc(q.why)+'</p>';
-var explanations=bank&&bank.k===q.k&&bank.stem===q.stem&&bank.answer===q.answer&&Array.isArray(bank.options)&&bank.options.length===q.options.length&&q.options.every(function(o,j){return o===bank.options[j];})?bank.wrong:null;
+var studyExplanations=bank&&bank.k===q.k&&bank.stem===q.stem&&bank.answer===q.answer&&Array.isArray(bank.options)&&bank.options.length===q.options.length&&q.options.every(function(o,j){return o===bank.options[j];})?bank.wrong:null;
 h+='<p><b>Why the other options are wrong</b></p><ul>';
 q.options.forEach(function(option,j){
 if(j===q.answer)return;
-var explanation=explanations&&typeof explanations[j]==='string'?explanations[j].trim():'';
+var frozenExplanation=q.wrong&&Object.prototype.hasOwnProperty.call(q.wrong,j)&&typeof q.wrong[j]==='string'?q.wrong[j].trim():''; var studyExplanation=studyExplanations&&Object.prototype.hasOwnProperty.call(studyExplanations,j)&&typeof studyExplanations[j]==='string'?studyExplanations[j].trim():''; var explanation=frozenExplanation||studyExplanation;
 h+='<li><b>'+esc(L[j]||String(j+1))+'. '+esc(option)+'</b>: '+esc(explanation||'Explanation not available for this option.')+'</li>';
 });
 return h+'</ul>'+(q.teaching?'<p class="eo-teaching">'+esc(q.teaching)+'</p>':'')+(q.src?'<p class="eo-muted">MCQ bank: '+esc(q.src)+'</p>':'')+moreLink(q.more)+'</details>';
