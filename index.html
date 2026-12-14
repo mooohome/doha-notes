@@ -1825,6 +1825,15 @@ $('itemview').style.display='block'; $('itemview').scrollTop=0;
 
 function styleBareLink(root){
 var nodes=Array.from(root.childNodes).filter(function(n){return n.nodeType===1 || (n.nodeType===3 && n.textContent.trim());});
+if(nodes.length===2 && nodes[0].nodeType===1){
+var leadImg=null;
+if(nodes[0].tagName==='IMG' && nodes[0].classList.contains('ph')) leadImg=nodes[0];
+else if(nodes[0].tagName==='P'){
+var pk=Array.from(nodes[0].childNodes).filter(function(n){return n.nodeType===1 || (n.nodeType===3 && n.textContent.trim());});
+if(pk.length===1 && pk[0].nodeType===1 && pk[0].tagName==='IMG' && pk[0].classList.contains('ph')) leadImg=pk[0];
+}
+if(leadImg) nodes.shift();
+}
 if(nodes.length!==1 || nodes[0].nodeType!==1) return;
 var el=nodes[0], a=el;
 if(el.tagName==='P'){
