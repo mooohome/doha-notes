@@ -879,6 +879,8 @@ return h+'</div>';
 }
 /* Exam online trial; this does not write quiz records or contact the server. */
 var EO_CONFIG = Object.freeze({blockSizes:Object.freeze([10,20]), defaultBlock:10, questionSeconds:90});
+// Temporary pause for new Online Exam rounds only. Set false to resume.
+var EO_NEW_ROUNDS_PAUSED = true;
 var EO = null, EO_BANK_READY = false, EO_STARTED_SESSION = 0;
 var EO_SNAPSHOT_ID='examSnapshotV1', EO_SNAPSHOT_MAX=180000;
 var EO_PRIVATE_POOL=null;
@@ -969,6 +971,7 @@ return list.slice(0,n);
 function eoFormat(seconds){ return Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0'); }
 function eoShell(){
 if(TIER!=='full') { eoReset(); return '<h2>Exam online</h2>'+lockedHtml(); }
+if(EO_NEW_ROUNDS_PAUSED && (!EO || EO.phase==='lobby')) return '<h2>Exam online</h2><div id="eo-run"><div class="eo-card" role="status"><h3>New exam rounds are paused</h3><p>We’re reviewing the exam questions. You can still practice in the MCQ study bank.</p></div></div>';
 if(!EO_BANK_READY) return '<h2>Exam online</h2><div id="eo-run"><div class="eo-card" role="status">Loading the MCQ bank...</div></div>';
 if(!Array.isArray(EO_PRIVATE_POOL)||EO_PRIVATE_POOL.length<=EO_SCHEDULE.blockSize) return '<h2>Exam online</h2><div id="eo-run"><div class="eo-card"><p>The shared exam questions are not available yet.</p>'+((me&&me.uid===ADMIN_UID&&privateSectionsReady)?'<button type="button" class="eo-primary" id="eo-snapshot">Set up shared exam questions</button><p role="status" id="eo-snapshot-status"></p>':'')+'</div></div>';
 if(!EO){EO={phase:'lobby',count:EO_CONFIG.defaultBlock,chosen:false,deadline:eoNextSession(Date.now()),qs:[],index:0,picks:[],marks:[],timer:null};}
@@ -1025,9 +1028,10 @@ document.body.classList.toggle('eo-exam-only',examOnly);
 if(!examOnly) eoExitNative(root);
 if(EO.timer){clearInterval(EO.timer);EO.timer=null;}
 if(EO.phase==='lobby'){
+if(EO_NEW_ROUNDS_PAUSED) return;
 root.innerHTML='<div class="eo-ready"><div class="eo-tag">Online Exam</div><div class="eo-ring" id="eo-ring"><div class="eo-clock"><time id="eo-time" role="timer" aria-label="Time until the exam begins"></time><span>UNTIL START</span></div></div><h3>Be ready</h3><p class="eo-subtitle">Exam will start soon</p><p>Exams start every hour. No late entry.</p><p>You should be online 5 minutes before the exam starts.</p><p class="eo-muted" id="eo-lobby-notice"></p><div class="eo-choices" aria-label="Choose an exam block">'+EO_CONFIG.blockSizes.map(function(n){return '<button class="eo-primary" type="button" aria-pressed="'+(EO.count===n)+'" data-eo-block="'+n+'">'+n+' questions block</button>';}).join('')+'</div></div>';
 function tick(){
-if(!EO||EO.phase!=='lobby')return;
+if(!EO||EO.phase!=='lobby'||EO_NEW_ROUNDS_PAUSED)return;
 var now=Date.now(), ms=Math.max(0,EO.deadline-now), seconds=Math.ceil(ms/1000);
 if(ms===0){
 if(EO.count && EO_STARTED_SESSION!==EO.deadline && now-EO.deadline<EO_SCHEDULE.wakeToleranceMs){
@@ -1104,7 +1108,7 @@ root.innerHTML=h;root.querySelector('h3').focus({preventScroll:true});$('eo-redo
 /* Hourly exam-start notice: circular last-10-second countdown for full-access visitors away from the exam page. Go now opens the lobby; Later hides it for that sitting; otherwise it disappears at zero. */
 var EO_SNOOZED=0;
 setInterval(function(){
-var el=$('eo-notice'),next=eoNextSession(Date.now()),ms=next-Date.now(),show=TIER==='full'&&EO_BANK_READY&&Array.isArray(EO_PRIVATE_POOL)&&EO_PRIVATE_POOL.length>EO_SCHEDULE.blockSize&&!EO&&!QZ&&ms>0&&ms<=10000&&EO_SNOOZED!==next;
+var el=$('eo-notice'),next=eoNextSession(Date.now()),ms=next-Date.now(),show=!EO_NEW_ROUNDS_PAUSED&&TIER==='full'&&EO_BANK_READY&&Array.isArray(EO_PRIVATE_POOL)&&EO_PRIVATE_POOL.length>EO_SCHEDULE.blockSize&&!EO&&!QZ&&ms>0&&ms<=10000&&EO_SNOOZED!==next;
 if(!show){if(el)el.remove();return;}
 if(!el){
 el=document.createElement('div');el.id='eo-notice';el.setAttribute('role','status');
