@@ -866,7 +866,7 @@ function homeTiles(){
 var h='<h2>Sections</h2><div class="home">';
 sectionMenuOrder(DATA.sections||[]).forEach(function(s){
 var locked = TIER==='free' && RESTRICTED_SECTIONS[s.id];
-var n=allItems(s).length;
+var n=allItems(s).length + (String(s.title||"").replace(/[\u2018\u2019]/g,"'")==="Doha's Triangles" ? 1 : 0);
 h+='<button class="tile" data-sec="'+esc(s.id)+'"><span class="tico">'+secIcon(s)+'</span><span class="tname">'+esc(s.title)+'</span><span class="tcount">'+(locked?'Full access':n+(n===1?' item':' items'))+'</span>'+(adminMode()&&privateSectionId(s.id)?'<span class="full-tag">Full Access only</span>':'')+(adminMode()&&s.id==='vipmcq'?'<span class="full-tag">Admin only</span>':'')+(adminMode()?mngRow('sec',s.id,'',false):'')+'</button>';
 });
 if(adminMode()){
