@@ -14,9 +14,11 @@
     color:#fff; position:relative; min-height:100vh; min-height:100dvh; overflow:hidden;
     -webkit-user-select:none; user-select:none;
   }
-  .homelink { position:absolute; top:3vmin; left:4vmin; z-index:3;
-    font-size:2.1vmin; color:rgba(255,255,255,.55); text-decoration:none; }
-  .homelink:hover { color:rgba(255,255,255,.85); }
+  .backwrap { margin-top:2.4vmin; }
+  .backbtn { display:inline-block; padding:1.2vmin 3.2vmin; border-radius:999px;
+    font-size:2.4vmin; font-weight:600; color:#fff; text-decoration:none;
+    border:2px solid rgba(255,255,255,.45); background:rgba(255,255,255,.08); }
+  .backbtn:hover { background:rgba(255,255,255,.18); border-color:rgba(255,255,255,.7); }
   header { position:absolute; top:8vmin; width:100%; text-align:center; }
   h1 { font-size:5.2vmin; font-weight:800; letter-spacing:.5px; }
   .sub { margin-top:1.4vmin; font-size:2.4vmin; color:rgba(255,255,255,.72); font-weight:400; }
@@ -70,15 +72,15 @@
     #phase { font-size:4.4vmin; } #count { font-size:11vmin; } #sec { font-size:3.1vmin; }
     #startBtn { font-size:3.4vmin; width:37vmin; }
     .pill { font-size:3.1vmin; } .soundcap { font-size:2.6vmin; } .tagline { font-size:2.8vmin; }
-    .homelink { font-size:2.8vmin; }
+    .backbtn { font-size:3.4vmin; }
   }
 </style>
 </head>
 <body>
-  <a class="homelink" href="/">&larr; Doha's anesthesiology</a>
   <header>
     <h1>Relax</h1>
     <div class="sub">A quiet minute between study and exam</div>
+    <div class="backwrap"><a class="backbtn" href="/">&larr; Back to website</a></div>
   </header>
 
   <div class="stage">
