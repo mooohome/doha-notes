@@ -739,7 +739,7 @@ if(d){ if(ver) idbSet('df:'+key, d); return d; }
 return fetch(f,{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(d2){ if(d2 && ver) idbSet('df:'+key, d2); return d2; });
 });
 }).then(function(d){ if(d) d._file=f; partial[fi]=d; if(onProg) onProg(function(){ buildStatic(partial,false); }); return d; }).catch(function(){ partial[fi]=null; return null; });
-})).then(function(res){ buildStatic(res,true); });
+})).then(function(res){ buildStatic(res,true); if(TIER==='full') MCQ_TOTAL_LOAD=files.some(function(f,i){return f.indexOf('mcq-')===0&&(!res[i]||!Array.isArray(res[i].questions)||res[i].section==='picquiz');})?'partial':'ready'; });
 });
 }
 function quizset(it){
@@ -881,6 +881,7 @@ return h+'</div>';
 var EO_CONFIG = Object.freeze({blockSizes:Object.freeze([10,20]), defaultBlock:10, questionSeconds:90});
 // Temporary pause for new Online Exam rounds only. Set false to resume.
 var EO_NEW_ROUNDS_PAUSED = true;
+var MCQ_TOTAL_LOAD = 'pending';
 var EO = null, EO_BANK_READY = false, EO_STARTED_SESSION = 0;
 var EO_SNAPSHOT_ID='examSnapshotV1', EO_SNAPSHOT_MAX=180000;
 var EO_PRIVATE_POOL=null;
@@ -1285,7 +1286,7 @@ if(it.sub) return;
 n++;
 rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(vt(s,it))+'<span class="chev">&rsaquo;</span></button>';
 });
-if(s.id==='mcq'){ rows = '<button class="row" data-quiz="home">Quiz<span class="cnt">Build your own quiz &rsaquo;</span></button>' + rows; }
+if(s.id==='mcq'){ var totalText=MCQ_TOTAL_LOAD==='ready'?new Set(mcqPool().filter(function(q){return !subHidden('mcq',q.sub);}).map(function(q){return q.k;})).size+' questions':MCQ_TOTAL_LOAD==='partial'?'Total unavailable: some study sets did not load':'Calculating question total…'; rows = '<button class="row" data-quiz="home">Quiz<span class="cnt">Build your own quiz &rsaquo;</span></button>' + rows + '<div style="margin:14px 0 4px"><span class="beta" style="background:#0f2a3d;font-size:13px;padding:3px 10px" role="status">'+totalText+'</span></div>'; }
 if(s.id==='vipmcq' && V.isAdmin()){
 rows='<button class="row" data-vip-quiz>VIP Quiz<span class="cnt">Build your own VIP quiz &rsaquo;</span></button>'+rows;
 if(adminMode() && !items.length)rows+='<button type="button" class="mngadd" data-vip-import>Import VIP bank</button>';
@@ -1923,7 +1924,7 @@ DATA.updated=new Date();await syncDataVer();
 });
 }
 function loadContent(){
-EO_BANK_READY=false; EO_PRIVATE_POOL=null;
+EO_BANK_READY=false; EO_PRIVATE_POOL=null; MCQ_TOTAL_LOAD='pending';
 var isAdm = !!(me && me.uid===ADMIN_UID);
 var s10Loaded=null;S10BASE=null;
 var reads = [isAdm ? getDocFromServer(doc(db,'site','content')) : getDoc(doc(db,'site','content'))];
