@@ -43,6 +43,10 @@ nav button[data-s="full-section-fb95a206-d2b2-48b5-9c6c-104ccba170ba"]:not(.on){
 main{padding:12px 16px calc(40px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
 h2{font-size:15px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:22px 0 8px}
 .row{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:start;background:var(--card);border:1px solid var(--line);border-radius:12px;margin:0 0 10px;padding:14px 14px;font:inherit;font-weight:600;color:var(--ink);cursor:pointer}
+.az-letter-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;width:min(100%,312px);margin:4px auto 0;direction:ltr}
+.az-letter-grid .az-letter{display:flex;align-items:center;justify-content:center;text-align:center;aspect-ratio:1;min-height:44px;padding:0;margin:0;border:0;border-radius:clamp(12px,4vw,17px);background:var(--acc);color:#fff;font-size:clamp(23px,6vw,30px);font-weight:750;line-height:1}
+.az-letter-grid .az-letter:nth-child(odd){background:var(--teal)}
+.az-letter-grid .az-letter:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .row .chev{color:var(--teal);font-weight:700;font-size:20px;line-height:1}
 .row .cnt{color:var(--mut);font-weight:600;font-size:13px}
 .row[data-quiz="home"]{background:var(--teal);border-color:var(--teal);color:#fff}
@@ -1244,6 +1248,19 @@ if(sec!=='all' && sec!==s.id) return;
 if(eoHere && s.id===sec){ n++; html+=eoShell(); return; }
 if(TIER==='free' && RESTRICTED_SECTIONS[s.id]){
 if(sec===s.id && !t){ n++; html += '<h2>'+esc(s.title)+'</h2>'+lockedHtml(); }
+return;
+}
+if(s.id==='az' && sec==='az' && !t){
+var azLetterRows='', azOtherRows='';
+allItems(s).forEach(function(it,idx){
+if(!adminMode() && subHidden(s.id,it.sub)) return;
+n++;
+var title=vt(s,it);
+if(/^[A-Z]$/.test(title)) azLetterRows+='<button type="button" class="row az-letter" data-sec="az" data-i="'+idx+'">'+esc(title)+'</button>';
+else azOtherRows+='<button type="button" class="row" data-sec="az" data-i="'+idx+'">'+esc(title)+'<span class="chev">&rsaquo;</span></button>';
+});
+html+='<h2>'+esc(s.title)+'</h2>'+(azLetterRows?'<div class="az-letter-grid" role="group" aria-label="A to Z letters">'+azLetterRows+'</div>':'')+azOtherRows;
+if(!azLetterRows && !azOtherRows){ n++; html+='<div class="empty">No content yet.</div>'; }
 return;
 }
 if(s.id==='crqs'){ if(sec===s.id && !t){ n++; html += '<h2>'+esc(s.title)+'</h2><div class="crqbar">the Constructed Response Questions (CRQs)</div>'; } return; }
