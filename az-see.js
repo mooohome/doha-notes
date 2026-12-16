@@ -96,28 +96,49 @@ function azBack(){
   $('itemview').scrollTop=prev.scroll;
   $('ivback').onclick=AZ_RETURN.length?azBack:null;
 }
+function azLinkBlock(block,source,current,index){
+  // Only a trailing See: clause is eligible. Resolve full labels, never substrings.
+  var text=block.textContent, start=/(?:^|\s)See\s*:\s*/i.exec(text);
+  if(!start)return;
+  var offset=start.index+(/^\s/.test(start[0])?1:0);
+  var see=azSeeParts(text.slice(offset)); if(!see)return;
+  var walker=document.createTreeWalker(block,NodeFilter.SHOW_TEXT), nodes=[], pos=0, node;
+  while((node=walker.nextNode())){nodes.push({node:node,start:pos,end:pos+node.length});pos+=node.length;}
+  var edits=[], at=offset+see.prefix.length;
+  see.parts.forEach(function(part,i){
+    if(i%2===0){
+      var label=part.trim(), dest=label&&azResolve(index,label).entry;
+      if(dest && azHeadingId(dest.letter,dest.ordinal)!==source.id){
+        var l=at+part.indexOf(label), r=l+label.length;
+        var affected=nodes.filter(function(n){return n.start<r&&n.end>l;});
+        // Leave previously linked or otherwise complex target markup untouched.
+        if(affected.length===1 && !affected[0].node.parentElement.closest('a')){
+          edits.push({node:affected[0].node,l:l-affected[0].start,r:r-affected[0].start,dest:dest});
+        }
+      }
+    }
+    at+=part.length;
+  });
+  // Work right to left so earlier offsets stay valid. Preserve all surrounding HTML.
+  edits.reverse().forEach(function(e){
+    var range=document.createRange(); range.setStart(e.node,e.l);range.setEnd(e.node,e.r);
+    var a=document.createElement('a');a.href='#'+azHeadingId(e.dest.letter,e.dest.ordinal);a.className='az-see';
+    a.addEventListener('click',function(ev){ev.preventDefault();azGo(current,source.id,source.textContent,e.dest);});
+    range.surroundContents(a);
+  });
+}
 function azLinkSee(root,heads,letter,current,items){
   if(!deps.user() || deps.tier()==='free')return;
   var index=azIndex(items), source=null;
   Array.from(root.children).forEach(function(p){
     if(heads.indexOf(p)!==-1){source=p;return;}
-    if(!source || p.tagName!=='P' || p.childNodes.length!==1 || p.firstChild.nodeType!==3)return;
-    var see=azSeeParts(p.textContent);
-    if(!see)return;
-    var frag=document.createDocumentFragment(), linked=false;
-    frag.append(see.prefix);
-    see.parts.forEach(function(part,i){
-      if(i%2){frag.append(part);return;}
-      var label=part.trim(), dest=azResolve(index,label).entry;
-      if(!dest || azHeadingId(dest.letter,dest.ordinal)===source.id){frag.append(part);return;}
-      var offset=part.indexOf(label), a=document.createElement('a');
-      a.href='#'+azHeadingId(dest.letter,dest.ordinal);a.className='az-see';a.textContent=label;
-      var h=source;
-      a.addEventListener('click',function(e){e.preventDefault();azGo(current,h.id,h.textContent,dest);});
-      frag.append(part.slice(0,offset),a,part.slice(offset+label.length));linked=true;
-    });
-    frag.append(see.suffix);
-    if(linked)p.replaceChildren(frag);
+    if(!source)return;
+    if(p.tagName==='P')azLinkBlock(p,source,current,index);
+    else if(p.tagName==='UL'||p.tagName==='OL'){
+      Array.from(p.querySelectorAll('li')).forEach(function(li){
+        if(!li.querySelector('ul, ol'))azLinkBlock(li,source,current,index);
+      });
+    }
   });
 }
 
