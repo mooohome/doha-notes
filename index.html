@@ -2065,6 +2065,14 @@ var credit=document.createElement('span');credit.className='library-author';cred
 }
 $('ivbody').innerHTML = it.calc ? CALCS.html(it.calc)+(it.tags||[]).map(function(g){return '<span class="tag">'+esc(g)+'</span>'}).join('') : (it.quizset?quizset(it):media(it,s.id==='youtube')+pics(it)+md(libraryAuthor?'':it.body)+(s.id==='picquiz'&&it.options?pquiz(it):quiz(it)))+
 (it.tags||[]).map(function(g){return '<span class="tag">'+esc(g)+'</span>'}).join('');
+// Place the two Highlight Tips source links after the article, not before its text or figures.
+if(s.id==='tips' && canonSub(s.id,it.sub)==='Highlight Tips' &&
+  (it.title==='Perioperative risk factors for brachial plexus injury' || it.title==='How to Read an ICP Waveform')){
+  var tipBody=$('ivbody'), tipLead=tipBody.firstElementChild, tipLink=tipLead && tipLead.firstElementChild;
+  if(tipLead && tipLead.matches('p') && tipLead.childNodes.length===1 && tipLink &&
+    tipLink.matches('a[target="_blank"]') && tipLink.textContent==='Open link' &&
+    tipLink.getAttribute('href')===it.url && /^https?:$/i.test(tipLink.protocol)) tipBody.appendChild(tipLead);
+}
 var bookDetails=libraryBookDetails(s,it);
 if(bookDetails) $('ivbody').innerHTML=bookDetails;
 else if(!it.pdf && !it.quizset && !it.calc) styleBareLink($('ivbody'));
