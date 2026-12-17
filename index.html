@@ -644,13 +644,16 @@ function resolveMediaIn(el){
 if(n.getAttribute('data-done')) return;
 n.setAttribute('data-done','1');
 var key = n.getAttribute('data-media');
+var mediaElement=n.parentElement && n.parentElement.classList.contains('tips-image-shell')?n.parentElement:n;
+var loading=mediaElement.nextElementSibling;
+function loadingNote(){ return loading && loading.classList.contains('loading')?loading:(n.parentNode && n.parentNode.querySelector('.loading')); }
 var go = function(){ (key.indexOf('gs:')===0 ? getDownloadURL(sref(storage, key.slice(3))) : loadMedia(key)).then(function(u){
 n.src = u;
 if(n.tagName==='VIDEO') n.load();
-var ld = n.parentNode && n.parentNode.querySelector('.loading');
+var ld = loadingNote();
 if(ld) ld.remove();
 }).catch(function(){
-var ld = n.parentNode && n.parentNode.querySelector('.loading');
+var ld = loadingNote();
 if(ld) ld.textContent = 'Could not load media.';
 }); };
 if(n.tagName==='VIDEO' || !('IntersectionObserver' in window)){ go(); return; }
