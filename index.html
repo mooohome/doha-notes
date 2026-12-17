@@ -72,6 +72,7 @@ video.v{width:100%;border-radius:10px;margin:8px 0;background:#000}
 .tri-hero{display:block;max-width:260px;width:60%;height:auto;margin:14px auto 4px}
 #zoom{display:none;position:fixed;inset:0;z-index:20;background:#000;overflow:auto;-webkit-overflow-scrolling:touch}
 #zoom img{display:block;width:230%;max-width:none;background:#fff}
+img.tips-save-deter{-webkit-touch-callout:none;-webkit-user-drag:none}
 #zoom button{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:21;border:0;border-radius:999px;background:#fff;font-size:20px;width:40px;height:40px}
 mark{background:#fff0a8}
 .loading{color:var(--mut);font-size:14px;padding:8px 0}
@@ -2076,6 +2077,7 @@ if(s.id==='tips' && canonSub(s.id,it.sub)==='Highlight Tips' &&
 var bookDetails=libraryBookDetails(s,it);
 if(bookDetails) $('ivbody').innerHTML=bookDetails;
 else if(!it.pdf && !it.quizset && !it.calc) styleBareLink($('ivbody'));
+if(s.id==='tips' && !adminMode()) $('ivbody').querySelectorAll('img.ph').forEach(function(im){ setTipsImageSaveControl(im,true); });
 if(it.quizset){ [].forEach.call($('ivbody').querySelectorAll('.qcard'),function(c){c._d=it.quizset}); }
 [].forEach.call($('ivbody').querySelectorAll('.pq'),function(c){c._it=it;c._vip=s.id==='vipmcq';});
 $('itemview').style.display = 'block';
@@ -3191,10 +3193,23 @@ var q = b.parentNode, a = +q.getAttribute('data-a');
 [].forEach.call(q.querySelectorAll('.opt'), function(o){var i=+o.getAttribute('data-i'); o.classList.remove('ok','no'); if(i===a) o.classList.add('ok'); else if(o===b) o.classList.add('no')});
 q.querySelector('.expl').style.display = 'block';
 }
+function setTipsImageSaveControl(im, active){
+im.classList.toggle('tips-save-deter',active);
+if(active) im.draggable=false; else im.removeAttribute('draggable');
+}
+function deterTipsImageSave(e){
+if(e.target.matches('img.tips-save-deter')) e.preventDefault();
+}
 function handleImgTap(e){
 var im = e.target.closest('img.ph'); if(!im || !im.src) return;
-var z = $('zoom'); z.querySelector('img').src = im.src; z.style.display = 'block'; z.scrollTop = 0; z.scrollLeft = 0;
+var z = $('zoom'), enlarged=z.querySelector('img');
+setTipsImageSaveControl(enlarged,im.classList.contains('tips-save-deter'));
+enlarged.src = im.src; z.style.display = 'block'; z.scrollTop = 0; z.scrollLeft = 0;
 }
+[$('ivbody'),$('zoom')].forEach(function(root){
+root.addEventListener('contextmenu',deterTipsImageSave);
+root.addEventListener('dragstart',deterTipsImageSave);
+});
 $('ivbody').addEventListener('click', handleQuizTap);
 $('ivbody').addEventListener('click', handleQset);
 $('ivbody').addEventListener('click', handlePq);
