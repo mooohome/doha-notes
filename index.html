@@ -159,7 +159,9 @@ main{max-width:1500px;grid-template-columns:repeat(3,minmax(0,1fr))}
 #ivtitle:has(.library-author){white-space:normal;overflow:visible;overflow-wrap:anywhere}
 .library-featured-title{display:flex;align-items:center;gap:10px;min-width:0}
 .library-featured-star{color:#128342;font-size:32px;line-height:1;flex:none}
-.library-volumes .row{background:#fff}
+#itemview:has(>.ivbody>.library-volumes)>.ivbody{box-sizing:border-box;display:grid;place-items:center;min-height:calc(100dvh - 116px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding-block:12px}
+.library-volumes{grid-template-columns:repeat(3,minmax(44px,1fr));width:min(100%,290px);margin:0}
+.library-volumes .pearl-volume{border-radius:50%;font-size:clamp(16px,4.7vw,20px);white-space:nowrap}
 .library-row-author{display:block;margin-top:3px;font-size:.86em;font-weight:500;color:var(--mut)}
 .library-book-presentation{max-width:640px;margin:clamp(18px,5vh,48px) auto 0}
 .library-book-meta{border:1px solid var(--line);border-radius:14px;background:#fff;padding:16px 18px;color:var(--ink);font-size:.94rem;line-height:1.55;overflow-wrap:anywhere}.library-pearls-rights{color:var(--mut);font-size:.85rem;margin:0 0 10px}
@@ -1166,7 +1168,7 @@ if(!libraryMember() || !pearlsGroup(it)) return;
 var root=$('ivbody'); $('ivtitle').textContent= volume===null?'Anesthesia Pearls':'Anesthesia Pearls vol '+(volume+1);
 root.style.maxWidth='';
 if(volume===null){
-root.innerHTML='<div class="library-volumes">'+it.volumes.map(function(_,i){return '<button type="button" class="row" data-pearls-vol="'+i+'">Anesthesia Pearls vol '+(i+1)+'<span class="chev">&rsaquo;</span></button>';}).join('')+'</div>';
+root.innerHTML='<div class="az-letter-grid library-volumes" role="group" aria-label="Anesthesia Pearls volumes">'+it.volumes.map(function(_,i){return '<button type="button" class="row az-letter pearl-volume" data-pearls-vol="'+i+'" aria-label="Anesthesia Pearls volume '+(i+1)+'">Vol '+(i+1)+'</button>';}).join('')+'</div>';
 root.querySelectorAll('[data-pearls-vol]').forEach(function(b){b.addEventListener('click',function(){openPearls(it,Number(b.dataset.pearlsVol));});});
 $('ivback').onclick=null;
 }else{
