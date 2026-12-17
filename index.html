@@ -2085,7 +2085,7 @@ if(s.id==='tips' && canonSub(s.id,it.sub)==='Highlight Tips' &&
 var bookDetails=libraryBookDetails(s,it);
 if(bookDetails) $('ivbody').innerHTML=bookDetails;
 else if(!it.pdf && !it.quizset && !it.calc) styleBareLink($('ivbody'));
-if(s.id==='tips' && !adminMode()) $('ivbody').querySelectorAll('img.ph').forEach(function(im){ setTipsImageSaveControl(im,true); });
+if((s.id==='tips' || s.id==='picquiz') && !adminMode()) $('ivbody').querySelectorAll('img.ph').forEach(function(im){ setTipsImageSaveControl(im,true); });
 if(it.quizset){ [].forEach.call($('ivbody').querySelectorAll('.qcard'),function(c){c._d=it.quizset}); }
 [].forEach.call($('ivbody').querySelectorAll('.pq'),function(c){c._it=it;c._vip=s.id==='vipmcq';});
 $('itemview').style.display = 'block';
