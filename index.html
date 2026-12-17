@@ -50,6 +50,8 @@ h2{font-size:15px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em
 .pq-number-grid{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
 .pq-number-grid .pq-number{border-radius:50%}
 .pq-number-grid + .more{margin-top:10px}
+.pq-solution-figure{margin:10px 0;max-width:100%}
+.pq-solution-figure img.ph{display:block;max-width:100%;height:auto}
 .row .chev{color:var(--teal);font-weight:700;font-size:20px;line-height:1}
 .row .cnt{color:var(--mut);font-weight:600;font-size:13px}
 .row[data-quiz="home"]{background:var(--teal);border-color:var(--teal);color:#fff}
@@ -445,7 +447,7 @@ body:has(#itemview.qz-exam-only) #app{visibility:hidden;}
 #loader{position:fixed;inset:0;z-index:100;background:#050510;transition:opacity .45s ease}
 #loader.hide{opacity:0;pointer-events:none}
 #loadtri{position:absolute;inset:0;width:100%;height:100%;display:block}
-</style></head><body><div id="loader"><canvas id="loadtri"></canvas></div><div id="auth" style="display:none"><div class="card"><div class="brand authbrand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Doha's anesthesiology</h1></div><div class="betaw" style="margin:-6px 0 10px 4px"><span class="beta" style="color:#2a9d8f;border-color:#2a9d8f">Beta version</span></div><p class="sub">Sign in or create a free profile to view the content.</p><div class="tabs"><button id="tab-in" class="on">Sign in</button><button id="tab-up">Create account</button></div><div id="upfields" style="display:none"><label>First name</label><input class="in" id="fn" autocomplete="given-name"><label>Family name</label><input class="in" id="ln" autocomplete="family-name"><label for="reg-region">Country or region</label><select class="in" id="reg-region" required><option value="">Choose your country or region</option><option value="EG">Egypt</option><option value="SA">Saudi Arabia</option><option value="US">USA</option><option value="OTHER">Others</option></select><div id="reg-code"><label for="icode">Invite code (optional)</label><input class="in" id="icode" autocomplete="off"></div><p class="hint" id="reg-hint" aria-live="polite">Choose your country or region to see how access works.</p></div><label>Email</label><input class="in" id="em" type="email" autocomplete="email"><label>Password</label><input class="in" id="pw" type="password" autocomplete="current-password"><p class="hint" id="pwhint" style="display:none">At least 8 characters with at least one capital letter.</p><button class="go" id="go">Sign in</button><button id="forgot">Forgot password?</button><div class="amsg" id="amsg"></div><div id="vbox" style="display:none"><h3 style="margin:14px 0 6px">Check your email to verify.</h3><p class="sub" id="vtext"></p><p class="hint" style="display:block">Open the link, then come back and tap the button below. Check your spam folder if you do not see it.</p><button class="go" id="v-done">I have verified my email</button><button class="go" id="v-resend" style="background:none;border:1px solid #2a9d8f;color:#2a9d8f;margin-top:8px">Send the email again</button><button id="v-out" style="background:none;border:0;color:#6b7c88;font-size:13px;margin-top:10px;text-decoration:underline">Sign out</button><div class="amsg" id="vmsg"></div></div></div><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="app" style="display:none"><div class="refbar"><span>To get the latest updates, always refresh the website.</span><button type="button" aria-label="Refresh" onclick="hardRefresh()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button></div><header><div class="brand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1 id="t">Doha's anesthesiology</h1></div><div class="betaw"><span class="beta">Beta version</span></div><small id="u"></small><canvas id="trilogo" aria-hidden="true"></canvas><button id="signout">Sign out</button><input id="q" type="search" placeholder="Search" autocomplete="off"></header><nav id="nav"></nav><div id="admin"><h3>Add content</h3><div id="editmodebar"><span class="emlabel">Edit mode</span><button type="button" id="editmodebtn" aria-label="Edit mode" aria-pressed="false" aria-describedby="editmodehint">Off</button><small id="editmodehint" class="hint" style="display:block;flex-basis:100%">Turn on to manage sections and edit supported items. Turn off to return to the usual site layout.</small></div><label>Section</label><select class="in" id="a-sec"></select><label>Title</label><input class="in" id="a-title"><div id="subfield" style="display:none"><label>Subsection (optional, e.g. Migraine and Headache)</label><input class="in" id="a-sub" type="text"></div><div id="tips-subfield" style="display:none"><label for="a-tips-sub">Anesthesia Tips subsection</label><select class="in" id="a-tips-sub" disabled><option value="">Choose a subsection</option></select></div><label>Text</label><textarea class="in" id="a-body" rows="4"></textarea><label>Link (YouTube, audio or web link, optional)</label><input class="in" id="a-url" type="url"><label id="a-file-label" for="a-file">File (video, audio or image, optional)</label><input class="in" id="a-file" type="file" accept="video/*,audio/*,image/*,application/pdf"><p id="a-shared-note" class="hint" style="display:none">All members sections accept text and links. Use a Full Access section for uploaded files.</p><div id="mcqdest" style="display:none"><label>1. Which subsection does it go in?</label><select class="in" id="a-dest"></select><div id="a-destnew" style="display:none"><label>New subsection name</label><input class="in" id="a-destname" placeholder="e.g. Obstetric anesthesia"><label>Inside</label><select class="in" id="a-destparent"></select></div></div><div id="mcqfields"><label>2. Options (one per line)</label><textarea class="in" id="a-opts" rows="4"></textarea><label>Correct answer &mdash; tap the option itself</label><div class="picklist" id="a-pick"></div><label>Explanation (shown after Submit)</label><textarea class="in" id="a-expl" rows="2"></textarea><label>Teaching point (optional, shown after Submit)</label><textarea class="in" id="a-teach" rows="2"></textarea><div id="pqfields"><label>More details link (optional, shown after Submit)</label><input class="in" id="a-more" type="url" placeholder="https://"></div></div><label id="a-library-replace-row" style="display:none"><input type="checkbox" id="a-library-replace"> Replace the current Library catalog with this PDF. Existing PDF files are retained.</label><button class="go" id="a-go">Add</button><div class="amsg" id="a-msg"></div><hr><h3>Study files</h3><p class="hint">Copies the question sets, the ventilator chapter and its figures into the protected database. Safe to run again.</p><button class="go" id="imp-go">Import study files</button><div class="amsg" id="imp-msg"></div><hr><h3>Add one file from this device</h3><p class="hint">Saves one study or picture quiz file from this device straight into the protected database. The file name must match its manifest entry exactly (for example picquiz-13.json). The file never goes to the public site.</p><input class="in" id="dev-file" type="file" accept=".json,application/json"><button class="go" id="dev-go">Import from this device</button><div class="amsg" id="dev-msg"></div><label>Remove a file from the database (type its exact file name)</label><input class="in" id="del-name" placeholder="picquiz-13.json"><button class="go" id="del-go">Remove from database</button><div class="amsg" id="del-msg"></div><hr><h3>Invite code</h3><p class="hint">New registrations need this code for full access. Without a code they can still register and read Mnemonics, Case discussion, Journals, Youtube Education, Anesthesia Links and Anesthesia in Arabic. Change it any time; existing accounts keep working.</p><label>Invite code</label><input class="in" id="inv-code" autocomplete="off"><button class="go" id="inv-go">Save invite code</button><div class="amsg" id="inv-msg"></div></div><main id="main"><div class="empty">Loading...</div></main><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="itemview"><div class="ivhead"><button id="ivback">&larr; Back</button><span id="ivtitle"></span></div><div class="ivbody" id="ivbody"></div><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="zoom"><button aria-label="Close">&times;</button><img alt=""></div><script src="calculators.js"></script>
+</style></head><body><div id="loader"><canvas id="loadtri"></canvas></div><div id="auth" style="display:none"><div class="card"><div class="brand authbrand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Doha's anesthesiology</h1></div><div class="betaw" style="margin:-6px 0 10px 4px"><span class="beta" style="color:#2a9d8f;border-color:#2a9d8f">Beta version</span></div><p class="sub">Sign in or create a free profile to view the content.</p><div class="tabs"><button id="tab-in" class="on">Sign in</button><button id="tab-up">Create account</button></div><div id="upfields" style="display:none"><label>First name</label><input class="in" id="fn" autocomplete="given-name"><label>Family name</label><input class="in" id="ln" autocomplete="family-name"><label for="reg-region">Country or region</label><select class="in" id="reg-region" required><option value="">Choose your country or region</option><option value="EG">Egypt</option><option value="SA">Saudi Arabia</option><option value="US">USA</option><option value="OTHER">Others</option></select><div id="reg-code"><label for="icode">Invite code (optional)</label><input class="in" id="icode" autocomplete="off"></div><p class="hint" id="reg-hint" aria-live="polite">Choose your country or region to see how access works.</p></div><label>Email</label><input class="in" id="em" type="email" autocomplete="email"><label>Password</label><input class="in" id="pw" type="password" autocomplete="current-password"><p class="hint" id="pwhint" style="display:none">At least 8 characters with at least one capital letter.</p><button class="go" id="go">Sign in</button><button id="forgot">Forgot password?</button><div class="amsg" id="amsg"></div><div id="vbox" style="display:none"><h3 style="margin:14px 0 6px">Check your email to verify.</h3><p class="sub" id="vtext"></p><p class="hint" style="display:block">Open the link, then come back and tap the button below. Check your spam folder if you do not see it.</p><button class="go" id="v-done">I have verified my email</button><button class="go" id="v-resend" style="background:none;border:1px solid #2a9d8f;color:#2a9d8f;margin-top:8px">Send the email again</button><button id="v-out" style="background:none;border:0;color:#6b7c88;font-size:13px;margin-top:10px;text-decoration:underline">Sign out</button><div class="amsg" id="vmsg"></div></div></div><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="app" style="display:none"><div class="refbar"><span>To get the latest updates, always refresh the website.</span><button type="button" aria-label="Refresh" onclick="hardRefresh()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button></div><header><div class="brand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1 id="t">Doha's anesthesiology</h1></div><div class="betaw"><span class="beta">Beta version</span></div><small id="u"></small><canvas id="trilogo" aria-hidden="true"></canvas><button id="signout">Sign out</button><input id="q" type="search" placeholder="Search" autocomplete="off"></header><nav id="nav"></nav><div id="admin"><h3>Add content</h3><div id="editmodebar"><span class="emlabel">Edit mode</span><button type="button" id="editmodebtn" aria-label="Edit mode" aria-pressed="false" aria-describedby="editmodehint">Off</button><small id="editmodehint" class="hint" style="display:block;flex-basis:100%">Turn on to manage sections and edit supported items. Turn off to return to the usual site layout.</small></div><label>Section</label><select class="in" id="a-sec"></select><label>Title</label><input class="in" id="a-title"><div id="subfield" style="display:none"><label>Subsection (optional, e.g. Migraine and Headache)</label><input class="in" id="a-sub" type="text"></div><div id="tips-subfield" style="display:none"><label for="a-tips-sub">Anesthesia Tips subsection</label><select class="in" id="a-tips-sub" disabled><option value="">Choose a subsection</option></select></div><label>Text</label><textarea class="in" id="a-body" rows="4"></textarea><label>Link (YouTube, audio or web link, optional)</label><input class="in" id="a-url" type="url"><label id="a-file-label" for="a-file">File (video, audio or image, optional)</label><input class="in" id="a-file" type="file" accept="video/*,audio/*,image/*,application/pdf"><p id="a-shared-note" class="hint" style="display:none">All members sections accept text and links. Use a Full Access section for uploaded files.</p><div id="mcqdest" style="display:none"><label>1. Which subsection does it go in?</label><select class="in" id="a-dest"></select><div id="a-destnew" style="display:none"><label>New subsection name</label><input class="in" id="a-destname" placeholder="e.g. Obstetric anesthesia"><label>Inside</label><select class="in" id="a-destparent"></select></div></div><div id="mcqfields"><label>2. Options (one per line)</label><textarea class="in" id="a-opts" rows="4"></textarea><label>Correct answer &mdash; tap the option itself</label><div class="picklist" id="a-pick"></div><label>Explanation (shown after Submit)</label><textarea class="in" id="a-expl" rows="2"></textarea><label>Teaching point (optional, shown after Submit)</label><textarea class="in" id="a-teach" rows="2"></textarea><div id="pqfields"><label for="a-pq-solution">Solution image (optional, shown after Submit)</label><input class="in" id="a-pq-solution" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="a-pq-solution-hint"><p id="a-pq-solution-hint" class="hint">Add its caption at the start of the explanation. JPEG, PNG or WebP, under 5 MB.</p><label>More details link (optional, shown after Submit)</label><input class="in" id="a-more" type="url" placeholder="https://"></div></div><label id="a-library-replace-row" style="display:none"><input type="checkbox" id="a-library-replace"> Replace the current Library catalog with this PDF. Existing PDF files are retained.</label><button class="go" id="a-go">Add</button><div class="amsg" id="a-msg"></div><hr><h3>Study files</h3><p class="hint">Copies the question sets, the ventilator chapter and its figures into the protected database. Safe to run again.</p><button class="go" id="imp-go">Import study files</button><div class="amsg" id="imp-msg"></div><hr><h3>Add one file from this device</h3><p class="hint">Saves one study or picture quiz file from this device straight into the protected database. The file name must match its manifest entry exactly (for example picquiz-13.json). The file never goes to the public site.</p><input class="in" id="dev-file" type="file" accept=".json,application/json"><button class="go" id="dev-go">Import from this device</button><div class="amsg" id="dev-msg"></div><label>Remove a file from the database (type its exact file name)</label><input class="in" id="del-name" placeholder="picquiz-13.json"><button class="go" id="del-go">Remove from database</button><div class="amsg" id="del-msg"></div><hr><h3>Invite code</h3><p class="hint">New registrations need this code for full access. Without a code they can still register and read Mnemonics, Case discussion, Journals, Youtube Education, Anesthesia Links and Anesthesia in Arabic. Change it any time; existing accounts keep working.</p><label>Invite code</label><input class="in" id="inv-code" autocomplete="off"><button class="go" id="inv-go">Save invite code</button><div class="amsg" id="inv-msg"></div></div><main id="main"><div class="empty">Loading...</div></main><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="itemview"><div class="ivhead"><button id="ivback">&larr; Back</button><span id="ivtitle"></span></div><div class="ivbody" id="ivbody"></div><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="zoom"><button aria-label="Close">&times;</button><img alt=""></div><script src="calculators.js"></script>
 <script>
 (function(){
 var TWO_PI=Math.PI*2;
@@ -793,6 +795,10 @@ it.options.forEach(function(o,i){h+='<label class="qopt" data-i="'+i+'"><input t
 h+='<button class="qsub" disabled>Submit</button><div class="qres"></div></div>';
 return h;
 }
+function pictureSolutionMedia(it){
+var src=it&&it.solutionImage;
+return typeof src==='string' && /^media:gs:img\/img-picquiz-solution-[a-f0-9-]{36}\.(?:jpg|png|webp)$/.test(src) ? src.slice(6) : '';
+}
 function handlePq(e){
 var box=e.target.closest('.pq'); if(!box) return;
 var it=box._it; if(!it) return;
@@ -802,11 +808,19 @@ var pick=+ch.value, a=+it.answer, good=pick===a, h='';
 h+='<div class="qverdict '+(good?'ok':'no')+'">'+(good?'Correct.':'Not correct. The correct answer is '+L[a]+'.')+'</div>';
 if(box._vip){h+=vipReviewHtml(it,esc);}else{
  h+='<div class="qex ok"><b>Correct answer: '+L[a]+'.</b> '+inline(it.options[a])+'</div>';
+ var solutionKey=box._pictureQuiz ? pictureSolutionMedia(it) : '';
+ if(solutionKey)h+='<figure class="pq-solution-figure"><img class="ph" data-media="'+esc(solutionKey)+'" alt="Picture Quiz solution figure"><div class="loading">Loading image...</div></figure>';
  if(it.explanation)h+='<div class="qex">'+md(it.explanation)+'</div>';
 }
 h+=quizTeachingHtml(it.teaching,it.title);
 h+=moreLink(it.more);
 var res=box.querySelector('.qres'); res.innerHTML=h; res.style.display='block';
+var solutionFigure=solutionKey ? res.querySelector('.pq-solution-figure') : null;
+if(solutionFigure){
+var solutionImage=solutionFigure.querySelector('img.ph');
+if(!adminMode())setTipsImageSaveControl(solutionImage,true);
+resolveMediaIn(solutionFigure);
+}
 [].forEach.call(box.querySelectorAll('.qopt'),function(o){var i=+o.getAttribute('data-i');o.classList.remove('ok','no','sel');if(i===a)o.classList.add('ok');else if(i===pick)o.classList.add('no');o.querySelector('input').disabled=true});
 var sb=e.target.closest('.qsub'); sb.disabled=true; sb.textContent='Submitted';
 } else if(e.target.closest('.qopt')){
@@ -2107,7 +2121,7 @@ if(bookDetails) $('ivbody').innerHTML=bookDetails;
 else if(!it.pdf && !it.quizset && !it.calc) styleBareLink($('ivbody'));
 if((s.id==='tips' || s.id==='picquiz') && !adminMode()) $('ivbody').querySelectorAll('img.ph').forEach(function(im){ setTipsImageSaveControl(im,true); });
 if(it.quizset){ [].forEach.call($('ivbody').querySelectorAll('.qcard'),function(c){c._d=it.quizset}); }
-[].forEach.call($('ivbody').querySelectorAll('.pq'),function(c){c._it=it;c._vip=s.id==='vipmcq';});
+[].forEach.call($('ivbody').querySelectorAll('.pq'),function(c){c._it=it;c._vip=s.id==='vipmcq';c._pictureQuiz=s.id==='picquiz';});
 $('itemview').style.display = 'block';
 $('itemview').scrollTop = 0;
 resolveMediaIn($('ivbody'));
@@ -2399,6 +2413,47 @@ $('ivbody').innerHTML = '';
 }
 $('ivback').addEventListener('click', function(){if(!this.onclick) closeItem();});
 
+/* Picture Quiz solution image: one optional raster file using the existing protected Storage folder. */
+function pictureSolutionFileError(f){
+if(!f)return '';
+if(!['image/jpeg','image/png','image/webp'].includes(f.type))return 'Choose a JPEG, PNG or WebP solution image.';
+if(f.size<1||f.size>=5*1024*1024)return 'The solution image must be under 5 MB.';
+return '';
+}
+async function putPictureSolutionImage(f){
+var error=pictureSolutionFileError(f); if(error)throw Error(error);
+var image=f.size<=320*1024?f:await shrinkImage(f);
+var ext={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[image.type];
+if(!ext)throw Error('Could not prepare the solution image.');
+var path='img/img-picquiz-solution-'+crypto.randomUUID()+'.'+ext;
+await uploadBytes(sref(storage,path),image,{contentType:image.type});
+return 'media:gs:'+path;
+}
+async function savePictureSolutionItem(section,oldItem,nextItem){
+if(!me||me.uid!==ADMIN_UID||section.id!=='picquiz')throw Error('Picture Quiz editing requires the admin account.');
+var expected=oldItem?s10Canonical(oldItem):null;
+await runTransaction(db,async function(tx){
+var restricted=doc(db,'site','restricted'),content=doc(db,'site','content'),snap=await tx.get(restricted);
+var data=snap.data(), all=(data&&Array.isArray(data.sections)?data.sections:[]).slice();
+var i=all.findIndex(function(s){return s.id==='picquiz';});
+if(i<0)throw Error('The Picture Quiz section changed. Refresh before saving.');
+var items=(all[i].items||[]).slice(), idx=-1;
+if(oldItem){
+idx=items.findIndex(function(it){return s10Canonical(it)===expected;});
+if(idx<0)throw Error('This Picture Quiz changed. Refresh before saving.');
+}
+var norm=function(title){return String(title||'').trim().toLowerCase();};
+if(items.some(function(it,n){return n!==idx&&norm(it.title)===norm(nextItem.title);}))throw Error('A Picture Quiz already has that title. Refresh before saving.');
+if(idx<0)items.push(nextItem); else items[idx]=nextItem;
+all[i]=Object.assign({},all[i],{items:items});
+tx.update(restricted,{sections:all});
+tx.update(content,{updated:serverTimestamp()});
+});
+if(oldItem){var i=(section.items||[]).indexOf(oldItem);if(i>=0)section.items[i]=nextItem;}
+else{if(!Array.isArray(section.items))section.items=[];section.items.push(nextItem);}
+DATA.updated=new Date();
+await syncDataVer();
+}
 /* admin add */
 function paintEditMode(){ var b=$('editmodebtn'); if(!b) return; b.textContent=MANAGE?'On':'Off'; b.classList.toggle('on',MANAGE); b.setAttribute('aria-pressed',MANAGE?'true':'false'); }
 $('editmodebtn').addEventListener('click', function(){
@@ -2440,6 +2495,8 @@ if(tipPaths.indexOf(prevTipSub)>-1) tipSub.value=prevTipSub;
 $('mcqfields').style.display = (v==='mcq'||v==='picquiz'||v==='vipmcq') ? 'block' : 'none';
 $('mcqdest').style.display = (v==='mcq'||v==='vipmcq') ? 'block' : 'none';
 $('pqfields').style.display = v==='picquiz' ? 'block' : 'none';
+$('a-pq-solution').disabled=v!=='picquiz';
+if(v!=='picquiz')$('a-pq-solution').value='';
 if(v==='mcq'||v==='vipmcq') fillMcqDest(v);
 if(v==='mcq'||v==='picquiz') fillAPick();
 });
@@ -2456,6 +2513,9 @@ if($('a-body').value.trim()) item.body = $('a-body').value.trim();
 var url = $('a-url').value.trim();
 var f = $('a-file').files[0];
 var secId = $('a-sec').value;
+var pqSolution=secId==='picquiz' ? $('a-pq-solution').files[0] : null;
+var pqSolutionError=pictureSolutionFileError(pqSolution);
+if(pqSolutionError){msg.textContent=pqSolutionError;return;}
 if(secId==='tips'){
 var tipPath = $('a-tips-sub').value;
 if(!tipPath || subAllPaths('tips').indexOf(tipPath)===-1){ msg.textContent='Choose an existing Anesthesia Tips subsection.'; return; }
@@ -2528,14 +2588,19 @@ if(/^image\//.test(f.type)) item.images = ['media:'+key]; else if(f.type==='appl
 } else if(url){
 item.url = url;
 }
-if(replaceLibrary){
+if(pqSolution){
+msg.textContent='Uploading solution image...';
+item.solutionImage=await putPictureSolutionImage(pqSolution);
+msg.textContent='Saving Picture Quiz...';
+await savePictureSolutionItem(section,null,item);
+}else if(replaceLibrary){
 await replaceLibraryCatalog(section,item);
 $('a-library-replace').checked=false;
 }else{
 DATA.sections.forEach(function(s){ if(s.id===secId) s.items.push(item); });
 await saveSite(section);
 }
-$('a-title').value=''; $('a-body').value=''; $('a-url').value=''; $('a-file').value=''; $('a-opts').value=''; $('a-expl').value=''; $('a-more').value=''; $('a-teach').value=''; $('a-destname').value=''; fillAPick();
+$('a-title').value=''; $('a-body').value=''; $('a-url').value=''; $('a-file').value=''; $('a-pq-solution').value=''; $('a-opts').value=''; $('a-expl').value=''; $('a-more').value=''; $('a-teach').value=''; $('a-destname').value=''; fillAPick();
 msg.textContent = replaceLibrary ? 'Library replaced. Exactly one book saved.' : 'Added.';
 render();
 }catch(e){ msg.textContent = 'Error: ' + (e.code||'') + ' ' + e.message; }
@@ -3160,7 +3225,10 @@ h+='<label>Answer options (one per line)</label><textarea class="in" id="e-opts"
 h+='<label>Correct answer &mdash; tap the option itself</label><div class="picklist" id="e-pick"></div>';
 h+='<label>Explanation (shown after Submit)</label><textarea class="in" id="e-expl" rows="2">'+esc(it.explanation||'')+'</textarea>';
 h+='<label>Teaching point (optional, shown after Submit)</label><textarea class="in" id="e-teach" rows="2">'+esc(it.teaching||'')+'</textarea>';
-if(s.id==='picquiz') h+='<label>More details link (optional)</label><input class="in" id="e-more" value="'+esc(it.more||'')+'">';
+if(s.id==='picquiz'){
+h+='<label>More details link (optional)</label><input class="in" id="e-more" value="'+esc(it.more||'')+'">';
+if(!isFile) h+='<label for="e-pq-solution">Solution image (optional, shown after Submit)</label><input class="in" id="e-pq-solution" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="e-pq-solution-hint"><p id="e-pq-solution-hint" class="hint">'+(pictureSolutionMedia(it)?'An image is attached. Leave this blank to keep it.':'Add its caption at the start of the explanation.')+'</p>'+(pictureSolutionMedia(it)?'<label><input type="checkbox" id="e-pq-solution-remove"> Remove the current solution image</label>':'');
+}
 } else {
 h+='<label>Text</label><textarea class="in" id="e-body" rows="10">'+esc(it.body||'')+'</textarea>';
 if(it.url||it.link) h+='<label>Link</label><input class="in" id="e-url" value="'+esc(it.url||'')+'">';
@@ -3177,7 +3245,9 @@ rebuild();
 $('e-opts').addEventListener('input', function(){ var cur=$('e-pick').querySelector('input:checked'); picked=cur?+cur.value:-1; rebuild(); });
 $('e-pick').addEventListener('change', function(){ var cur=$('e-pick').querySelector('input:checked'); picked=cur?+cur.value:-1; });
 }
-mngFoot(function(x){
+var savingSolution=false;
+mngFoot(async function(x){
+if(savingSolution)return;
 if(x!=='save'){ openItem(s.id, allItems(s).indexOf(it)); return; }
 var patch={};
 var t=$('e-title').value.trim(); if(!t){ $('mng-msg').textContent='Title is required.'; return; }
@@ -3195,6 +3265,25 @@ patch.teaching=$('e-teach').value.trim();
 if(s.id==='picquiz'){ var mv=$('e-more').value.trim(); if(mv&&!/^https?:\/\//i.test(mv)){ $('mng-msg').textContent='The details link must start with http:// or https://'; return; } patch.more=mv; }
 } else if(it.url||it.link){
 patch.url=$('e-url').value.trim();
+}
+var pqEdit=s.id==='picquiz' && !isFile ? $('e-pq-solution') : null;
+var upload=pqEdit && pqEdit.files[0], remove=pqEdit && $('e-pq-solution-remove')?.checked;
+if(upload||remove){
+var message=$('mng-msg'),error=pictureSolutionFileError(upload),button=$('ivbody').querySelector('[data-x="save"]');
+if(error){message.textContent=error;return;}
+if(upload&&remove){message.textContent='Choose either a replacement image or Remove.';return;}
+savingSolution=true; button.disabled=true;
+try{
+var next=Object.assign({},it,patch);
+['explanation','teaching','more','body'].forEach(function(k){if(next[k]==='')delete next[k];});
+if(upload){message.textContent='Uploading solution image...';next.solutionImage=await putPictureSolutionImage(upload);}
+else delete next.solutionImage;
+message.textContent='Saving Picture Quiz...';
+await savePictureSolutionItem(s,it,next);
+if(message.isConnected){openItem(s.id,allItems(s).indexOf(next));render();}
+}catch(e){message.textContent='Could not save: '+(e.code||'')+' '+e.message;}
+finally{savingSolution=false;button.disabled=false;}
+return;
 }
 $('mng-msg').textContent='Saving...';
 (isFile?saveFileItem(it,patch):saveInlineItem(s,it,patch)).then(function(){ openItem(s.id, allItems(s).indexOf(it)); render(); }).catch(function(e){ $('mng-msg').textContent='Could not save: '+(e.code||'')+' '+e.message; });
