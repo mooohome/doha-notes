@@ -58,6 +58,9 @@ h2{font-size:15px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em
 .row[data-quiz="home"] .cnt{color:#fff}
 .backrow{background:none;border-style:dashed;color:var(--mut)}
 .ivbody p{margin:.5em 0}
+.ivbody .tips-note{margin:12px 0;padding:12px 14px;background:#eaf4f7;border:1px solid #cbdfe8;border-radius:10px;overflow-wrap:anywhere}
+.ivbody .tips-note p{margin:0}
+.ivbody .tips-note a{color:#11695e}
 .ivbody ul{margin:.4em 0;padding-inline-start:22px}
 .ivbody img{max-width:100%;border-radius:8px}
 .ivbody a{color:var(--teal)}
@@ -565,10 +568,12 @@ s=s.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" re
 s=s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
 return s;
 }
-function md(text){
+function md(text,allowTipsNote){
 var out=[],stack=[];
 function closeAll(){ while(stack.length){ out.push('</li></ul>'); stack.pop(); } }
 String(text||'').split('\n').forEach(function(l){
+var note=allowTipsNote && /^:::tip-note[ \t]+(\S.*)$/.exec(l);
+if(note){closeAll();out.push('<div class="tips-note" role="note"><p>'+inline(note[1])+'</p></div>');return;}
 var m=/^(\s*)[-*] (.*)$/.exec(l);
 if(m){
 var ind=m[1].replace(/\t/g,'    ').length;
@@ -2106,7 +2111,7 @@ var libraryAuthor=libraryBookCredit(s,it);
 if(libraryAuthor){
 var credit=document.createElement('span');credit.className='library-author';credit.textContent=libraryAuthor;$('ivtitle').appendChild(credit);
 }
-$('ivbody').innerHTML = it.calc ? CALCS.html(it.calc)+(it.tags||[]).map(function(g){return '<span class="tag">'+esc(g)+'</span>'}).join('') : (it.quizset?quizset(it):media(it,s.id==='youtube')+pics(it)+md(libraryAuthor?'':it.body)+(s.id==='picquiz'&&it.options?pquiz(it):quiz(it)))+
+$('ivbody').innerHTML = it.calc ? CALCS.html(it.calc)+(it.tags||[]).map(function(g){return '<span class="tag">'+esc(g)+'</span>'}).join('') : (it.quizset?quizset(it):media(it,s.id==='youtube')+pics(it)+md(libraryAuthor?'':it.body,s.id==='tips')+(s.id==='picquiz'&&it.options?pquiz(it):quiz(it)))+
 (it.tags||[]).map(function(g){return '<span class="tag">'+esc(g)+'</span>'}).join('');
 // Place the two Highlight Tips source links after the article, not before its text or figures.
 if(s.id==='tips' && canonSub(s.id,it.sub)==='Highlight Tips' &&
