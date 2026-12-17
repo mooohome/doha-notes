@@ -47,6 +47,9 @@ h2{font-size:15px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em
 .az-letter-grid .az-letter{display:flex;align-items:center;justify-content:center;text-align:center;aspect-ratio:1;min-height:44px;padding:0;margin:0;border:0;border-radius:clamp(12px,4vw,17px);background:var(--acc);color:#fff;font-size:clamp(23px,6vw,30px);font-weight:750;line-height:1}
 .az-letter-grid .az-letter:nth-child(odd){background:var(--teal)}
 .az-letter-grid .az-letter:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.pq-number-grid{grid-template-columns:repeat(auto-fill,minmax(44px,1fr))}
+.pq-number-grid .pq-number{border-radius:50%}
+.pq-number-grid + .more{margin-top:10px}
 .row .chev{color:var(--teal);font-weight:700;font-size:20px;line-height:1}
 .row .cnt{color:var(--mut);font-weight:600;font-size:13px}
 .row[data-quiz="home"]{background:var(--teal);border-color:var(--teal);color:#fff}
@@ -1257,6 +1260,21 @@ if(sec!=='all' && sec!==s.id) return;
 if(eoHere && s.id===sec){ n++; html+=eoShell(); return; }
 if(TIER==='free' && RESTRICTED_SECTIONS[s.id]){
 if(sec===s.id && !t){ n++; html += '<h2>'+esc(s.title)+'</h2>'+lockedHtml(); }
+return;
+}
+if(s.id==='picquiz' && sec===s.id && !t){
+var pqRows='', pqVisible=0;
+var pqLimit=PAGE_KEY===sec+'|'+sub+'|'+term ? PAGE_LIMIT : 80;
+allItems(s).forEach(function(it,idx){
+if(!adminMode() && subHidden(s.id,it.sub)) return;
+pqVisible++;
+if(pqVisible>pqLimit) return;
+var title=vt(s,it), nums=pqNum(it), label=nums.length ? nums.join('.') : String(idx+1);
+pqRows+='<button type="button" class="row az-letter pq-number" data-sec="picquiz" data-i="'+idx+'" aria-label="'+esc(title)+'">'+esc(label)+'</button>';
+});
+n++;
+html+='<h2>'+esc(s.title)+'</h2>'+(pqRows?'<div class="az-letter-grid pq-number-grid" role="group" aria-label="Picture quiz numbers">'+pqRows+'</div>':'<div class="empty">No content yet.</div>');
+if(pqVisible>pqLimit) html+='<button type="button" class="row more" data-more="1">Show more ('+(pqVisible-pqLimit)+' more)</button>';
 return;
 }
 if(s.id==='az' && sec==='az' && !t){
