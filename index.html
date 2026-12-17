@@ -72,7 +72,12 @@ video.v{width:100%;border-radius:10px;margin:8px 0;background:#000}
 .tri-hero{display:block;max-width:260px;width:60%;height:auto;margin:14px auto 4px}
 #zoom{display:none;position:fixed;inset:0;z-index:20;background:#000;overflow:auto;-webkit-overflow-scrolling:touch}
 #zoom img{display:block;width:230%;max-width:none;background:#fff}
-img.tips-save-deter{-webkit-touch-callout:none;-webkit-user-drag:none}
+.tips-image-shell{display:block;position:relative;margin:8px 0;-webkit-touch-callout:none}
+.tips-image-shell>img.tips-save-deter{margin:0;pointer-events:none;-webkit-touch-callout:none;-webkit-user-drag:none}
+.tips-image-shield{display:block;position:absolute;inset:0;cursor:zoom-in;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+#zoom .tips-image-shell{width:230%;margin:0}
+#zoom .tips-image-shell>img{width:100%}
+#zoom .tips-image-shield{cursor:default}
 #zoom button{position:fixed;top:calc(10px + env(safe-area-inset-top));right:12px;z-index:21;border:0;border-radius:999px;background:#fff;font-size:20px;width:40px;height:40px}
 mark{background:#fff0a8}
 .loading{color:var(--mut);font-size:14px;padding:8px 0}
@@ -3194,14 +3199,27 @@ var q = b.parentNode, a = +q.getAttribute('data-a');
 q.querySelector('.expl').style.display = 'block';
 }
 function setTipsImageSaveControl(im, active){
+var shell=im.parentElement;
 im.classList.toggle('tips-save-deter',active);
-if(active) im.draggable=false; else im.removeAttribute('draggable');
+if(active){
+im.draggable=false;
+if(!shell.classList.contains('tips-image-shell')){
+shell=document.createElement('span'); shell.className='tips-image-shell';
+var shield=document.createElement('span'); shield.className='tips-image-shield'; shield.setAttribute('aria-hidden','true');
+im.replaceWith(shell); shell.append(im,shield);
+}
+}else{
+im.removeAttribute('draggable');
+if(shell.classList.contains('tips-image-shell')) shell.replaceWith(im);
+}
 }
 function deterTipsImageSave(e){
-if(e.target.matches('img.tips-save-deter')) e.preventDefault();
+if(e.target.matches('img.tips-save-deter,.tips-image-shell,.tips-image-shield')) e.preventDefault();
 }
 function handleImgTap(e){
-var im = e.target.closest('img.ph'); if(!im || !im.src) return;
+var shield=e.target.closest('.tips-image-shield');
+var im=shield?shield.parentElement.querySelector('img.ph'):e.target.closest('img.ph');
+if(!im || !im.src) return;
 var z = $('zoom'), enlarged=z.querySelector('img');
 setTipsImageSaveControl(enlarged,im.classList.contains('tips-save-deter'));
 enlarged.src = im.src; z.style.display = 'block'; z.scrollTop = 0; z.scrollLeft = 0;
