@@ -1,4 +1,20 @@
-<!doctype html><html lang="en" dir="auto"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Doha's anesthesiology</title><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://www.google.com" crossorigin><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0f2a3d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Anesthesiology"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><style>
+<!doctype html><html lang="en" dir="auto"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Doha's anesthesiology</title><link rel="preconnect" href="https://firestore.googleapis.com" crossorigin><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preconnect" href="https://www.google.com" crossorigin><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#0f2a3d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Anesthesiology"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><script>
+(function(){
+  var endpoint='https://doha-visit-counter.doha-visits.workers.dev/visit',attempted=false,snapshot={total:null,paused:false};
+  window.dohaVisitCounter={read:function(){return snapshot;}};
+  if(!/^https:\/\//.test(endpoint))return;
+  function open(restored){
+    if(document.prerendering){document.addEventListener('prerenderingchange',function(){open(restored);},{once:true});return;}
+    if(restored)attempted=false;
+    if(attempted)return;
+    attempted=true;
+    fetch(endpoint,{method:'POST',body:new URLSearchParams({open:'1'}),credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',keepalive:true}).then(function(r){if(!r.ok)throw Error('Counter unavailable');return r.json();}).then(function(r){if(!Number.isSafeInteger(r.visits)||r.visits<0)throw Error('Invalid total');snapshot={total:r.visits,paused:r.counted!==true};}).catch(function(){snapshot={total:snapshot.total,paused:true};}).finally(function(){document.dispatchEvent(new Event('doha-visit-updated'));});
+  }
+  window.addEventListener('pageshow',function(e){if(e.persisted)open(true);});
+  open(false);
+})();
+</script>
+<style>
 :root{--bg:#f4f8fa;--card:#fff;--ink:#12202b;--mut:#5b6b78;--acc:#0f2a3d;--teal:#1b9c8f;--line:#dfe8ee}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.55 -apple-system,system-ui,"Segoe UI",Roboto,"Noto Naskh Arabic",sans-serif;background:var(--bg);color:var(--ink);-webkit-text-size-adjust:100%}
@@ -109,6 +125,10 @@ main{max-width:1500px;grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 /* home */
 .home{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:4px}
+#visit-total-card{width:min(100%,320px);margin:28px auto 0;padding:12px 16px 11px;border:1px solid var(--line);border-radius:14px;background:var(--card);text-align:center}
+#visit-total-card h2{margin:0;color:var(--mut);letter-spacing:0;text-transform:none;font-size:15px}
+#visit-total{display:block;color:var(--acc);font-size:1.55rem;font-weight:750;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#visit-total-card p{margin:3px 0 0;color:var(--mut);font-size:.76rem}
 .tile{aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;font:inherit;color:var(--ink);cursor:pointer;text-align:center}
 .tile .tico{font-size:32px;line-height:1}
 .tile .tname{font-weight:600;font-size:15px}
@@ -899,6 +919,11 @@ var ordered=sections.filter(function(s){ return s!==pair[0]&&s!==pair[1]; });
 ordered.splice(ordered.indexOf(exam)+1,0,pair[0],pair[1]);
 return ordered;
 }
+function visitTotalCard(){
+  var c=window.dohaVisitCounter.read(),n=c.total===null?'—':new Intl.NumberFormat('en-US').format(c.total);
+  return '<section id="visit-total-card" aria-labelledby="visit-total-heading"><h2 id="visit-total-heading">Visits</h2><output id="visit-total" aria-live="polite">'+n+'</output><p>'+(c.paused?'Visit counting is temporarily unavailable.':'Website opens since this counter started.')+'</p></section>';
+}
+document.addEventListener('doha-visit-updated',function(){var c=document.getElementById('visit-total-card');if(c)c.outerHTML=visitTotalCard();});
 function homeTiles(){
 var h='<h2>Sections</h2><div class="home">';
 sectionMenuOrder(DATA.sections||[]).forEach(function(s){
@@ -1267,7 +1292,7 @@ var eoHere = view==='list' && !t && (DATA.sections||[]).some(function(s){return 
 if(!eoHere && EO) eoReset();
 if(view==='about' && !t){ $('main').innerHTML='<section class="info-panel" aria-labelledby="about-heading"><h2 id="about-heading" hidden>About</h2><p><span class="about-wordmark" aria-hidden="true">Doha’s</span>Doha’s anesthesiology is a free, non-profit educational project for anesthesia, critical care, and pain medicine. It is made for everyone interested in these fields: residents, fellows, specialists, consultants and anyone eager to learn. You are welcome to use and share the content, with credit to this website.</p><p class="info-note">Third-party material, including Library books, remains subject to its own copyright and license terms.</p>'+(me&&me.uid!==ADMIN_UID?'<p>If you have any queries, please <button type="button" id="ct-open" class="about-contact">contact the admin</button></p>':'')+'</section>'; return; }
 if(view==='home' && !t){
-$('main').innerHTML = homeTiles();
+$('main').innerHTML = homeTiles()+visitTotalCard();
 $('nav').style.top = document.querySelector('header').offsetHeight+'px';
 return;
 }
