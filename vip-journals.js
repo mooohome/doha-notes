@@ -1,6 +1,8 @@
 // Separate VIP release. Nothing in this module uses site/vipmcq items, profiles or exams.
 export const JOURNAL_LABELS = ['Miscellaneous 1', 'Miscellaneous 2', 'Miscellaneous 3'];
-export const JOURNAL_COUNT = 1462;
+export const JOURNAL_COUNT = 1123;
+const groupCountText = JOURNAL_COUNT.toLocaleString('en-US');
+const totalCountText = (JOURNAL_COUNT * JOURNAL_LABELS.length).toLocaleString('en-US');
 const PAGE_MAX = 40, PAGE_BYTES = 480000, FILE_MAX = 32 * 1024 * 1024;
 const bytes = new TextEncoder();
 const idOk = s => typeof s === 'string' && /^PMC[1-9]\d{0,15}$/.test(s);
@@ -34,7 +36,7 @@ export async function prepareJournalRelease(raw) {
   for (const [i, group] of bundle.groups.entries()) {
     const slot = i + 1;
     need(shape(group,['slot','name','items']) && group.slot === slot && group.name === JOURNAL_LABELS[i] && Array.isArray(group.items) && group.items.length === JOURNAL_COUNT,
-      'Expected the three approved Miscellaneous groups with 1,462 questions each.');
+      `Expected the three approved Miscellaneous groups with ${groupCountText} questions each.`);
     const seen = new Set(), descriptors = [];
     let payload = [], used = 2;
     async function flush() {
@@ -62,7 +64,7 @@ export async function prepareJournalRelease(raw) {
     await flush();
     groupInfo.push({slot,name:group.name,count:group.items.length,pages:descriptors});
   }
-  need(occurrences.size === JOURNAL_COUNT && [...occurrences.values()].every(v => v.count === 3), 'All three groups must contain the same 1,462 articles.');
+  need(occurrences.size === JOURNAL_COUNT && [...occurrences.values()].every(v => v.count === 3), `All three groups must contain the same ${groupCountText} articles.`);
   const body = {version:1,groups:groupInfo};
   return {manifest:{...body,release:await digest(JSON.stringify(body))},pages};
 }
@@ -198,12 +200,23 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem}) {
       const number = document.createElement('p'); number.className='qnum'; number.textContent = `Question ${start+i+1}`; root.append(number);
       const choices = document.createElement('fieldset'); choices.style.border='0'; choices.style.padding='0'; choices.style.minWidth='0';
       const stem = document.createElement('legend'); stem.className='qstem'; stem.tabIndex=-1; stem.textContent = q.body; choices.append(stem); root.append(choices); $('itemview').scrollTop=0; stem.focus({preventScroll:true});
-      q.options.forEach((option,k)=>button(choices,`${'ABCD'[k]}. ${option}`,'row qopt',()=>reveal(k)));
+      let picked = -1;
+      const optionButtons = q.options.map((option,k)=>{
+        const b=button(choices,`${'ABCD'[k]}. ${option}`,'row qopt',()=>{
+          if(choices.disabled)return;
+          picked=k;submit.disabled=false;
+          optionButtons.forEach((ob,j)=>{ob.setAttribute('aria-pressed',String(j===k));ob.classList.toggle('sel',j===k);});
+        });
+        b.setAttribute('aria-pressed','false');return b;
+      });
+      const submit=button(choices,'Submit','go',()=>{if(picked>=0)reveal(picked);});
+      submit.disabled=true;
       $('ivback').onclick=showList;
       function reveal(pick) {
         if (!live(root) || choices.disabled) return;
         choices.disabled = true;
-        Array.from(choices.querySelectorAll('button')).forEach((b,k)=>{ if(k===q.answer)b.classList.add('ok'); else if(k===pick)b.classList.add('no'); });
+        submit.hidden=true;
+        optionButtons.forEach((b,k)=>{ if(k===q.answer)b.classList.add('ok'); else if(k===pick)b.classList.add('no'); });
         const review = document.createElement('section'); root.append(review);
         paragraph(review,'qverdict',pick===q.answer ? 'Correct.' : `Not correct. Correct answer: ${'ABCD'[q.answer]}.`);
         q.rationales.forEach((r,k)=>paragraph(review,`qex vip-explanation${k===q.answer?' ok':''}`,`${'ABCD'[k]}${k===q.answer?' (correct answer)':''}. ${r}`));
@@ -234,7 +247,7 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem}) {
         status.textContent='Checking file…';
         const ready=await prepareJournalRelease(await selected.text());
         if(!live(root)||id!==serial)return;
-        plan=ready;status.textContent=`Ready: 1,462 questions in each Miscellaneous group, 4,386 total. ${plan.pages.length} pages. No data has been sent.`;paint();
+        plan=ready;status.textContent=`Ready: ${groupCountText} questions in each Miscellaneous group, ${totalCountText} total. ${plan.pages.length} pages. No data has been sent.`;paint();
       } catch(e){ if(live(root)&&id===serial)status.textContent=e instanceof SyntaxError?'This is not a valid JSON bundle.':e.message; }
     });
     async function commit(doPublish){
@@ -249,7 +262,7 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem}) {
         } else {
           status.textContent='Publishing all three groups to VIP…';
           const m=await store.publish(plan,check); if(!live(root))return;
-          plan=undefined;file.value='';catalog=m;failed=false;mount();status.textContent='Published to VIP only: 4,386 questions in three groups.';
+          plan=undefined;file.value='';catalog=m;failed=false;mount();status.textContent=`Published to VIP only: ${totalCountText} questions in three groups.`;
         }
       } catch(e){ if(live(root))status.textContent=doPublish?'Publication could not be confirmed. Reopen VIP to check before retrying.':`Staging stopped. Nothing was published by staging. Retry the same file to resume. ${e.message}`; }
       finally {working=false;if(live(root))paint();}
