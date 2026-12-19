@@ -3,6 +3,7 @@ export const JOURNAL_LABELS = ['Miscellaneous 1', 'Miscellaneous 2', 'Miscellane
 export const JOURNAL_COUNT = 1123;
 const groupCountText = JOURNAL_COUNT.toLocaleString('en-US');
 const totalCountText = (JOURNAL_COUNT * JOURNAL_LABELS.length).toLocaleString('en-US');
+const STUDY_BLOCK_SIZE = 50;
 const PAGE_MAX = 40, PAGE_BYTES = 480000, FILE_MAX = 32 * 1024 * 1024;
 const bytes = new TextEncoder();
 const idOk = s => typeof s === 'string' && /^PMC[1-9]\d{0,15}$/.test(s);
@@ -152,7 +153,7 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem}) {
       if (sub) { const count = document.createElement('span'); count.className = 'cnt'; count.textContent = sub; button.append(count); }
       root.append(button); button.addEventListener('click', e=>{e.stopPropagation();action();});
     };
-    if (catalog) catalog.groups.forEach(g => appendButton(g.name, `${g.count.toLocaleString('en-US')} ›`, () => browse(catalog,g.slot,1)));
+    if (catalog) catalog.groups.forEach(g => appendButton(g.name, `${g.count.toLocaleString('en-US')} ›`, () => browseBlocks(catalog,g.slot)));
     if (failed) appendButton('Retry loading Miscellaneous groups',null,()=>{ catalog=undefined; failed=false; mount(); });
     if (adminMode()) appendButton('Import Miscellaneous VIP questions',null,importPanel);
     if (catalog !== undefined || failed || checking) return;
@@ -170,32 +171,88 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem}) {
     const root=$('ivbody').firstElementChild;root.classList.add('vjr-screen');return root;
   }
   function live(root) { return isAdmin() && $('itemview').style.display === 'block' && $('ivbody').firstElementChild === root; }
-  async function browse(m, slot, page) {
+  const num = n => n.toLocaleString('en-US');
+  const range = (start,end) => `${num(start+1)}–${num(end)}`;
+  function position(el) {
+    $('itemview').scrollTop=0;
+    el.tabIndex=-1;
+    el.focus({preventScroll:true});
+  }
+  function browseBlocks(m, slot, selected) {
     const group = m.groups[slot-1];
-    const root = open(group.name,'<section><p role="status">Loading questions…</p></section>');
+    const root = open(group.name,'<section class="vjr-block-screen"></section>');
     if (!root) return;
+    const count = Math.ceil(group.count/STUDY_BLOCK_SIZE);
+    const heading = document.createElement('div');
+    heading.className='vjr-block-heading';
+    const left = document.createElement('div');
+    paragraph(left,'vjr-block-kicker',`${count} blocks`);
+    const title = document.createElement('h2'); title.textContent='Question blocks'; left.append(title);
+    heading.append(left); paragraph(heading,'vjr-block-total',`${num(group.count)} questions`);
+    root.append(heading);
+    paragraph(root,'vjr-block-caption','Tap a block to open its questions.');
+    const grid = document.createElement('div'); grid.className='vjr-block-grid'; root.append(grid);
+    for (let block=0;block<count;block++) {
+      const start=block*STUDY_BLOCK_SIZE, end=Math.min(start+STUDY_BLOCK_SIZE,group.count);
+      const card=button(grid,`Block ${block+1}`,'vjr-block-card',()=>browse(m,slot,block));
+      const text=document.createElement('strong'); text.textContent=card.textContent;
+      const span=document.createElement('span'); span.textContent=range(start,end);
+      card.replaceChildren(text,span);
+      if (end-start<STUDY_BLOCK_SIZE) card.classList.add('vjr-last-block');
+    }
+    const last = group.count%STUDY_BLOCK_SIZE;
+    paragraph(root,'vjr-block-note',last ? `${STUDY_BLOCK_SIZE} questions per block · ${last} in the final block` : `${STUDY_BLOCK_SIZE} questions per block`);
+    if (selected==null) position(title);
+    else grid.children[selected]?.focus();
+  }
+  async function browse(m, slot, block) {
+    const group = m.groups[slot-1];
+    const start=block*STUDY_BLOCK_SIZE, end=Math.min(start+STUDY_BLOCK_SIZE,group.count);
+    const root = open(group.name,'<section class="vjr-block-screen"><p role="status">Loading questions…</p></section>');
+    if (!root) return;
+    const backToBlocks=()=>browseBlocks(m,slot,block);
+    $('ivback').onclick=backToBlocks;
     let items;
-    try { items = await store.load(m,slot,page); }
-    catch {
+    try {
+      let offset=0;
+      const reads=[];
+      group.pages.forEach(({count},i)=>{
+        const first=Math.max(start,offset), last=Math.min(end,offset+count);
+        if (first<last) {
+          const skip=first-offset, take=last-offset;
+          reads.push(store.load(m,slot,i+1).then(rows=>rows.slice(skip,take)));
+        }
+        offset+=count;
+      });
+      items=(await Promise.all(reads)).flat();
+      if (items.length!==end-start) throw Error('Unexpected block size.');
+    } catch {
       if (live(root)) {
-        root.firstChild.textContent = 'This page could not be loaded or verified.';
-        button(root,'Retry','go',()=>browse(m,slot,page));
+        root.firstChild.textContent = 'This block could not be loaded or verified.';
+        button(root,'Retry','go',()=>browse(m,slot,block));
       }
       return;
     }
     if (!live(root)) return;
-    const start = group.pages.slice(0,page-1).reduce((n,p)=>n+p.count,0);
-    function showList() {
+    function showList(selected) {
       if (!live(root)) return;
+      root.classList.add('vjr-block-screen');
       root.replaceChildren();
-      const info = document.createElement('p'); info.textContent = `Questions ${start+1}–${start+items.length} of ${group.count.toLocaleString('en-US')}`; info.tabIndex=-1;root.append(info); $('itemview').scrollTop=0;info.focus({preventScroll:true});
-      items.forEach((q,i)=>button(root,`Question ${start+i+1}`,'row',()=>question(q,i)));
-      if (page>1) button(root,'Previous page','mngadd',()=>browse(m,slot,page-1));
-      if (page<group.pages.length) button(root,'Next page','mngadd',()=>browse(m,slot,page+1));
-      $('ivback').onclick=null;
+      paragraph(root,'vjr-block-kicker',`Block ${block+1} of ${Math.ceil(group.count/STUDY_BLOCK_SIZE)}`);
+      const info=document.createElement('h2'); info.textContent=`Questions ${range(start,end)}`; root.append(info);
+      paragraph(root,'vjr-block-caption','Choose a question to start.');
+      const grid=document.createElement('div'); grid.className='vjr-question-grid'; root.append(grid);
+      items.forEach((q,i)=>{
+        const card=button(grid,num(start+i+1),'vjr-question-card',()=>question(q,i));
+        card.setAttribute('aria-label',`Question ${num(start+i+1)}`);
+      });
+      $('ivback').onclick=backToBlocks;
+      if (selected==null) position(info);
+      else grid.children[selected]?.focus();
     }
     function question(q,i) {
       if (!live(root)) return;
+      root.classList.remove('vjr-block-screen');
       root.replaceChildren();
       const number = document.createElement('p'); number.className='qnum'; number.textContent = `Question ${start+i+1}`; root.append(number);
       const choices = document.createElement('fieldset'); choices.style.border='0'; choices.style.padding='0'; choices.style.minWidth='0';
@@ -211,7 +268,7 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem}) {
       });
       const submit=button(choices,'Submit','go',()=>{if(picked>=0)reveal(picked);});
       submit.disabled=true;
-      $('ivback').onclick=showList;
+      $('ivback').onclick=()=>showList(i);
       function reveal(pick) {
         if (!live(root) || choices.disabled) return;
         choices.disabled = true;
@@ -268,5 +325,45 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem}) {
       finally {working=false;if(live(root))paint();}
     }
   }
-  return {rows,mount,reset};
+  async function quizInventory() {
+    if (!isAdmin()) throw Error('Admin sign-in required.');
+    const current=generation;
+    const m=await store.active();
+    if (!isAdmin() || current!==generation) throw Error('Admin session changed.');
+    const inventory=[], starts=new Map();
+    if (m) m.groups.forEach(g=>{
+      let index=0;
+      g.pages.forEach(({count},i)=>{
+        for(let k=0;k<count;k++,index++) {
+          const number=index+1, key=`journal:${m.release}:${g.slot}:${number}`;
+          inventory.push({k:key,sub:`${g.name} > Block ${Math.ceil(number/STUDY_BLOCK_SIZE)}`});
+          starts.set(key,{slot:g.slot,page:i+1,at:k});
+        }
+      });
+    });
+    return {inventory,async load(qs){
+      const allowed=()=>isAdmin() && current===generation;
+      if (!allowed()) throw Error('Admin session changed.');
+      const requests=new Map();
+      for (const q of qs) {
+        if (q.vipLegacy) continue;
+        const p=starts.get(q.k);
+        if (!p) throw Error('A question is not in the active release.');
+        requests.set(`${p.slot}:${p.page}`,p);
+      }
+      const wanted=[...requests], loaded=new Map();
+      for (let i=0;i<wanted.length;i+=6) {
+        if (!allowed()) throw Error('Admin session changed.');
+        await Promise.all(wanted.slice(i,i+6).map(async ([key,p])=>loaded.set(key,await store.load(m,p.slot,p.page))));
+      }
+      if (!allowed()) throw Error('Admin session changed.');
+      return qs.map(q=>{
+        if(q.vipLegacy) return q;
+        const p=starts.get(q.k), it=loaded.get(`${p.slot}:${p.page}`)[p.at];
+        if(!it) throw Error('A question could not be verified.');
+        return {...q,stem:it.body,options:it.options,answer:it.answer,why:it.rationales[it.answer],wrong:Object.fromEntries(it.rationales.map((text,i)=>[i,text])),teaching:it.teaching,more:'',image:'',source:it.source,sourceUrl:it.sourceUrl};
+      });
+    }};
+  }
+  return {rows,mount,reset,quizInventory};
 }

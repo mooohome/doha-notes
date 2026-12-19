@@ -71,7 +71,7 @@ export function vipReviewHtml(item,esc){
 
 export function makeVIP({$,L,esc,quizTeachingHtml,subHidden,adminMode,db,doc,runTransaction,render,getDocFromServer,setDoc,arrayUnion,me,isAdmin,sections,defaultSubs,setSubs}){
 const style=document.createElement('style');style.textContent=`
-.row[data-vip-quiz]{background:var(--teal);border-color:var(--teal);color:#fff}
+.row[data-vip-quiz]{background:#167455;border-color:#167455;color:#fff}
 .row[data-vip-quiz] .cnt{color:#fff}
 #vip-builder{max-width:460px} #vip-builder label{display:block;font-weight:650;margin:16px 0 5px}
 #vip-builder select,#vip-builder input{width:100%;min-height:44px;padding:8px;border:1px solid #cbd9df;border-radius:8px;background:#fff;color:#172d3b;font:inherit;box-sizing:border-box}
@@ -253,5 +253,5 @@ async function vipResult(){
   $('vip-again').addEventListener('click',vipQuiz);
 }
 
-return {isAdmin:vipIsAdmin, active:()=>!!VIP_RUN, quit:vipQuit, quiz:vipQuiz, importPanel:vipImportPanel};
+return {isAdmin:vipIsAdmin, active:()=>!!VIP_RUN, quit:vipQuit, quiz:vipQuiz, importPanel:vipImportPanel, quizAnswered:vipAnswered, quizInventory:()=>vipBank('both').map(q=>({k:vipKey(q),stem:q.body,options:q.options,answer:q.answer,why:'',wrong:{},teaching:q.teaching||'',more:'',image:'',sub:q.sub,vipLegacy:q}))};
   }
