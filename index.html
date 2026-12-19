@@ -561,6 +561,7 @@ setTimeout(window.__hideLoader,10000);
 <script type="module">
 import {createAz} from "./az-see.js?v=inline-see-1";
 import {makeVIP,vipReviewHtml} from './vip.js?v=6';
+import {makeVipJournals,journalStore} from './vip-journals.js?v=1';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, sendPasswordResetEmail, reauthenticateWithCredential, updatePassword, EmailAuthProvider, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, doc, getDoc, getDocFromServer, setDoc, collection, getDocs, addDoc, updateDoc, deleteDoc, query, orderBy, Bytes, serverTimestamp, onSnapshot, runTransaction, arrayUnion } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
@@ -1433,6 +1434,7 @@ if(s.id==='mcq'){ var totalText=MCQ_TOTAL_LOAD==='ready'?new Set(mcqPool().filte
 if(s.id==='vipmcq' && V.isAdmin()){
 rows='<button class="row" data-vip-quiz>VIP Quiz<span class="cnt">Build your own VIP quiz &rsaquo;</span></button>'+rows;
 if(adminMode() && !items.length)rows+='<button type="button" class="mngadd" data-vip-import>Import VIP bank</button>';
+rows+=VJ.rows();
 }
 if(adminMode() && (s.id==='mcq'||s.id==='tips'||s.id==='vipmcq')) rows += '<button class="mngadd" data-mngnew="sub" data-sec="'+esc(s.id)+'" data-p="">+ New subsection inside &ldquo;'+esc(s.title)+'&rdquo;</button>';
 html += '<h2>'+esc(s.title)+'</h2>'+rows;
@@ -1482,6 +1484,7 @@ else if(sec===s.id && !t){ n++; var sectionHero=triHero(s,t); html += '<h2>'+esc
 });
 $('main').innerHTML = n?html:'<div class="empty">Nothing found.</div>';
 mountPodcastSetup($('podcast-setup'));
+VJ.mount();
 if(eoHere){eoMount($('eo-run'));if($('eo-snapshot')) $('eo-snapshot').addEventListener('click',eoProvisionSnapshot);}
 var _pk = sec+'|'+sub+'|'+term; if(_pk!==PAGE_KEY){ PAGE_KEY=_pk; PAGE_LIMIT=80; } paginateRows();
 $('nav').style.setProperty('--hh', document.querySelector('header').offsetHeight+'px');
@@ -2797,6 +2800,7 @@ setTimeout(function(){ location.reload(); }, 800);
 });
 
 var V=makeVIP({$,L,esc,quizTeachingHtml,subHidden,adminMode,db,doc,runTransaction,render,getDocFromServer,setDoc,arrayUnion,me:()=>me,isAdmin:()=>!!me&&me.uid===ADMIN_UID,sections:()=>DATA.sections||[],defaultSubs:()=>SUBSECTIONS.vipmcq,setSubs:s=>SUBS.vipmcq=s});
+var VJ=makeVipJournals({$,isAdmin:()=>!!me&&me.uid===ADMIN_UID,adminMode,store:journalStore({db,doc,getDocFromServer,runTransaction}),closeItem});
 /* quiz builder: make a quiz from the MCQ bank, save results per user */
 var QUIZZES=null, QZ=null;
 function mcqPool(){
@@ -3593,6 +3597,7 @@ msg.textContent = e.code==='auth/too-many-requests' ? 'Too many requests. Wait a
 });
 $('v-out').addEventListener('click', function(){ signOut(auth); });
 onAuthStateChanged(auth, function(u){
+VJ.reset();
 me = u;
 MANAGE=false; paintEditMode(); $('admin').style.display='none';
 if(u && joining){ return; }
