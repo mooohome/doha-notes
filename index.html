@@ -921,9 +921,11 @@ return ordered;
 }
 function visitTotalCard(){
   var c=window.dohaVisitCounter.read(),n=c.total===null?'—':new Intl.NumberFormat('en-US').format(c.total);
+  if(!(me&&me.uid===ADMIN_UID) && !(c.total>1000)) return '';
   return '<section id="visit-total-card" aria-labelledby="visit-total-heading"><h2 id="visit-total-heading">Visits</h2><output id="visit-total" aria-live="polite">'+n+'</output><p>'+(c.paused?'Visit counting is temporarily unavailable.':'Website opens since this counter started.')+'</p></section>';
 }
 document.addEventListener('doha-visit-updated',function(){var c=document.getElementById('visit-total-card');if(c)c.outerHTML=visitTotalCard();});
+  document.addEventListener('doha-visit-updated',function(){if(!document.getElementById('visit-total-card')&&view==='home'&&!term){var card=visitTotalCard();if(card)$('main').insertAdjacentHTML('beforeend',card);}});
 function homeTiles(){
 var h='<h2>Sections</h2><div class="home">';
 sectionMenuOrder(DATA.sections||[]).forEach(function(s){
