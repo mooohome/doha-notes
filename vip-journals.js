@@ -182,6 +182,7 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem}) {
     const group = m.groups[slot-1];
     const root = open(group.name,'<section class="vjr-block-screen"></section>');
     if (!root) return;
+    $('ivback').onclick=null;
     const count = Math.ceil(group.count/STUDY_BLOCK_SIZE);
     const heading = document.createElement('div');
     heading.className='vjr-block-heading';
