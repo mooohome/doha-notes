@@ -443,16 +443,30 @@ add({id:'charlson', title:'Charlson Comorbidity Index (age-adjusted)', cat:'Anes
   calc:function(v){ var s=+v.age||0; cci.forEach(function(d,i){ if(v['f'+i]) s+=d[1]; }); var sv=Math.pow(0.983,Math.exp(0.9*s))*100;
     return {main:'Charlson score: '+s, lines:['Estimated 10-year survival: '+r0(sv)+'%'], note:'Survival formula: 0.983 to the power of e^(0.9 x score). Original weights; scoring updates exist. A guide for prognosis in groups, not for one patient.'}; }});
 
-score({id:'elganzouri', title:'El-Ganzouri Risk Index (EGRI)', cat:'Anesthesia', desc:'Prediction of difficult laryngoscopy and intubation.', label:'EGRI score',
-  items:[
-    {label:'Mouth opening', opts:[['4 cm or more',0],['Less than 4 cm',1]]},
-    {label:'Thyromental distance', opts:[['More than 6.5 cm',0],['6.0 to 6.5 cm',1],['Less than 6.0 cm',2]]},
-    {label:'Modified Mallampati class', opts:[['Class I',0],['Class II',1],['Class III or IV',2]]},
-    {label:'Neck movement', opts:[['More than 90 degrees',0],['80 to 90 degrees',1],['Less than 80 degrees',2]]},
-    {label:'Ability to protrude the lower incisors beyond the upper incisors', opts:[['Can',0],['Edge to edge only',1],['Cannot',2]]},
-    {label:'Weight', opts:[['Under 90 kg',0],['90 to 110 kg',1],['Over 110 kg',2]]},
-    {label:'History of difficult intubation', opts:[['None',0],['Questionable',1],['Definite',2]]}],
-  interpret:function(s){ return {lines:[s>=4?'4 or more: difficult intubation is predicted. Plan a difficult airway approach (videolaryngoscope, awake technique if needed).':'Below 4: difficult intubation is less likely.'], note:'Range 0 to 12. Always have a back-up plan. No score excludes a difficult airway.'}; }});
+var egriOptions=[
+  ['opening','Mouth opening (interincisor distance)',[['4 cm or more',0],['Less than 4 cm',1]]],
+  ['distance','Thyromental distance',[['More than 6.5 cm',0],['6.0 to 6.5 cm',1],['Less than 6.0 cm',2]]],
+  ['mallampati','Modified Mallampati class',[['Class I',0],['Class II',1],['Class III or IV',2]]],
+  ['neck','Neck movement (flexion to extension)',[['More than 90 degrees',0],['80 to 90 degrees',1],['Less than 80 degrees',2]]],
+  ['jaw','Can the lower incisors move in front of the upper incisors?',[['Yes',0],['No',1]]],
+  ['weight','Body weight',[['Under 90 kg',0],['90 to 110 kg',1],['Over 110 kg',2]]],
+  ['history','History of difficult intubation',[['None',0],['Questionable',1],['Definite',2]]]
+];
+add({id:'elganzouri', title:'El-Ganzouri Risk Index (EGRI) / Simplified Airway Risk Index (SARI)', cat:'Anesthesia',
+  desc:'Estimates the risk of difficult direct laryngoscopy. Select an answer for all seven factors.',
+  sources:[['El-Ganzouri 1996','https://pubmed.ncbi.nlm.nih.gov/8638791/'],['Cortellazzi 2007','https://doi.org/10.1093/bja/aem297'],['ASA 2022','https://journals.lww.com/anesthesiology/fulltext/10.1097/aln.0000000000004002~2022-american-society-of-anesthesiologists-practice']],
+  fields:egriOptions.map(function(f){ return {k:f[0],label:f[1],id:'calc-egri-'+f[0],t:'s',opts:[['Select','']].concat(f[2].map(function(o){return [o[0],String(o[1])];}))}; }),
+  calc:function(v){
+    var score=0;
+    for(var i=0;i<egriOptions.length;i++){
+      var f=egriOptions[i], answer=v[f[0]];
+      if(!f[2].some(function(o){return String(o[1])===answer;})) return null;
+      score+=Number(answer);
+    }
+    return {main:'EGRI / SARI score: '+score+' of 12',
+      lines:[score<4?'0 to 3: lower estimated risk. A low score does not rule out a difficult airway.':score<7?'4 to 6: increased estimated risk. Consider videolaryngoscopy when appropriate and have rescue equipment and experienced help available.':'7 to 12: increased risk. Make a deliberate airway plan. An awake technique may be appropriate, but no score alone determines the technique.'],
+      note:'A score of 4 or more flags increased risk. Choose the airway plan based on the full assessment and local guidelines.'};
+  }});
 
 score({id:'cage', title:'CAGE Questions (alcohol)', cat:'Emergency medicine', desc:'Brief screen for alcohol use disorder.', label:'CAGE score',
   items:[
@@ -1084,10 +1098,11 @@ function html(id){
       var fieldId = id==='abg' ? 'calc-abg-'+esc(f.k) : '';
       h += '<label class="clab"'+(fieldId?' for="'+fieldId+'"':'')+'>'+esc(f.label)+(f.unit?' ('+esc(f.unit)+')':'')+'</label><input class="in" type="number" inputmode="decimal" step="any" data-k="'+f.k+'"'+(fieldId?' id="'+fieldId+'"':'')+(f.def!=null?' placeholder="'+f.def+'"':'')+'>';
     }
-    else if(f.t==='s'){ h += '<label class="clab">'+esc(f.label)+'</label><select class="in" data-k="'+f.k+'">'; if(c.fields.length&&f.opts&&/^f\d+$/.test(f.k)) h += '<option value="0">Select</option>'; f.opts.forEach(function(o){ h += '<option value="'+esc(o[1])+'">'+esc(o[0])+'</option>'; }); h += '</select>'; }
+    else if(f.t==='s'){ h += '<label class="clab"'+(f.id?' for="'+esc(f.id)+'"':'')+'>'+esc(f.label)+'</label><select class="in" data-k="'+f.k+'"'+(f.id?' id="'+esc(f.id)+'"':'')+'>'; if(c.fields.length&&f.opts&&/^f\d+$/.test(f.k)) h += '<option value="0">Select</option>'; f.opts.forEach(function(o){ h += '<option value="'+esc(o[1])+'">'+esc(o[0])+'</option>'; }); h += '</select>'; }
     else h += '<label class="cchk"><input type="checkbox" data-k="'+f.k+'"><span>'+esc(f.label)+(f.pts?' <b>(+'+f.pts+')</b>':'')+'</span></label>';
   });
-  return h + '<div class="cres" aria-live="polite"></div><p class="cwarn">For education and quick reference. Check the result against your own judgment and local protocols before using it in patient care.</p></div>';
+  var sources=c.sources ? '<p class="cwarn">Sources: '+c.sources.map(function(a){return '<a href="'+esc(a[1])+'" target="_blank" rel="noopener">'+esc(a[0])+'</a>';}).join(' · ')+'</p>' : '';
+  return h + '<div class="cres" aria-live="polite"></div>'+sources+'<p class="cwarn">For education and quick reference. Check the result against your own judgment and local protocols before using it in patient care.</p></div>';
 }
 function bind(root){
   var box = root.querySelector('.calc'); if(!box) return; var c = get(box.getAttribute('data-calc'));
