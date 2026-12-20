@@ -801,8 +801,8 @@ return getDoc(doc(db,'media',key)).catch(function(){ return null; }).then(functi
 var m = (ms && ms.exists()) ? ms.data() : null;
 if(!m) return null;
 return idbGet('dm:'+key).then(function(cm){
-if(has && cm && cm.size===m.size && cm.chunks===m.chunks) return cached;
-return loadJsonMedia(key, m).then(function(d){ if(d && ver) idbSet('dm:'+key, {size:m.size, chunks:m.chunks}); return d; });
+if(has && cm && cm.size===m.size && cm.chunks===m.chunks && (cm.revision||'')===(m.revision||'')) return cached;
+return loadJsonMedia(key, m).then(function(d){ if(d && ver) idbSet('dm:'+key, {size:m.size, chunks:m.chunks, revision:m.revision||''}); return d; });
 });
 }).then(function(d){
 if(d){ if(ver) idbSet('df:'+key, d); return d; }
@@ -2253,9 +2253,11 @@ if(it.calc){ CALCS.bind($('ivbody')); return; }
 if(adminMode()&&!it._ytCatalog){
 var bx=document.createElement('div'); bx.className='admdel';
 var canEdit = !it.quizset && !(it._file && it.options && it.options.length);
-bx.innerHTML=(canEdit?'<button type="button" class="amedit">Edit this item</button>':'')+'<button type="button" class="amdel">Delete this item</button><div class="dmsg"></div>';
+var importLinks=azCanImportLinks(s,it);
+bx.innerHTML=(canEdit?'<button type="button" class="amedit">Edit this item</button>':'')+(importLinks?'<button type="button" class="amedit az-link-import">Import source links</button>':'')+'<button type="button" class="amdel">Delete this item</button><div class="dmsg"></div>';
 $('ivbody').appendChild(bx);
 if(canEdit) bx.querySelector('.amedit').addEventListener('click', function(){ editItem(s, it); });
+if(importLinks) bx.querySelector('.az-link-import').addEventListener('click',function(){azOpenLinkImport(s,it);});
 bx.querySelector('.amdel').addEventListener('click', function(){ deleteItem(s, it, bx.querySelector('.dmsg')); });
 }
 }
@@ -3408,6 +3410,93 @@ await idbSet('df:'+key, d);
 Object.keys(patch).forEach(function(k){ it[k]=patch[k]; });
 await setDoc(doc(db,'site','content'), {updated: serverTimestamp()}, {merge:true});
 await syncDataVer();
+}
+// Source-only text import for large, single-file A to Z letters.
+var AZ_IMPORT_LIMIT=900*1024;
+function azCanImportLinks(s,it){
+return adminMode() && s.id==='az' && /^[A-Z]$/.test(it.title) &&
+  it._file==='az-'+it.title.toLowerCase()+'.json' &&
+  !STUDY_JSON.some(function(f){return new RegExp('^az-'+it.title.toLowerCase()+'[0-9]+\\.json$').test(f);});
+}
+function azLinkImportChanges(before,after){
+var oldLines=before.split('\n'), newLines=after.split('\n'), changed=[];
+var fail=function(i){throw Error('Line '+(i+1)+': only bare URLs on a Source or Sources line may become links. Keep each destination and the original line order.');};
+if(oldLines.length!==newLines.length) throw Error('Keep the same lines and ending newline as the current letter.');
+var encodeParens=function(url){return url.replace(/\(/g,'%28').replace(/\)/g,'%29');};
+for(var i=0;i<oldLines.length;i++){
+if(oldLines[i]===newLines[i])continue;
+var oldLine=/^(Sources?:\s*)(.+)$/.exec(oldLines[i]), newLine=/^(Sources?:\s*)(.+)$/.exec(newLines[i]);
+if(!oldLine || !newLine || oldLine[1]!==newLine[1]) fail(i);
+var targets=oldLine[2].split(/(\s+;\s+)/), links=newLine[2].split(/(\s+;\s+)/);
+if(targets.length!==links.length) fail(i);
+for(var j=0;j<targets.length;j++){
+if(j%2){if(targets[j]!==links[j])fail(i);continue;}
+var m=/^\[([^\[\]*<>]{1,120})\]\((https?:\/\/[^()\s<>"']+)\)$/.exec(links[j]);
+if(!/^https?:\/\/\S+$/.test(targets[j]) || !m || m[2]!==encodeParens(targets[j]) || /https?:\/\//i.test(m[1])) fail(i);
+}
+changed.push({line:i+1,text:newLines[i],count:(links.length+1)/2});
+}
+return changed;
+}
+async function azSaveLinkImport(s,it,before,after){
+if(!azCanImportLinks(s,it) || !azLinkImportChanges(before,after).length) throw Error('No source links to save.');
+var key='data-'+it._file.replace(/\.json$/,''), enc=new TextEncoder();
+var meta=doc(db,'media',key), chunk=doc(db,'media',key,'chunks','0000'), site=doc(db,'site','content');
+var revision=crypto.randomUUID();
+await runTransaction(db,async function(tx){
+var snapshots=await Promise.all([tx.get(meta),tx.get(chunk)]);
+var m=snapshots[0].data(), c=snapshots[1].data(), bytes=c?.d?.toUint8Array();
+if(!m || m.chunks!==1 || m.mime!=='application/json' || !bytes || c.i!==0 || bytes.length!==m.size) throw Error('This letter is not in the expected single-file format. Nothing was saved.');
+var saved=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+if(saved.section!=='az' || saved.title!==it.title || saved.body!==before) throw Error('This letter has changed since it was opened. Refresh before saving.');
+var next=enc.encode(JSON.stringify(Object.assign({},saved,{body:after})));
+if(next.length>AZ_IMPORT_LIMIT) throw Error('The revised letter does not fit in a single file. Nothing was saved.');
+tx.update(chunk,{d:Bytes.fromUint8Array(next)});
+tx.update(meta,{size:next.length,revision:revision});
+tx.update(site,{updated:serverTimestamp()});
+});
+it.body=after;
+await Promise.all([idbDel('df:'+key),idbDel('dm:'+key)]);
+}
+function azOpenLinkImport(s,it){
+if(!azCanImportLinks(s,it))return;
+var before=it.body, chosen=null, saving=false;
+function back(){openItem(s.id,allItems(s).indexOf(it));}
+$('ivback').onclick=null;
+mngForm('Import source links: '+it.title,
+'<label for="az-link-file">Revised letter text (.txt, UTF-8)</label><input class="in" id="az-link-file" type="file" accept=".txt,text/plain" aria-describedby="az-link-help">'+
+'<p id="az-link-help" class="hint">Only converting bare URLs on Source or Sources lines to links is allowed. Destinations, entry text and line breaks must stay the same.</p><div id="az-link-preview" aria-live="polite"></div>',
+'<button type="button" data-x="cancel">Cancel</button><button type="button" class="mprimary" data-x="save" disabled>Save source links</button>');
+var file=$('az-link-file'), preview=$('az-link-preview'), message=$('mng-msg');
+var save=$('ivbody').querySelector('[data-x="save"]');
+file.addEventListener('change',async function(){
+var f=file.files[0];chosen=null;save.disabled=true;preview.replaceChildren();message.textContent='';
+if(!f)return;
+try{
+if(!/\.txt$/i.test(f.name) || !f.size || f.size>AZ_IMPORT_LIMIT) throw Error('Choose a non-empty UTF-8 .txt file no larger than 900 KiB.');
+var text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(await f.arrayBuffer());
+if(f!==file.files[0] || !file.isConnected)return;
+var changes=azLinkImportChanges(before,text);
+if(!changes.length)throw Error('The file is identical to the current letter.');
+var note=document.createElement('p');
+var count=changes.reduce(function(n,c){return n+c.count;},0);
+note.textContent=count+' link'+(count===1?'':'s')+' on '+changes.length+' source line'+(changes.length===1?'':'s')+' will be saved. All other text is unchanged.';
+var list=document.createElement('ul');
+changes.forEach(function(c){var row=document.createElement('li');row.textContent='Line '+c.line+': '+c.text;list.appendChild(row);});
+preview.append(note,list);chosen=text;save.disabled=false;
+}catch(e){if(f===file.files[0] && file.isConnected)message.textContent=e.message;}
+});
+mngFoot(async function(x){
+if(saving)return;
+if(x!=='save'){back();return;}
+if(chosen===null)return;
+saving=true;save.disabled=true;file.disabled=true;message.textContent='Saving source links…';
+try{
+await azSaveLinkImport(s,it,before,chosen);
+if(message.isConnected)back();
+}catch(e){if(message.isConnected)message.textContent='Could not save: '+e.message;}
+finally{saving=false;save.disabled=false;file.disabled=false;}
+});
 }
 function editItem(s, it){
 if(!me || me.uid!==ADMIN_UID) return;
