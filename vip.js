@@ -253,5 +253,5 @@ async function vipResult(){
   $('vip-again').addEventListener('click',vipQuiz);
 }
 
-return {isAdmin:vipIsAdmin, active:()=>!!VIP_RUN, quit:vipQuit, quiz:vipQuiz, importPanel:vipImportPanel, quizAnswered:vipAnswered, quizInventory:()=>vipBank('both').map(q=>({k:vipKey(q),stem:q.body,options:q.options,answer:q.answer,why:'',wrong:{},teaching:q.teaching||'',more:'',image:'',sub:q.sub,vipLegacy:q}))};
+return {isAdmin:vipIsAdmin, active:()=>!!VIP_RUN, quit:vipQuit, quiz:vipQuiz, importPanel:vipImportPanel, quizAnswered:vipAnswered, isLegacyModule:name=>VIP_MODULES.includes(name), quizInventory:()=>VIP_MODULES.flatMap(name=>vipBank(name)).map(q=>({k:vipKey(q),stem:q.body,options:q.options,answer:q.answer,why:'',wrong:{},teaching:q.teaching||'',more:'',image:'',sub:q.sub,vipLegacy:q}))};
   }

@@ -584,8 +584,8 @@ setTimeout(window.__hideLoader,10000);
 </script>
 <script type="module">
 import {createAz} from "./az-see.js?v=inline-see-1";
-import {makeVIP,vipReviewHtml} from './vip.js?v=7';
-import {makeVipJournals,journalStore} from './vip-journals.js?v=4';
+import {makeVIP,vipReviewHtml} from './vip.js?v=8';
+import {makeVipJournals,journalStore} from './vip-journals.js?v=5';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, sendPasswordResetEmail, reauthenticateWithCredential, updatePassword, EmailAuthProvider, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, doc, getDoc, getDocFromServer, setDoc, collection, getDocs, addDoc, updateDoc, deleteDoc, query, orderBy, Bytes, serverTimestamp, onSnapshot, runTransaction, arrayUnion } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
@@ -1443,10 +1443,10 @@ var countPath = function(p){ return items.filter(function(it){ var su=canonSub(s
 if(!sub){
 var hid0 = subHidden(s.id, subDef.title);
 var rows = '';
-if(!hid0 || adminMode()) rows = '<button class="row subrow'+(hid0?' hid':'')+'" data-sub="1">'+esc(subDef.title)+(hid0?'<span class="hidtag">Hidden</span>':'')+'<span class="cnt">'+countPath(subDef.title)+' &rsaquo;</span>'+(adminMode()?mngRow('sub',s.id,subDef.title,hid0):'')+'</button>';
+if((!hid0 || adminMode()) && !(s.id==='vipmcq' && V.isLegacyModule(subDef.title))) rows = '<button class="row subrow'+(hid0?' hid':'')+'" data-sub="1">'+esc(subDef.title)+(hid0?'<span class="hidtag">Hidden</span>':'')+'<span class="cnt">'+countPath(subDef.title)+' &rsaquo;</span>'+(adminMode()?mngRow('sub',s.id,subDef.title,hid0):'')+'</button>';
 (subDef.extra||[]).forEach(function(xn){
 var hx = subHidden(s.id, xn);
-if(hx && !adminMode()) return;
+if((hx && !adminMode()) || (s.id==='vipmcq' && V.isLegacyModule(xn))) return;
 rows += '<button class="row subrow'+(hx?' hid':'')+'" data-subx="'+esc(xn)+'">'+esc(xn)+(hx?'<span class="hidtag">Hidden</span>':'')+'<span class="cnt">'+countPath(xn)+' &rsaquo;</span>'+(adminMode()?mngRow('sub',s.id,xn,hx):'')+'</button>';
 });
 items.forEach(function(it, idx){
@@ -2825,7 +2825,16 @@ setTimeout(function(){ location.reload(); }, 800);
 });
 
 var V=makeVIP({$,L,esc,quizTeachingHtml,subHidden,adminMode,db,doc,runTransaction,render,getDocFromServer,setDoc,arrayUnion,me:()=>me,isAdmin:()=>!!me&&me.uid===ADMIN_UID,sections:()=>DATA.sections||[],defaultSubs:()=>SUBSECTIONS.vipmcq,setSubs:s=>SUBS.vipmcq=s});
-var VJ=makeVipJournals({$,isAdmin:()=>!!me&&me.uid===ADMIN_UID,adminMode,store:journalStore({db,doc,getDocFromServer,runTransaction}),closeItem});
+var VJ=makeVipJournals({$,isAdmin:V.isAdmin,adminMode,store:journalStore({db,doc,getDocFromServer,runTransaction}),closeItem,legacyInventory:V.quizInventory,
+  openLegacy:(item,number,onBack)=>{
+    if(!V.isAdmin())return;
+    const section=(DATA.sections||[]).find(s=>s.id==='vipmcq'), index=section?allItems(section).indexOf(item):-1;
+    if(index<0){onBack();return;}
+    openItem('vipmcq',index);
+    $('ivtitle').textContent='Miscellaneous 4 · Question '+number;
+    $('ivbody').firstElementChild?.classList.add('vjr-screen');
+    $('ivback').onclick=onBack;
+  }});
 /* quiz builder: make a quiz from the MCQ bank, save results per user */
 var QUIZZES=null, QZ=null;
 const VIP_QUIZ_SCOPE='vip-practice-1';
@@ -2846,7 +2855,7 @@ function vipQuizHome(){
     if(!here())return;
     const recordList=[];
     saved.forEach(d=>{const r=d.data();if(r.scope===VIP_QUIZ_SCOPE)recordList.push({...r,_id:d.id});});
-    const inventory=[...V.quizInventory(),...journal.inventory], byKey=new Map(inventory.map(q=>[q.k,q]));
+    const inventory=journal.inventory, byKey=new Map(inventory.map(q=>[q.k,q]));
     const used=new Set(Object.keys(legacy||{}));
     recordList.forEach(r=>{if(Array.isArray(r.keys))r.keys.forEach(k=>used.add(k));});
     const context={uid,inventory,used,load:journal.load,historyReady:legacy!==null,home:vipQuizHome};

@@ -4,6 +4,8 @@ export const JOURNAL_COUNT = 1123;
 const groupCountText = JOURNAL_COUNT.toLocaleString('en-US');
 const totalCountText = (JOURNAL_COUNT * JOURNAL_LABELS.length).toLocaleString('en-US');
 const STUDY_BLOCK_SIZE = 50;
+const COMBINED_LABEL = 'Miscellaneous 4';
+const blockName = index => `Block ${Math.floor(index/STUDY_BLOCK_SIZE)+1}`;
 const PAGE_MAX = 40, PAGE_BYTES = 480000, FILE_MAX = 32 * 1024 * 1024;
 const bytes = new TextEncoder();
 const idOk = s => typeof s === 'string' && /^PMC[1-9]\d{0,15}$/.test(s);
@@ -135,7 +137,7 @@ export function journalStore({db,doc,getDocFromServer,runTransaction}) {
   return {active,load,stage,publish};
 }
 
-export function makeVipJournals({$,isAdmin,adminMode,store,closeItem}) {
+export function makeVipJournals({$,isAdmin,adminMode,store,closeItem,legacyInventory,openLegacy}) {
   let generation = 0, checking = false, catalog, failed = false;
   const panel = () => $('vip-journal-panel');
   function reset() {
@@ -153,7 +155,10 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem}) {
       if (sub) { const count = document.createElement('span'); count.className = 'cnt'; count.textContent = sub; button.append(count); }
       root.append(button); button.addEventListener('click', e=>{e.stopPropagation();action();});
     };
-    if (catalog) catalog.groups.forEach(g => appendButton(g.name, `${g.count.toLocaleString('en-US')} ›`, () => browseBlocks(catalog,g.slot)));
+    if (catalog) catalog.groups.forEach(group => appendGroup({...group,load:(start,end)=>loadJournalBlock(catalog,group,start,end)}));
+    const legacy = legacyInventory();
+    if (legacy.length) appendGroup({name:COMBINED_LABEL,count:legacy.length,load:(start,end)=>legacy.slice(start,end)});
+    function appendGroup(group){ appendButton(group.name, `${num(group.count)} ›`, () => browseBlocks(group)); }
     if (failed) appendButton('Retry loading Miscellaneous groups',null,()=>{ catalog=undefined; failed=false; mount(); });
     if (adminMode()) appendButton('Import Miscellaneous VIP questions',null,importPanel);
     if (catalog !== undefined || failed || checking) return;
@@ -178,8 +183,7 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem}) {
     el.tabIndex=-1;
     el.focus({preventScroll:true});
   }
-  function browseBlocks(m, slot, selected) {
-    const group = m.groups[slot-1];
+  function browseBlocks(group, selected) {
     const root = open(group.name,'<section class="vjr-block-screen"></section>');
     if (!root) return;
     $('ivback').onclick=null;
@@ -195,7 +199,7 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem}) {
     const grid = document.createElement('div'); grid.className='vjr-block-grid'; root.append(grid);
     for (let block=0;block<count;block++) {
       const start=block*STUDY_BLOCK_SIZE, end=Math.min(start+STUDY_BLOCK_SIZE,group.count);
-      const card=button(grid,`Block ${block+1}`,'vjr-block-card',()=>browse(m,slot,block));
+      const card=button(grid,`Block ${block+1}`,'vjr-block-card',()=>browse(group,block));
       const text=document.createElement('strong'); text.textContent=card.textContent;
       const span=document.createElement('span'); span.textContent=range(start,end);
       card.replaceChildren(text,span);
@@ -206,31 +210,33 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem}) {
     if (selected==null) position(title);
     else grid.children[selected]?.focus();
   }
-  async function browse(m, slot, block) {
-    const group = m.groups[slot-1];
+  async function loadJournalBlock(m,group,start,end) {
+    let offset=0;
+    const reads=[];
+    group.pages.forEach(({count},i)=>{
+      const first=Math.max(start,offset), last=Math.min(end,offset+count);
+      if (first<last) {
+        const skip=first-offset, take=last-offset;
+        reads.push(store.load(m,group.slot,i+1).then(rows=>rows.slice(skip,take)));
+      }
+      offset+=count;
+    });
+    return (await Promise.all(reads)).flat();
+  }
+  async function browse(group, block, selected) {
     const start=block*STUDY_BLOCK_SIZE, end=Math.min(start+STUDY_BLOCK_SIZE,group.count);
     const root = open(group.name,'<section class="vjr-block-screen"><p role="status">Loading questions…</p></section>');
     if (!root) return;
-    const backToBlocks=()=>browseBlocks(m,slot,block);
+    const backToBlocks=()=>browseBlocks(group,block);
     $('ivback').onclick=backToBlocks;
     let items;
     try {
-      let offset=0;
-      const reads=[];
-      group.pages.forEach(({count},i)=>{
-        const first=Math.max(start,offset), last=Math.min(end,offset+count);
-        if (first<last) {
-          const skip=first-offset, take=last-offset;
-          reads.push(store.load(m,slot,i+1).then(rows=>rows.slice(skip,take)));
-        }
-        offset+=count;
-      });
-      items=(await Promise.all(reads)).flat();
+      items=await group.load(start,end);
       if (items.length!==end-start) throw Error('Unexpected block size.');
     } catch {
       if (live(root)) {
         root.firstChild.textContent = 'This block could not be loaded or verified.';
-        button(root,'Retry','go',()=>browse(m,slot,block));
+        button(root,'Retry','go',()=>browse(group,block));
       }
       return;
     }
@@ -244,7 +250,7 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem}) {
       paragraph(root,'vjr-block-caption','Choose a question to start.');
       const grid=document.createElement('div'); grid.className='vjr-question-grid'; root.append(grid);
       items.forEach((q,i)=>{
-        const card=button(grid,num(start+i+1),'vjr-question-card',()=>question(q,i));
+        const card=button(grid,num(start+i+1),'vjr-question-card',()=>q.vipLegacy ? openLegacy(q.vipLegacy,start+i+1,()=>browse(group,block,i)) : question(q,i));
         card.setAttribute('aria-label',`Question ${num(start+i+1)}`);
       });
       $('ivback').onclick=backToBlocks;
@@ -284,13 +290,13 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem}) {
         review.tabIndex=-1;review.focus({preventScroll:true});
       }
     }
-    showList();
+    showList(selected);
   }
   function paragraph(root, cls, value) { const p=document.createElement('p');p.className=cls;p.textContent=value;root.append(p); }
   function button(root,text,cls,action) { const b=document.createElement('button');b.type='button';b.className=cls;b.textContent=text;root.append(b);b.addEventListener('click',action);return b; }
   function importPanel() {
     if (!isAdmin() || !adminMode()) return;
-    const root=open('Import Miscellaneous VIP questions','<section><p>Choose the final reviewed JSON bundle. This does not change Module 1, Module 2, VIP quiz history, or Online Exam.</p><label>Reviewed VIP journal bundle <input type="file" accept=".json,application/json"></label><p role="status"></p></section>');
+    const root=open('Import Miscellaneous VIP questions','<section><p>Choose the final reviewed JSON bundle. This does not change Miscellaneous 4, VIP quiz history, or Online Exam.</p><label>Reviewed VIP journal bundle <input type="file" accept=".json,application/json"></label><p role="status"></p></section>');
     if (!root) return;
     const file=root.querySelector('input'), status=root.querySelector('[role=status]');
     let plan, staged=false, working=false, serial=0;
@@ -337,11 +343,12 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem}) {
       g.pages.forEach(({count},i)=>{
         for(let k=0;k<count;k++,index++) {
           const number=index+1, key=`journal:${m.release}:${g.slot}:${number}`;
-          inventory.push({k:key,sub:`${g.name} > Block ${Math.ceil(number/STUDY_BLOCK_SIZE)}`});
+          inventory.push({k:key,sub:`${g.name} > ${blockName(index)}`});
           starts.set(key,{slot:g.slot,page:i+1,at:k});
         }
       });
     });
+    legacyInventory().forEach((q,index)=>inventory.push({...q,sub:`${COMBINED_LABEL} > ${blockName(index)}`}));
     return {inventory,async load(qs){
       const allowed=()=>isAdmin() && current===generation;
       if (!allowed()) throw Error('Admin session changed.');
