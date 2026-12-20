@@ -791,7 +791,7 @@ function pqFront(it){ return it && (it.pqFront===1 || it.pqFront===2) ? it.pqFro
 function pqDisplayTitle(it, idx){
 var title=String(it.title||'');
 if(pqFront(it)) return 'Picture Quiz '+(idx+1)+(title ? ': '+title : '');
-return /^Picture Quiz\s*\d+\b/i.test(title) ? title.replace(/^Picture Quiz\s*\d+\b/i,'Picture Quiz '+(idx+1)) : 'Picture Quiz '+(idx+1)+(title ? ': '+title : '');
+return /^(?:Picture )?Quiz\s*\d+\b/i.test(title) ? title.replace(/^((?:Picture )?Quiz)\s*\d+\b/i,function(_, prefix){return prefix+' '+(idx+1);}) : 'Picture Quiz '+(idx+1)+(title ? ': '+title : '');
 }
 function pqCmp(x,y){ var rank=(pqFront(x)||3)-(pqFront(y)||3); if(rank) return rank; var p=pqNum(x), q=pqNum(y); for(var i=0;i<Math.max(p.length,q.length);i++){ var d=(p[i]||0)-(q[i]||0); if(d) return d; } return 0; }
 function jnlKey(it){ return String((it&&it.title)||'').trim().replace(/^the\s+/i,'').toLowerCase(); }
