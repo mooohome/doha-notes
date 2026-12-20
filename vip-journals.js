@@ -1,3 +1,5 @@
+import {journalReplacements} from './vip-release-replace.js?v=1';
+
 // Separate VIP release. Nothing in this module uses site/vipmcq items, profiles or exams.
 export const JOURNAL_LABELS = ['Miscellaneous 1', 'Miscellaneous 2', 'Miscellaneous 3'];
 export const JOURNAL_COUNT = 1123;
@@ -72,7 +74,10 @@ export async function prepareJournalRelease(raw) {
   return {manifest:{...body,release:await digest(JSON.stringify(body))},pages};
 }
 function checkedManifest(m) {
-  need(shape(m,['version','groups','release']) && m.version === 1 && hashOk(m.release) && Array.isArray(m.groups) && m.groups.length === 3, 'The VIP release could not be verified.');
+  const v1 = shape(m,['version','groups','release']) && m.version===1;
+  const v2 = shape(m,['version','groups','release','previous','sequence']) && m.version===2 &&
+    hashOk(m.previous) && m.previous!==m.release && Number.isSafeInteger(m.sequence) && m.sequence>0;
+  need((v1||v2) && hashOk(m.release) && Array.isArray(m.groups) && m.groups.length===3,'The VIP release could not be verified.');
   for (const [i,g] of m.groups.entries()) {
     need(shape(g,['slot','name','count','pages']) && g.slot === i+1 && g.name === JOURNAL_LABELS[i] && g.count === JOURNAL_COUNT &&
       Array.isArray(g.pages) && g.pages.length > 0 && g.pages.length <= JOURNAL_COUNT &&
@@ -85,13 +90,15 @@ function checkedManifest(m) {
 export function journalStore({db,doc,getDocFromServer,runTransaction}) {
   const control = doc(db,'site','vipmcq','journalControl','active');
   const pageRef = (release,slot,page) => doc(db,'site','vipmcq','journalReleases',release,'groups',`g${slot}`,'pages',`p${page}`);
+  async function verifiedManifest(data) {
+    const m=checkedManifest(data);
+    const groups=m.groups.map(g=>({slot:g.slot,name:g.name,count:g.count,pages:g.pages.map(p=>({count:p.count,hash:p.hash}))}));
+    need(await digest(JSON.stringify({version:1,groups}))===m.release,'The VIP release could not be verified.');
+    return {...m,groups};
+  }
   async function active() {
-    const snap = await getDocFromServer(control);
-    if (!snap.exists()) return null;
-    const m = checkedManifest(snap.data());
-    const groups = m.groups.map(g => ({slot:g.slot,name:g.name,count:g.count,pages:g.pages.map(p => ({count:p.count,hash:p.hash}))}));
-    need(await digest(JSON.stringify({version:1,groups})) === m.release, 'The VIP release could not be verified.');
-    return m;
+    const snap=await getDocFromServer(control);
+    return snap.exists() ? verifiedManifest(snap.data()) : null;
   }
   async function load(m, slot, page) {
     const descriptor = m.groups[slot-1]?.pages[page-1];
@@ -134,7 +141,8 @@ export function journalStore({db,doc,getDocFromServer,runTransaction}) {
     need(saved?.release === plan.manifest.release, 'Publication could not be confirmed.');
     return saved;
   }
-  return {active,load,stage,publish};
+  const replacement=journalReplacements({db,doc,getDocFromServer,runTransaction,control,pageRef,active,load,verifiedManifest,need,shape,hashOk,digest,count:JOURNAL_COUNT});
+  return {active,load,stage,publish,replacement};
 }
 
 export function makeVipJournals({$,isAdmin,adminMode,store,closeItem,legacyInventory,openLegacy}) {
@@ -160,7 +168,11 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem,legacyInven
     if (legacy.length) appendGroup({name:COMBINED_LABEL,count:legacy.length,load:(start,end)=>legacy.slice(start,end)});
     function appendGroup(group){ appendButton(group.name, `${num(group.count)} ›`, () => browseBlocks(group)); }
     if (failed) appendButton('Retry loading Miscellaneous groups',null,()=>{ catalog=undefined; failed=false; mount(); });
-    if (adminMode()) appendButton('Import Miscellaneous VIP questions',null,importPanel);
+    if (adminMode() && catalog===null) appendButton('Import Miscellaneous VIP questions',null,importPanel);
+    if (adminMode() && catalog) {
+      appendButton('Replace Miscellaneous 1–3',null,()=>replacementPanel(false));
+      if(catalog.version===2) appendButton('Restore previous Miscellaneous release',null,()=>replacementPanel(true));
+    }
     if (catalog !== undefined || failed || checking) return;
     checking = true;
     const current = generation;
@@ -332,46 +344,180 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem,legacyInven
       finally {working=false;if(live(root))paint();}
     }
   }
+  async function replacementPanel(rollback) {
+    if(!isAdmin()||!adminMode()) return;
+    const title=rollback?'Restore previous Miscellaneous release':'Replace Miscellaneous 1–3';
+    const root=open(title,'<section class="vjr-block-screen vjr-release-screen"><p>Admin only. All 1,123 questions per group stay in order. Miscellaneous 4 and Online Exam are unchanged.</p><p>Changed stems, ordered choices or answer keys are eligible for a new quiz attempt. Explanation or source-only edits keep their previous completion. Old scores and reviews remain available.</p><dl></dl><p role="status">Checking the active release…</p></section>');
+    if(!root) return;
+    $('ivback').onclick=null;
+    const allowed=()=>live(root)&&adminMode(), check=()=>need(allowed(),'The admin release panel is no longer open.');
+    const status=root.querySelector('[role=status]'), details=root.querySelector('dl');
+
+    let expected,plan,ticket,working=false,serial=0;
+    const label=document.createElement('label'); label.textContent='Reviewed VIP JSON bundle ';
+    const file=document.createElement('input'); file.type='file';file.accept='.json,application/json'; label.append(file);
+    if(!rollback) root.insertBefore(label,status);
+    const verify=button(root,rollback?'Verify previous release':'Stage and verify privately','go',stageAction);
+    const review=document.createElement('section'); review.hidden=true; root.append(review);
+    paragraph(review,'vjr-block-caption','Only switch after the exact release and quiz-history changes above have been approved.');
+    const confirmation=document.createElement('label');
+    confirmation.textContent='Type the first 12 characters of the target release to confirm: ';
+    const typed=document.createElement('input');typed.type='text';typed.className='in';typed.maxLength=12;typed.autocomplete='off';typed.spellcheck=false;
+    confirmation.append(typed);review.append(confirmation);
+    const activate=button(review,rollback?'Restore this release':'Activate this release','go',switchAction);
+    typed.addEventListener('input',paint);
+    function paint(){
+      file.disabled=working||!expected;
+      verify.disabled=working||!expected||(!rollback&&!plan)||!!ticket;
+      verify.hidden=!!ticket;
+      review.hidden=!ticket;
+      activate.disabled=working||!ticket||typed.value.trim().toLowerCase()!==ticket.target.manifest.release.slice(0,12);
+    }
+    function fact(label,value) {
+      const term=document.createElement('dt'), desc=document.createElement('dd');
+      term.textContent=label;desc.textContent=value;details.append(term,desc);
+    }
+    function show(target,summary){
+      details.replaceChildren();
+      fact('Current release',expected.release);
+      if(target) fact(rollback?'Previous release':'Target release',target);
+      if(summary) summary.forEach((s,i)=>fact(JOURNAL_LABELS[i],`${num(s.changed)} changed · ${num(s.reattempt)} can be retried · ${num(s.retained)} keep completion`));
+    }
+    paint();
+    try {
+      const m=await store.active(); check();
+      need(m&&(!rollback||m.version===2),'The requested journal release is no longer available.');
+      expected=m; show(rollback?m.previous:null);
+      status.textContent=rollback?'Verify the previous release without changing what is live.':'Choose the final reviewed bundle to compare it with the active release.';
+      paint();
+    } catch(e) {if(allowed()) status.textContent=e.message;return;}
+    file.addEventListener('change',preview);
+    async function preview(){
+      const selected=file.files[0], id=++serial; plan=undefined;ticket=undefined;typed.value='';paint();show(null);
+      if(!selected){status.textContent='Choose the final reviewed bundle.';return;}
+      const same=()=>need(allowed()&&id===serial,'The selected bundle changed.');
+      try {
+        need(selected.size<=FILE_MAX,'The VIP journal file must be under 32 MiB.');
+        status.textContent='Checking the bundle…';
+        const next=await prepareJournalRelease(await selected.text()); same();
+        const summary=await store.replacement.compare(expected,next,same,(n,t)=>{status.textContent=`Comparing with active pages: ${n} of ${t}.`;});
+        same();plan=next;show(plan.manifest.release,summary);
+        status.textContent='Comparison complete. Nothing was written. You can now stage the bundle privately.';paint();
+      } catch(e){if(allowed()&&id===serial)status.textContent=e instanceof SyntaxError?'This is not a valid JSON bundle.':e.message;}
+    }
+    async function stageAction(){
+      if(!allowed()||working||!expected||ticket||(!rollback&&!plan))return;
+      working=true;paint();
+      const progress=(phase,n,t)=>{if(allowed())status.textContent=`${phase}: ${n} of ${t}.`;};
+      try {
+        const ready=rollback?await store.replacement.stageRollback(expected,check,progress):await store.replacement.stage(expected,plan,check,progress);
+        check();ticket=ready;show(ticket.target.manifest.release,ticket.summary);
+        status.textContent='Every page was read back and verified. The active release has not changed.';
+      } catch(e){if(allowed())status.textContent=`Verification stopped. Nothing was switched. ${e.message}`;}
+      finally{working=false;if(allowed())paint();}
+    }
+    async function switchAction(){
+      if(!allowed()||working||!ticket||activate.disabled) return;
+      working=true;paint();
+      try {
+        status.textContent='Switching and checking the active release…';
+        const m=await store.replacement.activate(ticket,check);
+        if(!allowed())return;
+        expected=undefined;plan=undefined;ticket=undefined;file.value='';typed.value='';
+        catalog=m;failed=false;mount();
+        status.textContent=`Active and verified: ${m.release}. Previous release kept for restore.`;
+      } catch(e){if(allowed()){
+        expected=undefined;ticket=undefined;catalog=undefined;failed=false;mount();
+        status.textContent=`Switch stopped or could not be confirmed. Reopen VIP to check what is live. ${e.message}`;
+      }} finally{working=false;if(allowed())paint();}
+    }
+  }
   async function quizInventory() {
-    if (!isAdmin()) throw Error('Admin sign-in required.');
-    const current=generation;
-    const m=await store.active();
-    if (!isAdmin() || current!==generation) throw Error('Admin session changed.');
-    const inventory=[], starts=new Map();
-    if (m) m.groups.forEach(g=>{
-      let index=0;
-      g.pages.forEach(({count},i)=>{
-        for(let k=0;k<count;k++,index++) {
-          const number=index+1, key=`journal:${m.release}:${g.slot}:${number}`;
-          inventory.push({k:key,sub:`${g.name} > ${blockName(index)}`});
-          starts.set(key,{slot:g.slot,page:i+1,at:k});
-        }
+    if(!isAdmin()) throw Error('Admin sign-in required.');
+    const current=generation, allowed=()=>isAdmin()&&current===generation;
+    const check=()=>need(allowed(),'Admin session changed.');
+    const m=await store.active();check();
+    const archiveCache=new Map(), layouts=new Map();
+    function getArchive(release){
+      check();
+      if(!archiveCache.has(release))archiveCache.set(release,store.replacement.getArchive(release).catch(e=>{archiveCache.delete(release);throw e;}));
+      return archiveCache.get(release);
+    }
+    const activeArchive=m?.version===2?await getArchive(m.release):null;
+    check();
+    function layout(manifest,archive){
+      if(layouts.has(manifest.release)) return layouts.get(manifest.release);
+      const inventory=[],byKey=new Map();
+      manifest.groups.forEach(g=>{
+        let index=0;
+        g.pages.forEach(({count},i)=>{
+          for(let k=0;k<count;k++,index++){
+            const number=index+1, key=`journal:${manifest.release}:${g.slot}:${number}`;
+            const hash=archive?.scores[g.slot-1].slice(index*64,number*64);
+            const progressKey=hash?`journal-score:${g.slot}:${number}:${hash}`:key;
+            const q={k:key,progressKey,sub:`${g.name} > ${blockName(index)}`};
+            inventory.push(q);byKey.set(key,{q,manifest,slot:g.slot,page:i+1,at:k});
+          }
+        });
       });
-    });
-    legacyInventory().forEach((q,index)=>inventory.push({...q,sub:`${COMBINED_LABEL} > ${blockName(index)}`}));
-    return {inventory,async load(qs){
-      const allowed=()=>isAdmin() && current===generation;
-      if (!allowed()) throw Error('Admin session changed.');
-      const requests=new Map();
-      for (const q of qs) {
-        if (q.vipLegacy) continue;
-        const p=starts.get(q.k);
-        if (!p) throw Error('A question is not in the active release.');
-        requests.set(`${p.slot}:${p.page}`,p);
+      const x={inventory,byKey};layouts.set(manifest.release,x);return x;
+    }
+    const activeLayout=m?layout(m,activeArchive):null;
+    const legacy=legacyInventory().map((q,index)=>({...q,sub:`${COMBINED_LABEL} > ${blockName(index)}`}));
+    const legacyKeys=new Map(legacy.map(q=>[q.k,q]));
+    const inventory=[...(activeLayout?.inventory||[]),...legacy];
+    async function locate(key){
+      if(typeof key!=='string') return null;
+      const current=activeLayout?.byKey.get(key);
+      if(current) return current;
+      const historical=/^journal:([a-f0-9]{64}):([1-3]):([1-9][0-9]{0,3})$/.exec(key);
+      if(!historical) return null;
+      const a=await getArchive(historical[1]);check();
+      const found=layout(a.manifest,a).byKey.get(key);
+      need(found,'A saved VIP question number is not in its archived release.');
+      return found;
+    }
+    async function loadResolved(keys){
+      check();
+      const wanted=[],requests=new Map();
+      for(let i=0;i<keys.length;i+=6){
+        wanted.push(...await Promise.all(keys.slice(i,i+6).map(async key=>{
+          if(legacyKeys.has(key)) return {legacy:legacyKeys.get(key)};
+          const p=await locate(key);
+          need(p,'A question could not be found in its original VIP release.');
+          const pageKey=`${p.manifest.release}:${p.slot}:${p.page}`;
+          requests.set(pageKey,p);
+          return {...p,pageKey};
+        })));
+        check();
       }
-      const wanted=[...requests], loaded=new Map();
-      for (let i=0;i<wanted.length;i+=6) {
-        if (!allowed()) throw Error('Admin session changed.');
-        await Promise.all(wanted.slice(i,i+6).map(async ([key,p])=>loaded.set(key,await store.load(m,p.slot,p.page))));
+      const all=[...requests],loaded=new Map();
+      for(let i=0;i<all.length;i+=6){
+        check();
+        await Promise.all(all.slice(i,i+6).map(async ([key,p])=>loaded.set(key,await store.load(p.manifest,p.slot,p.page))));
       }
-      if (!allowed()) throw Error('Admin session changed.');
-      return qs.map(q=>{
-        if(q.vipLegacy) return q;
-        const p=starts.get(q.k), it=loaded.get(`${p.slot}:${p.page}`)[p.at];
-        if(!it) throw Error('A question could not be verified.');
-        return {...q,stem:it.body,options:it.options,answer:it.answer,why:it.rationales[it.answer],wrong:Object.fromEntries(it.rationales.map((text,i)=>[i,text])),teaching:it.teaching,more:'',image:'',source:it.source,sourceUrl:it.sourceUrl};
+      check();
+      return wanted.map(p=>{
+        if(p.legacy) return p.legacy;
+        const it=loaded.get(p.pageKey)[p.at];
+        need(it,'A question could not be verified.');
+        return {...p.q,stem:it.body,options:it.options,answer:it.answer,why:it.rationales[it.answer],wrong:Object.fromEntries(it.rationales.map((text,i)=>[i,text])),teaching:it.teaching,more:'',image:'',source:it.source,sourceUrl:it.sourceUrl};
       });
-    }};
+    }
+    async function usedKeys(keys){
+      check();
+      const unique=[...new Set(keys)],used=new Set();
+      // Legacy runs keep their original keys; journal runs resolve to comparable scoring content.
+      for(let i=0;i<unique.length;i+=24){
+        check();
+        await Promise.all(unique.slice(i,i+24).map(async key=>{
+          const p=await locate(key);
+          used.add(p?.q.progressKey||key);
+        }));
+      }
+      check();return used;
+    }
+    return {inventory,load:qs=>loadResolved(qs.map(q=>q.k)),review:loadResolved,usedKeys};
   }
   return {rows,mount,reset,quizInventory};
 }
