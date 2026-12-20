@@ -988,16 +988,20 @@ if(k.indexOf('topic')>-1) return '\ud83d\udcd8';
 return '\ud83d\udcc2';
 }
 function sectionMenuOrder(sections){
-var exam=sections.find(eoIsSection);
-if(!exam) return sections;
+var ordered=sections.map(function(s,i){
+  var n=s&&typeof s.order==='number'&&Number.isFinite(s.order)?s.order:i;
+  return {s:s,i:i,n:n};
+}).sort(function(a,b){return a.n-b.n||a.i-b.i;}).map(function(x){return x.s;});
+var exam=ordered.find(eoIsSection);
+if(!exam) return ordered;
 var pair=['Doha\u2019s Triangles','Relax'].map(function(title){
-  var matches=sections.filter(function(s){ return sharedSectionId(s.id)&&s.title===title; });
+  var matches=ordered.filter(function(s){ return sharedSectionId(s.id)&&s.title===title; });
   return matches.length===1 ? matches[0] : null;
 });
-if(!pair[0]||!pair[1]) return sections;
-var ordered=sections.filter(function(s){ return s!==pair[0]&&s!==pair[1]; });
-ordered.splice(ordered.indexOf(exam)+1,0,pair[0],pair[1]);
-return ordered;
+if(!pair[0]||!pair[1]) return ordered;
+var menu=ordered.filter(function(s){ return s!==pair[0]&&s!==pair[1]; });
+menu.splice(menu.indexOf(exam)+1,0,pair[0],pair[1]);
+return menu;
 }
 function visitTotalCard(){
   var c=window.dohaVisitCounter.read(),n=c.total===null?'—':new Intl.NumberFormat('en-US').format(c.total);
