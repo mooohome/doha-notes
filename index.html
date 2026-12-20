@@ -115,6 +115,11 @@ main{max-width:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));c
 main>*:not(.row){grid-column:1/-1}
 main>.row.backrow,main>.row.more{grid-column:1/-1}
 .ivbody{max-width:920px}
+.az-table-scroll{max-width:100%;overflow-x:auto;margin:12px 0;}
+.az-table{width:100%;min-width:36rem;border-collapse:collapse;color:inherit;text-align:left;}
+.az-table th,.az-table td{padding:8px 10px;border-bottom:1px solid currentColor;vertical-align:top;}
+.az-table thead th{border-top:1px solid currentColor;}
+.az-table tbody th{font-weight:500;}
 nav{flex-wrap:wrap;overflow-x:visible;justify-content:center}
 .home{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:14px}
 }
@@ -631,10 +636,29 @@ s=s.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" re
 s=s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
 return s;
 }
-function md(text,allowTipsNote){
-var out=[],stack=[];
+function azTableCells(line){
+var m=/^\s*\|(.+)\|\s*$/.exec(line||'');
+return m ? m[1].split('|').map(function(cell){return cell.trim();}) : null;
+}
+function md(text,allowTipsNote,allowAzTable){
+var out=[],stack=[],tableEnd=-1;
 function closeAll(){ while(stack.length){ out.push('</li></ul>'); stack.pop(); } }
-String(text||'').split('\n').forEach(function(l){
+String(text||'').split('\n').forEach(function(l,i,lines){
+if(i<=tableEnd)return;
+if(allowAzTable){
+var headers=azTableCells(l), rule=azTableCells(lines[i+1]);
+if(headers && headers.length>=2 && headers.length<=8 && rule && rule.length===headers.length && rule.every(function(cell){return /^:?-{3,}:?$/.test(cell);})){
+var rows=[], j=i+2, cells;
+while(rows.length<60 && (cells=azTableCells(lines[j])) && cells.length===headers.length){rows.push(cells);j++;}
+if(rows.length){
+closeAll();tableEnd=j-1;
+var head=headers.map(function(cell){return '<th scope="col">'+esc(cell)+'</th>';}).join('');
+var body=rows.map(function(row){return '<tr>'+row.map(function(cell,k){return k===0?'<th scope="row">'+esc(cell)+'</th>':'<td>'+esc(cell)+'</td>';}).join('')+'</tr>';}).join('');
+out.push('<div class="az-table-scroll" tabindex="0" role="region" aria-label="Comparison table"><table class="az-table"><thead><tr>'+head+'</tr></thead><tbody>'+body+'</tbody></table></div>');
+return;
+}
+}
+}
 var note=allowTipsNote && /^:::tip-note[ \t]+(\S.*)$/.exec(l);
 if(note){closeAll();out.push('<div class="tips-note" role="note"><p>'+inline(note[1])+'</p></div>');return;}
 var m=/^(\s*)[-*] (.*)$/.exec(l);
@@ -2245,7 +2269,7 @@ var libraryAuthor=libraryBookCredit(s,it);
 if(libraryAuthor){
 var credit=document.createElement('span');credit.className='library-author';credit.textContent=libraryAuthor;$('ivtitle').appendChild(credit);
 }
-$('ivbody').innerHTML = it.calc ? CALCS.html(it.calc)+(it.tags||[]).map(function(g){return '<span class="tag">'+esc(g)+'</span>'}).join('') : (it.quizset?quizset(it):media(it,s.id==='youtube')+pics(it)+md(libraryAuthor?'':it.body,s.id==='tips')+(s.id==='picquiz'&&it.options?pquiz(it):quiz(it)))+
+$('ivbody').innerHTML = it.calc ? CALCS.html(it.calc)+(it.tags||[]).map(function(g){return '<span class="tag">'+esc(g)+'</span>'}).join('') : (it.quizset?quizset(it):media(it,s.id==='youtube')+pics(it)+md(libraryAuthor?'':it.body,s.id==='tips',s.id==='az')+(s.id==='picquiz'&&it.options?pquiz(it):quiz(it)))+
 (it.tags||[]).map(function(g){return '<span class="tag">'+esc(g)+'</span>'}).join('');
 // Place the two Highlight Tips source links after the article, not before its text or figures.
 if(s.id==='tips' && canonSub(s.id,it.sub)==='Highlight Tips' &&
