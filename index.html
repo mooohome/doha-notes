@@ -601,6 +601,7 @@ import {createAz} from "./az-see.js?v=inline-see-1";
 import {makeVIP,vipReviewHtml} from './vip.js?v=8';
 import {makeVipJournals,journalStore} from './vip-journals.js?v=6';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import { initializeAppCheck, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, sendPasswordResetEmail, reauthenticateWithCredential, updatePassword, EmailAuthProvider, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, doc, getDoc, getDocFromServer, setDoc, collection, getDocs, addDoc, updateDoc, deleteDoc, query, orderBy, Bytes, serverTimestamp, onSnapshot, runTransaction, arrayUnion } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
@@ -608,7 +609,10 @@ import { getStorage, ref as sref, uploadBytes, getDownloadURL } from 'https://ww
 
 var ADMIN_UID = 'r2a6UAgZWhgIAfMVHbhaUHpFvwJ2';
 var app = initializeApp({"apiKey":"AIzaSyDEe2C2kGwBuvDYF4wuU9YVTRcIrz_Mu0I","authDomain":"doha-anesthesiology.firebaseapp.com","projectId":"doha-anesthesiology","storageBucket":"doha-anesthesiology.firebasestorage.app","messagingSenderId":"1076484208899","appId":"1:1076484208899:web:2b3e9d152197ae590c1136"});
-/* App Check is switched off in the page: its failed token requests delayed every start by about 5 seconds. Enforcement was never on. To bring it back, use the reCAPTCHA Enterprise key from the Firebase console: initializeAppCheck(app, { provider: new ReCaptchaEnterpriseProvider('KEY'), isTokenAutoRefreshEnabled: true }) */
+// App Check client for monitoring. Product enforcement is controlled separately in Firebase.
+try {
+  initializeAppCheck(app, {provider: new ReCaptchaEnterpriseProvider('6LdHj0MuAAAAACh-cRigFbJ7cR0dZiQ4zDyKuXlJ'), isTokenAutoRefreshEnabled: true});
+} catch (e) { console.warn('App Check could not initialize.'); }
 var auth = getAuth(app), db = getFirestore(app), storage = getStorage(app);
 var $ = function(i){return document.getElementById(i)};
 var STATIC = {}, DATA = null, sec = 'all', term = '', me = null, view = 'home', TIER = null, sub = '';
