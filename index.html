@@ -1455,22 +1455,20 @@ function topicOpen(entry,trigger){
   openItem(s.id,idx);
   if(entry.heading) az.jumpTo(entry.heading);
 }
+function topicIndexHere(){return !!me&&topicUid===me.uid&&view==='list'&&sec==='all'&&!term;}
 const paintTopicLetters=mountTopicLetters($('topic-letters'),function(letter){
-  if(!me || topicUid!==me.uid)return;
-  topicSelected=letter; topicCurrentPage=1; term=''; $('q').value='';
-  if(view==='home'||view==='topics'){renderTopicIndex();return;}
-  view='topics'; sec='all'; sub=''; render();
+  if(!topicIndexHere())return;
+  topicSelected=letter; topicCurrentPage=1; renderTopicIndex();
 });
 function resetTopicIndex(){
   topicUid=null; topicStatus='loading'; topicSelected=''; topicCurrentPage=1; topicReturn=null;
   $('topic-letters').hidden=true; $('topic-results')?.remove();
 }
 function renderTopicIndex(){
-  const visible=!!me && topicUid===me.uid;
+  const visible=topicIndexHere(), letter=visible?(topicSelected||'A'):'';
   $('topic-letters').hidden=!visible;
-  const letter=visible && !term && (view==='home' ? (topicSelected||'A') : topicSelected);
-  paintTopicLetters(letter || '');
-  if(!letter)return;
+  paintTopicLetters(letter);
+  if(!visible){$('topic-results')?.remove();return;}
   let host=$('topic-results');
   if(!host){host=document.createElement('section');host.id='topic-results';host.className='ti-result';$('main').prepend(host);}
   host.style.setProperty('--ti-top', document.querySelector('header').offsetHeight + $('nav').offsetHeight+'px');
@@ -1508,7 +1506,7 @@ var eoHere = view==='list' && !t && (DATA.sections||[]).some(function(s){return 
 if(!eoHere && EO) eoReset();
 $('nav').style.setProperty('--hh', document.querySelector('header').offsetHeight+'px');
 $('nav').style.top=document.querySelector('header').offsetHeight+'px';
-if(view==='topics' && !t){ $('main').replaceChildren(); renderTopicIndex(); return; }
+if(topicIndexHere()){ $('main').replaceChildren(); renderTopicIndex(); return; }
 if(view==='about' && !t){ $('main').innerHTML='<section class="info-panel" aria-labelledby="about-heading"><h2 id="about-heading" hidden>About</h2><p><span class="about-wordmark" aria-hidden="true">Doha’s</span>Doha’s anesthesiology is a free, non-profit educational project for anesthesia, critical care, and pain medicine. It is made for everyone interested in these fields: residents, fellows, specialists, consultants and anyone eager to learn. You are welcome to use and share the content, with credit to this website.</p><p class="info-note">Third-party material, including Library books, remains subject to its own copyright and license terms.</p>'+(me&&me.uid!==ADMIN_UID?'<p>If you have any queries, please <button type="button" id="ct-open" class="about-contact">contact the admin</button></p>':'')+'</section>'; renderTopicIndex(); return; }
 if(view==='home' && !t){
 $('main').innerHTML = homeTiles()+visitTotalCard();
@@ -3986,9 +3984,10 @@ if(b.id==='msgsbtn'){ if(me && me.uid===ADMIN_UID){ openMessages(); } else { ope
 if(b.id==='addbtn'){ var a=$('admin'); a.style.display = a.style.display==='block'?'none':'block'; setupAdmin(); return; }
 var sv = b.getAttribute('data-s');
 if(sv==='home'){ view = 'home'; sec='all'; sub=''; term=''; $('q').value=''; render(); window.scrollTo(0,0); return; }
+if(sv==='all'){term=''; $('q').value='';}
 sec = sv; sub=''; view = 'list'; render(); window.scrollTo(0,0);
 });
-$('q').addEventListener('input', function(e){ topicSelected=''; topicCurrentPage=1; if(view==='topics')view='home'; term = e.target.value.trim(); if(term){ view = 'list'; if(!(DATA.sections||[]).some(function(s){return s.id===sec;})) sec='all'; } render(); });
+$('q').addEventListener('input', function(e){ topicSelected=''; topicCurrentPage=1; term = e.target.value.trim(); if(term){ view = 'list'; if(!(DATA.sections||[]).some(function(s){return s.id===sec;})) sec='all'; } render(); });
 $('signout').addEventListener('click', function(){ inviteView++; $('inv-code').value=''; $('inv-list').replaceChildren(); $('inv-count').textContent=''; $('inv-msg').textContent=''; $('admin').style.display='none'; eoReset(); closeItem(); signOut(auth); });
 $('forgot').addEventListener('click', async function(){
 var msg=$('amsg'); var em=$('em').value.trim();
