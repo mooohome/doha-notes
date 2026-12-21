@@ -40,18 +40,31 @@ function azIndex(items){
   function add(map,k,e){var set=map.get(k)||[]; set.push(e); map.set(k,set);}
   items.forEach(function(it,i){
     if(!it || !/^[A-Z]$/.test(it.title||'') || (subHidden('az',it.sub) && !adminMode())) return;
-    var lines=String(it.body||'').split('\n').filter(function(line){return line.trim();});
-    var ordinal=0;
-    lines.forEach(function(line,n){
-      if(!n || lines[n-1].trim()!=='---' || !/^\*\*[^*]+\*\*$/.test(line)) return;
-      // Use the existing inline formatter to compare the displayed title, including entities.
-      var p=document.createElement('p'); p.innerHTML=inline(line);
-      if(p.childNodes.length!==1 || !p.firstChild || p.firstChild.tagName!=='STRONG') return;
-      var e={item:i,letter:it.title,ordinal:ordinal++,title:p.textContent};
+    azEntries(it).forEach(function(heading){
+      var e={...heading,item:i};
       add(index.exact,e.title,e); add(index.normal,azTitleKey(e.title),e);
     });
   });
   return index;
+}
+const entryMemo=new WeakMap();
+function azEntries(it){
+  var body=String(it.body||''), cached=entryMemo.get(it);
+  if(cached && cached.body===body && cached.letter===it.title)return cached.entries;
+  var lines=body.split('\n').filter(function(line){return line.trim();}), entries=[];
+  const tpl=document.createElement('template'); // Inert: do not load anything while indexing.
+  lines.forEach(function(line,n){
+    if(!n || lines[n-1].trim()!=='---' || !/^\*\*[^*]+\*\*$/.test(line)) return;
+    tpl.innerHTML=inline(line);
+    const root=tpl.content;
+    if(root.childNodes.length!==1 || root.firstChild?.tagName!=='STRONG') return;
+    entries.push({letter:it.title,ordinal:entries.length,title:root.textContent});
+  });
+  entryMemo.set(it,{body,letter:it.title,entries});return entries;
+}
+function azJumpTo(entry){
+  var h=$(azHeadingId(entry.letter,entry.ordinal));
+  if(h && h.textContent===entry.title)azJump(h);
 }
 function azSeeParts(line){
   var match=/^(\s*See\s*:\s*)(.+?)(\s*)$/i.exec(line);
@@ -167,5 +180,5 @@ function azEnhance(root,letter,current,items){
   });
   root.insertBefore(box, kids[0].nextSibling);
 }
-return {open:azEnhance, back:azBack, clear:function(){AZ_RETURN.length=0;}, hasBack:function(){return AZ_RETURN.length>0;}};
+return {open:azEnhance, entries:azEntries, jumpTo:azJumpTo, back:azBack, clear:function(){AZ_RETURN.length=0;}, hasBack:function(){return AZ_RETURN.length>0;}};
 }
