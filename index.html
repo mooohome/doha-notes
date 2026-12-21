@@ -1480,16 +1480,31 @@ function renderTopicIndex(){
   }
   renderPage();
 }
+// Firestore tracks study edits; the Pages response tracks code-only deployments.
+const updatedDayFormat=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'});
+let deployedDay='';
+function updatedDay(value){
+  if(value?.toDate)value=value.toDate();
+  if(typeof value==='string' && /^\d{4}-\d{2}-\d{2}$/.test(value))return value;
+  if(!(value instanceof Date)){
+    if(typeof value!=='string'||!value.trim())return '';
+    value=new Date(value);
+  }
+  if(!Number.isFinite(value.getTime()))return '';
+  const parts=Object.fromEntries(updatedDayFormat.formatToParts(value).map(p=>[p.type,p.value]));
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+function paintUpdatedDate(){
+  const day=[deployedDay,updatedDay(DATA?.updated)].sort().pop();
+  $('u').textContent=day?'Updated '+day:'';
+}
 function render(){
 if(!DATA) return;
 try{ if(!window.__m1){ window.__m1=1; performance.mark('menu-shown'); } }catch(e){}
 if(window.__hideLoader)window.__hideLoader();
 $('t').textContent = DATA.title||"Doha's anesthesiology";
 document.title = DATA.title||document.title;
-var upd = DATA.updated;
-if(upd && upd.toDate) upd = upd.toDate();
-if(upd instanceof Date) { var parts = new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(upd); var dateParts = {}; parts.forEach(function(p){ if(p.type!=='literal') dateParts[p.type]=p.value; }); upd = dateParts.year+'-'+dateParts.month+'-'+dateParts.day; }
-$('u').textContent = upd?('Updated '+upd):'';
+paintUpdatedDate();
 var nav = '<button data-s="home" class="'+(view==='home'?'on':'')+'">Home</button>';
 nav += '<button data-s="all" class="'+(view==='list'&&sec==='all'?'on':'')+'">All</button>';
 sectionMenuOrder(DATA.sections||[]).forEach(function(s){nav += '<button data-s="'+esc(s.id)+'" class="'+(view==='list'&&sec===s.id?'on':'')+'">'+esc(s.title)+'</button>'});
@@ -4132,7 +4147,18 @@ $('amsg').textContent='Could not check your access. Please sign in again.';
 (function(){
 var baseTag=null, lastCheck=0, toast=null, toastAt=0, cdTimer=null, snoozeUntil=0, armedAt=Date.now()+15000;
 function busy(){ return V.active() || !!QZ || !!(EO && (EO.phase==='question'||EO.phase==='results')); }
-function getTag(){ return fetch(location.pathname,{method:'HEAD',cache:'no-cache'}).then(function(r){return r.headers.get('etag');}).catch(function(){return null;}); }
+function getTag(){
+  return fetch(location.pathname,{method:'HEAD',cache:'no-cache'}).then(function(r){
+    if(!r.ok)return null;
+    const modified=r.headers.get('last-modified');
+    const timestamp=modified?Date.parse(modified):NaN;
+    if(Number.isFinite(timestamp)){
+      const day=updatedDay(new Date(timestamp));
+      if(day>deployedDay){deployedDay=day;paintUpdatedDate();}
+    }
+    return r.headers.get('etag');
+  }).catch(function(){return null;});
+}
 function hideToast(){ if(cdTimer){clearInterval(cdTimer);cdTimer=null;} if(toast){toast.remove();toast=null;} }
 function tick(){
 if(!toast) return;
@@ -4159,7 +4185,7 @@ if(tag!==baseTag && now>=snoozeUntil && Date.now()>=armedAt) showToast();
 }
 if(/[?&]preview_update=1/.test(location.search)){ setTimeout(showToast,800); }
 else{
-setTimeout(function(){ check(true); },4000);
+check(true);
 setInterval(check,5*60000);
 document.addEventListener('visibilitychange',function(){ if(!document.hidden) check(false); });
 }
