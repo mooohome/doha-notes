@@ -515,7 +515,7 @@ body:has(#itemview.qz-exam-only) #app{visibility:hidden;}
 .vjr-release-screen section:not([hidden]){border-top:1px solid var(--line,#d8e4e9);margin-top:.75rem;padding-top:.75rem}
 #inv-list button{padding:5px 10px;border:1px solid #d4e2ed;border-radius:6px;background:#fff;color:#123047;cursor:pointer;font:inherit;font-size:.85em;margin-right:4px}
 #inv-list button:hover{background:#f0f7f9}
-</style></head><body><div id="loader"><canvas id="loadtri"></canvas></div><div id="auth" style="display:none"><div class="card"><div class="brand authbrand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Doha's anesthesiology</h1></div><div class="betaw" style="margin:-6px 0 10px 4px"><span class="beta" style="color:#2a9d8f;border-color:#2a9d8f">Beta version</span></div><p class="sub">Sign in or create a free profile to view the content.</p><div class="tabs"><button id="tab-in" class="on">Sign in</button><button id="tab-up">Create account</button></div><div id="upfields" style="display:none"><label>First name</label><input class="in" id="fn" autocomplete="given-name"><label>Family name</label><input class="in" id="ln" autocomplete="family-name"><div id="reg-code"><label for="icode">Invite code (optional)</label><input class="in" id="icode" autocomplete="off"></div><p class="hint" id="reg-hint" aria-live="polite">You can register without a code. After verifying your email, use Contact admin to request Full Access.</p></div><label>Email</label><input class="in" id="em" type="email" autocomplete="email"><label>Password</label><input class="in" id="pw" type="password" autocomplete="current-password"><p class="hint" id="pwhint" style="display:none">At least 8 characters with at least one capital letter.</p><button class="go" id="go">Sign in</button><button id="forgot">Forgot password?</button><div class="amsg" id="amsg"></div><div id="vbox" style="display:none"><h3 style="margin:14px 0 6px">Check your email to verify.</h3><p class="sub" id="vtext"></p><p class="hint" style="display:block">Open the link, then come back and tap the button below. Check your spam folder if you do not see it.</p><button class="go" id="v-done">I have verified my email</button><button class="go" id="v-resend" style="background:none;border:1px solid #2a9d8f;color:#2a9d8f;margin-top:8px">Send the email again</button><button id="v-out" style="background:none;border:0;color:#6b7c88;font-size:13px;margin-top:10px;text-decoration:underline">Sign out</button><div class="amsg" id="vmsg"></div></div></div><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="app" style="display:none"><div class="refbar"><span>To get the latest updates, always refresh the website.</span><button type="button" aria-label="Refresh" onclick="hardRefresh()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button></div><header><div class="brand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1 id="t">Doha's anesthesiology</h1></div><div class="betaw"><span class="beta">Beta version</span></div><small id="u"></small><canvas id="trilogo" aria-hidden="true"></canvas><button id="signout">Sign out</button><input id="q" type="search" placeholder="Search" autocomplete="off"></header><nav id="nav"></nav><div id="admin"><h3>Add content</h3><div id="editmodebar"><span class="emlabel">Edit mode</span><button type="button" id="editmodebtn" aria-label="Edit mode" aria-pressed="false" aria-describedby="editmodehint">Off</button><small id="editmodehint" class="hint" style="display:block;flex-basis:100%">Turn on to manage sections and edit supported items. Turn off to return to the usual site layout.</small></div><label>Section</label><select class="in" id="a-sec"></select><label>Title</label><input class="in" id="a-title"><div id="subfield" style="display:none"><label>Subsection (optional, e.g. Migraine and Headache)</label><input class="in" id="a-sub" type="text"></div><div id="tips-subfield" style="display:none"><label for="a-tips-sub">Anesthesia Tips subsection</label><select class="in" id="a-tips-sub" disabled><option value="">Choose a subsection</option></select><div id="a-tip-place-row" style="display:none"><label for="a-tip-place">Position in Educational tips</label><select class="in" id="a-tip-place" disabled><option value="">At the end</option></select></div></div><label>Text</label><textarea class="in" id="a-body" rows="4"></textarea><label>Link (YouTube, audio or web link, optional)</label><input class="in" id="a-url" type="url"><label id="a-file-label" for="a-file">File (video, audio or image, optional)</label><input class="in" id="a-file" type="file" accept="video/*,audio/*,image/*,application/pdf"><p id="a-shared-note" class="hint" style="display:none">All members sections accept text and links. Use a Full Access section for uploaded files.</p><div id="mcqdest" style="display:none"><label>1. Which subsection does it go in?</label><select class="in" id="a-dest"></select><div id="a-destnew" style="display:none"><label>New subsection name</label><input class="in" id="a-destname" placeholder="e.g. Obstetric anesthesia"><label>Inside</label><select class="in" id="a-destparent"></select></div></div><div id="mcqfields"><label>2. Options (one per line)</label><textarea class="in" id="a-opts" rows="4"></textarea><label>Correct answer &mdash; tap the option itself</label><div class="picklist" id="a-pick"></div><label>Explanation (shown after Submit)</label><textarea class="in" id="a-expl" rows="2"></textarea><label>Teaching point (optional, shown after Submit)</label><textarea class="in" id="a-teach" rows="2"></textarea><div id="pqfields"><label for="a-pq-front">Display position</label><select id="a-pq-front"><option value="">Use existing quiz numbering</option></select><label for="a-pq-solution">Solution image (optional, shown after Submit)</label><input class="in" id="a-pq-solution" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="a-pq-solution-hint"><p id="a-pq-solution-hint" class="hint">Add its caption at the start of the explanation. JPEG, PNG or WebP, under 5 MB.</p><label>More details link (optional, shown after Submit)</label><input class="in" id="a-more" type="url" placeholder="https://"></div></div><label id="a-library-replace-row" style="display:none"><input type="checkbox" id="a-library-replace"> Replace the current Library catalog with this PDF. Existing PDF files are retained.</label><button class="go" id="a-go">Add</button><div class="amsg" id="a-msg"></div><hr><h3>Study files</h3><p class="hint">Copies the question sets, the ventilator chapter and its figures into the protected database. Safe to run again.</p><button class="go" id="imp-go">Import study files</button><div class="amsg" id="imp-msg"></div><hr><h3>Add one file from this device</h3><p class="hint">Saves one study or picture quiz file from this device straight into the protected database. The file name must match its manifest entry exactly (for example picquiz-13.json). The file never goes to the public site.</p><input class="in" id="dev-file" type="file" accept=".json,application/json"><button class="go" id="dev-go">Import from this device</button><div class="amsg" id="dev-msg"></div><label>Remove a file from the database (type its exact file name)</label><input class="in" id="del-name" placeholder="picquiz-13.json"><button class="go" id="del-go">Remove from database</button><div class="amsg" id="del-msg"></div><hr><h3>Invite codes</h3><p class="hint">Add a different code for each person you want to invite. A valid code gives Full Access after email verification. Removing a code stops new uses, but doesn't change existing access.</p><label for="inv-code">New invite code</label><input class="in" id="inv-code" autocomplete="off" autocapitalize="off" spellcheck="false" type="password" maxlength="128" placeholder="At least 4 characters, no spaces"><button class="go" id="inv-go" disabled>Add invite code</button><div class="amsg" id="inv-msg" role="status"></div><p id="inv-count" class="hint" style="display:block"></p><div id="inv-list" aria-label="Active invite codes"></div></div><main id="main"><div class="empty">Loading...</div></main><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="itemview"><div class="ivhead"><button id="ivback">&larr; Back</button><span id="ivtitle"></span></div><div class="ivbody" id="ivbody"></div><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="zoom"><button aria-label="Close">&times;</button><img alt=""></div><script src="calculators.js"></script>
+</style><link rel="stylesheet" href="./topic-index.css?v=1"></head><body><div id="loader"><canvas id="loadtri"></canvas></div><div id="auth" style="display:none"><div class="card"><div class="brand authbrand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Doha's anesthesiology</h1></div><div class="betaw" style="margin:-6px 0 10px 4px"><span class="beta" style="color:#2a9d8f;border-color:#2a9d8f">Beta version</span></div><p class="sub">Sign in or create a free profile to view the content.</p><div class="tabs"><button id="tab-in" class="on">Sign in</button><button id="tab-up">Create account</button></div><div id="upfields" style="display:none"><label>First name</label><input class="in" id="fn" autocomplete="given-name"><label>Family name</label><input class="in" id="ln" autocomplete="family-name"><div id="reg-code"><label for="icode">Invite code (optional)</label><input class="in" id="icode" autocomplete="off"></div><p class="hint" id="reg-hint" aria-live="polite">You can register without a code. After verifying your email, use Contact admin to request Full Access.</p></div><label>Email</label><input class="in" id="em" type="email" autocomplete="email"><label>Password</label><input class="in" id="pw" type="password" autocomplete="current-password"><p class="hint" id="pwhint" style="display:none">At least 8 characters with at least one capital letter.</p><button class="go" id="go">Sign in</button><button id="forgot">Forgot password?</button><div class="amsg" id="amsg"></div><div id="vbox" style="display:none"><h3 style="margin:14px 0 6px">Check your email to verify.</h3><p class="sub" id="vtext"></p><p class="hint" style="display:block">Open the link, then come back and tap the button below. Check your spam folder if you do not see it.</p><button class="go" id="v-done">I have verified my email</button><button class="go" id="v-resend" style="background:none;border:1px solid #2a9d8f;color:#2a9d8f;margin-top:8px">Send the email again</button><button id="v-out" style="background:none;border:0;color:#6b7c88;font-size:13px;margin-top:10px;text-decoration:underline">Sign out</button><div class="amsg" id="vmsg"></div></div></div><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="app" style="display:none"><div class="refbar"><span>To get the latest updates, always refresh the website.</span><button type="button" aria-label="Refresh" onclick="hardRefresh()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button></div><header><div class="brand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1 id="t">Doha's anesthesiology</h1></div><div class="betaw"><span class="beta">Beta version</span></div><small id="u"></small><canvas id="trilogo" aria-hidden="true"></canvas><button id="signout">Sign out</button><input id="q" type="search" placeholder="Search" autocomplete="off"></header><nav id="nav"></nav><div id="admin"><h3>Add content</h3><div id="editmodebar"><span class="emlabel">Edit mode</span><button type="button" id="editmodebtn" aria-label="Edit mode" aria-pressed="false" aria-describedby="editmodehint">Off</button><small id="editmodehint" class="hint" style="display:block;flex-basis:100%">Turn on to manage sections and edit supported items. Turn off to return to the usual site layout.</small></div><label>Section</label><select class="in" id="a-sec"></select><label>Title</label><input class="in" id="a-title"><div id="subfield" style="display:none"><label>Subsection (optional, e.g. Migraine and Headache)</label><input class="in" id="a-sub" type="text"></div><div id="tips-subfield" style="display:none"><label for="a-tips-sub">Anesthesia Tips subsection</label><select class="in" id="a-tips-sub" disabled><option value="">Choose a subsection</option></select><div id="a-tip-place-row" style="display:none"><label for="a-tip-place">Position in Educational tips</label><select class="in" id="a-tip-place" disabled><option value="">At the end</option></select></div></div><label>Text</label><textarea class="in" id="a-body" rows="4"></textarea><label>Link (YouTube, audio or web link, optional)</label><input class="in" id="a-url" type="url"><label id="a-file-label" for="a-file">File (video, audio or image, optional)</label><input class="in" id="a-file" type="file" accept="video/*,audio/*,image/*,application/pdf"><p id="a-shared-note" class="hint" style="display:none">All members sections accept text and links. Use a Full Access section for uploaded files.</p><div id="mcqdest" style="display:none"><label>1. Which subsection does it go in?</label><select class="in" id="a-dest"></select><div id="a-destnew" style="display:none"><label>New subsection name</label><input class="in" id="a-destname" placeholder="e.g. Obstetric anesthesia"><label>Inside</label><select class="in" id="a-destparent"></select></div></div><div id="mcqfields"><label>2. Options (one per line)</label><textarea class="in" id="a-opts" rows="4"></textarea><label>Correct answer &mdash; tap the option itself</label><div class="picklist" id="a-pick"></div><label>Explanation (shown after Submit)</label><textarea class="in" id="a-expl" rows="2"></textarea><label>Teaching point (optional, shown after Submit)</label><textarea class="in" id="a-teach" rows="2"></textarea><div id="pqfields"><label for="a-pq-front">Display position</label><select id="a-pq-front"><option value="">Use existing quiz numbering</option></select><label for="a-pq-solution">Solution image (optional, shown after Submit)</label><input class="in" id="a-pq-solution" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="a-pq-solution-hint"><p id="a-pq-solution-hint" class="hint">Add its caption at the start of the explanation. JPEG, PNG or WebP, under 5 MB.</p><label>More details link (optional, shown after Submit)</label><input class="in" id="a-more" type="url" placeholder="https://"></div></div><label id="a-library-replace-row" style="display:none"><input type="checkbox" id="a-library-replace"> Replace the current Library catalog with this PDF. Existing PDF files are retained.</label><button class="go" id="a-go">Add</button><div class="amsg" id="a-msg"></div><hr><h3>Study files</h3><p class="hint">Copies the question sets, the ventilator chapter and its figures into the protected database. Safe to run again.</p><button class="go" id="imp-go">Import study files</button><div class="amsg" id="imp-msg"></div><hr><h3>Add one file from this device</h3><p class="hint">Saves one study or picture quiz file from this device straight into the protected database. The file name must match its manifest entry exactly (for example picquiz-13.json). The file never goes to the public site.</p><input class="in" id="dev-file" type="file" accept=".json,application/json"><button class="go" id="dev-go">Import from this device</button><div class="amsg" id="dev-msg"></div><label>Remove a file from the database (type its exact file name)</label><input class="in" id="del-name" placeholder="picquiz-13.json"><button class="go" id="del-go">Remove from database</button><div class="amsg" id="del-msg"></div><hr><h3>Invite codes</h3><p class="hint">Add a different code for each person you want to invite. A valid code gives Full Access after email verification. Removing a code stops new uses, but doesn't change existing access.</p><label for="inv-code">New invite code</label><input class="in" id="inv-code" autocomplete="off" autocapitalize="off" spellcheck="false" type="password" maxlength="128" placeholder="At least 4 characters, no spaces"><button class="go" id="inv-go" disabled>Add invite code</button><div class="amsg" id="inv-msg" role="status"></div><p id="inv-count" class="hint" style="display:block"></p><div id="inv-list" aria-label="Active invite codes"></div></div><section class="ti-bar" id="topic-letters" hidden></section><main id="main"><div class="empty">Loading...</div></main><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="itemview"><div class="ivhead"><button id="ivback">&larr; Back</button><span id="ivtitle"></span></div><div class="ivbody" id="ivbody"></div><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="zoom"><button aria-label="Close">&times;</button><img alt=""></div><script src="calculators.js"></script>
 <script>
 (function(){
 var TWO_PI=Math.PI*2;
@@ -604,7 +604,8 @@ setTimeout(window.__hideLoader,10000);
 })();
 </script>
 <script type="module">
-import {createAz} from "./az-see.js?v=inline-see-1";
+import {createAz} from "./az-see.js?v=topic-index-1";
+import {mountTopicLetters,drawTopicResults} from "./topic-index.js?v=1";
 import {makeVIP,vipReviewHtml} from './vip.js?v=8';
 import {makeVipJournals,journalStore} from './vip-journals.js?v=6';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
@@ -1407,6 +1408,71 @@ function mountPodcastSetup(form){
     }catch(e){ status.textContent=e.message; publish.disabled=false; }
   });
 }
+let topicUid=null, topicStatus='loading', topicSelected='', topicCurrentPage=1, topicReturn=null;
+function topicCanBrowse(s){
+  return !!me && me.uid===topicUid && !HID_SECS?.[s.id] &&
+    !(TIER==='free' && (RESTRICTED_SECTIONS[s.id] || privateSectionId(s.id))) &&
+    (!(s.id==='vipmcq' || (s.id==='mybooks' && s.title!=='Podcast')) || me.uid===ADMIN_UID);
+}
+function topicEntries(){
+  const out=[];
+  for(const s of DATA.sections||[]){
+    if(!topicCanBrowse(s) || eoIsSection(s)) continue;
+    const items=allItems(s), numbered=s.id==='picquiz'&&items.some(pqFront);
+    items.forEach(function(it,i){
+      if(!it || subHidden(s.id,it.sub) || (s.id==='vipmcq' && V.isLegacyModule((canonSub(s.id,it.sub)||'').split(' > ')[0]))) return;
+      const trail=canonSub(s.id,it.sub);
+      const where=[s.title,trail].filter(Boolean).join(' › ');
+      const title=String((s.id==='picquiz' ? (numbered?pqDisplayTitle(it,i):it.title) : vt(s,it,i))||'').trim();
+      if(s.id==='az' && /^[A-Z]$/.test(title)){
+        for(const head of az.entries(it)) out.push({title:head.title,where,section:s,item:it,heading:head});
+      }else if(title) out.push({title,where,section:s,item:it});
+    });
+    const tri=String(s.title||'').replace(/[‘’]/g,"'")==="Doha's Triangles";
+    if(tri || (s.id==='mybooks' && s.title==='Podcast' && podcastCardValid(DATA.podcastCard))){
+      out.push({title:s.title,where:tri?'Diagram':'Podcast',section:s});
+    }
+  }
+  return out;
+}
+function topicOpen(entry,trigger){
+  const s=(DATA.sections||[]).find(x=>x.id===entry.section.id);
+  if(!s||!topicCanBrowse(s))return;
+  if(!entry.item){ topicSelected=''; sec=s.id; sub=''; view='list'; render(); window.scrollTo(0,0); return; }
+  const list=allItems(s), idx=list.indexOf(entry.item), it=list[idx];
+  if(idx<0 || subHidden(s.id,it.sub)) return;
+  if(it.link && /^https?:\/\//i.test(it.url||'')){ window.open(it.url,'_blank','noopener'); return; }
+  topicReturn=trigger;
+  openItem(s.id,idx);
+  if(entry.heading) az.jumpTo(entry.heading);
+}
+const paintTopicLetters=mountTopicLetters($('topic-letters'),function(letter){
+  if(!me || topicUid!==me.uid)return;
+  topicSelected=letter; topicCurrentPage=1; term=''; $('q').value='';
+  if(view==='home'||view==='topics'){renderTopicIndex();return;}
+  view='topics'; sec='all'; sub=''; render();
+});
+function resetTopicIndex(){
+  topicUid=null; topicStatus='loading'; topicSelected=''; topicCurrentPage=1; topicReturn=null;
+  $('topic-letters').hidden=true; $('topic-results')?.remove();
+}
+function renderTopicIndex(){
+  const visible=!!me && topicUid===me.uid;
+  $('topic-letters').hidden=!visible;
+  const letter=visible && !term && (view==='home' ? (topicSelected||'A') : topicSelected);
+  paintTopicLetters(letter || '');
+  if(!letter)return;
+  let host=$('topic-results');
+  if(!host){host=document.createElement('section');host.id='topic-results';host.className='ti-result';$('main').prepend(host);}
+  host.style.setProperty('--ti-top', document.querySelector('header').offsetHeight + $('nav').offsetHeight+'px');
+  const options={letter,entries:topicEntries(),status:topicStatus,onOpen:topicOpen,onPage:function(page){
+    topicCurrentPage=page; const result=renderPage(); result.heading.focus({preventScroll:true});result.heading.scrollIntoView({block:'start'});
+  }};
+  function renderPage(){
+    const result=drawTopicResults(host,{...options,page:topicCurrentPage});topicCurrentPage=result.page;return result;
+  }
+  renderPage();
+}
 function render(){
 if(!DATA) return;
 try{ if(!window.__m1){ window.__m1=1; performance.mark('menu-shown'); } }catch(e){}
@@ -1431,10 +1497,13 @@ paintBadges();
 var t=term.toLowerCase();
 var eoHere = view==='list' && !t && (DATA.sections||[]).some(function(s){return s.id===sec && eoIsSection(s);});
 if(!eoHere && EO) eoReset();
-if(view==='about' && !t){ $('main').innerHTML='<section class="info-panel" aria-labelledby="about-heading"><h2 id="about-heading" hidden>About</h2><p><span class="about-wordmark" aria-hidden="true">Doha’s</span>Doha’s anesthesiology is a free, non-profit educational project for anesthesia, critical care, and pain medicine. It is made for everyone interested in these fields: residents, fellows, specialists, consultants and anyone eager to learn. You are welcome to use and share the content, with credit to this website.</p><p class="info-note">Third-party material, including Library books, remains subject to its own copyright and license terms.</p>'+(me&&me.uid!==ADMIN_UID?'<p>If you have any queries, please <button type="button" id="ct-open" class="about-contact">contact the admin</button></p>':'')+'</section>'; return; }
+$('nav').style.setProperty('--hh', document.querySelector('header').offsetHeight+'px');
+$('nav').style.top=document.querySelector('header').offsetHeight+'px';
+if(view==='topics' && !t){ $('main').replaceChildren(); renderTopicIndex(); return; }
+if(view==='about' && !t){ $('main').innerHTML='<section class="info-panel" aria-labelledby="about-heading"><h2 id="about-heading" hidden>About</h2><p><span class="about-wordmark" aria-hidden="true">Doha’s</span>Doha’s anesthesiology is a free, non-profit educational project for anesthesia, critical care, and pain medicine. It is made for everyone interested in these fields: residents, fellows, specialists, consultants and anyone eager to learn. You are welcome to use and share the content, with credit to this website.</p><p class="info-note">Third-party material, including Library books, remains subject to its own copyright and license terms.</p>'+(me&&me.uid!==ADMIN_UID?'<p>If you have any queries, please <button type="button" id="ct-open" class="about-contact">contact the admin</button></p>':'')+'</section>'; renderTopicIndex(); return; }
 if(view==='home' && !t){
 $('main').innerHTML = homeTiles()+visitTotalCard();
-$('nav').style.top = document.querySelector('header').offsetHeight+'px';
+renderTopicIndex();
 return;
 }
 var html='', n=0;
@@ -1575,8 +1644,7 @@ mountPodcastSetup($('podcast-setup'));
 VJ.mount();
 if(eoHere){eoMount($('eo-run'));if($('eo-snapshot')) $('eo-snapshot').addEventListener('click',eoProvisionSnapshot);}
 var _pk = sec+'|'+sub+'|'+term; if(_pk!==PAGE_KEY){ PAGE_KEY=_pk; PAGE_LIMIT=80; } paginateRows();
-$('nav').style.setProperty('--hh', document.querySelector('header').offsetHeight+'px');
-$('nav').style.top = document.querySelector('header').offsetHeight+'px';
+renderTopicIndex();
 }
 var PAGE_LIMIT=80, PAGE_KEY='';
 function paginateRows(){
@@ -2167,6 +2235,7 @@ DATA.updated=new Date();await syncDataVer();
 });
 }
 function loadContent(){
+const loadingUid=me?.uid; topicStatus='loading';
 EO_BANK_READY=false; EO_PRIVATE_POOL=null; MCQ_TOTAL_LOAD='pending';
 var isAdm = !!(me && me.uid===ADMIN_UID);
 var s10Loaded=null;S10BASE=null;
@@ -2194,6 +2263,7 @@ if(isAdm) reads.push(getDoc(doc(db,'site','vipmcq')).catch(function(){ return nu
 privateSectionsReady=false;
 var privateRead=(TIER==='full') ? getDocFromServer(doc(db,'site',PRIVATE_SECTIONS_DOC)).catch(function(){ return null; }) : Promise.resolve(null);
 return Promise.all([Promise.all(reads), privateRead]).then(function(result){
+if(!loadingUid || loadingUid!==me?.uid || loadingUid!==auth.currentUser?.uid)return;
 var rr=result[0], pr=result[1];
 var s = rr[0], rs = rr[1];
 if(isAdm&&s.exists()&&s10Loaded){S10BASE=s10Revision(s.data(),s10Loaded.manifest,s10Loaded.chunks);S10BLOCKED=false;}
@@ -2234,10 +2304,13 @@ DATA.sections.push({id:x.id,title:x.title,items:x.items||[]});
 }
 (DATA.sections||[]).forEach(function(x,i){ if(HID_SECS[x.id]) HID_POS[x.id]=i; });
 HID_STASH=(DATA.sections||[]).filter(function(x){ return HID_SECS[x.id]; }); DATA.sections=(DATA.sections||[]).filter(function(x){ return !HID_SECS[x.id]; });
+topicUid=loadingUid;
 var _ver = (DATA.updated && DATA.updated.toMillis) ? DATA.updated.toMillis() : 0;
 render();
-return loadStatic(_ver, function(fn){ clearTimeout(window.__ptm); window.__ptm=setTimeout(function(){ var iv=document.getElementById('itemview'); if(iv && iv.style.display==='block') return; try{ fn(); render(); }catch(e){} }, 700); });
-}).then(function(){ clearTimeout(window.__ptm); EO_BANK_READY=(TIER==='full'); render(); try{ performance.mark('content-ready'); }catch(e){} }).catch(function(){
+return loadStatic(_ver, function(fn){ clearTimeout(window.__ptm); window.__ptm=setTimeout(function(){ var iv=document.getElementById('itemview'); if(iv && iv.style.display==='block') return; try{ if(loadingUid===me?.uid){ fn(); render(); } }catch(e){} }, 700); });
+}).then(function(){ if(!loadingUid||loadingUid!==me?.uid||loadingUid!==auth.currentUser?.uid)return; clearTimeout(window.__ptm); topicStatus=MCQ_TOTAL_LOAD==='partial'?'partial':'ready'; EO_BANK_READY=(TIER==='full'); render(); try{ performance.mark('content-ready'); }catch(e){} }).catch(function(){
+if(!loadingUid||loadingUid!==me?.uid||loadingUid!==auth.currentUser?.uid)return;
+resetTopicIndex();
 $('main').innerHTML = '<div class="err">Could not load content.</div>';
 });
 }
@@ -2597,6 +2670,8 @@ az.clear();
 if($('itemview').classList.contains('qz-exam-only')){if(QZ?.timer)clearInterval(QZ.timer);QZ=null;qzSetFocus(false);}
 $('itemview').style.display = 'none';
 $('ivbody').innerHTML = '';
+if(topicReturn?.isConnected)topicReturn.focus({preventScroll:true});
+topicReturn=null;
 if($('ivbody').dataset.vipFlow==='1'){if(QZ?.vip){if(QZ.timer)clearInterval(QZ.timer);QZ=null;} $('ivback').onclick=null;delete $('ivbody').dataset.vipFlow;}
 }
 $('ivback').addEventListener('click', function(){if(!this.onclick) closeItem();});
@@ -3863,6 +3938,7 @@ $('ivbody').addEventListener('click', handlePq);
 $('ivbody').addEventListener('click', handleImgTap);
 $('zoom').addEventListener('click', function(e){ if(e.target.tagName==='BUTTON'||e.target.tagName==='DIV') this.style.display='none'; });
 $('main').addEventListener('click', function(e){
+if(e.target.closest('#topic-results')) return;
 if(e.target && e.target.id==='s10-move-open'){s10MovePanel();return;}
 if(e.target && e.target.id==='pearls-add'){ setupPearls(); return; }
 if(e.target && e.target.id==='ct-open'){ openContact(); return; }
@@ -3876,7 +3952,7 @@ if(e.target.closest('[data-vip-quiz]')){ vipQuizHome(); return; }
 if(e.target.closest('[data-vip-import]')){ V.importPanel(); return; }
 if(e.target.closest('[data-quiz]')){ quizHome(); return; }
 var tl = e.target.closest('.tile');
-if(tl){ sec = tl.getAttribute('data-sec'); sub=''; view = 'list'; render(); window.scrollTo(0,0); return; }
+if(tl){ topicSelected=''; topicCurrentPage=1; sec = tl.getAttribute('data-sec'); sub=''; view = 'list'; render(); window.scrollTo(0,0); return; }
 var bk = e.target.closest('.backrow');
 if(bk){ var li = sub.lastIndexOf(' > '); sub = li>-1 ? sub.slice(0, li) : ''; render(); window.scrollTo(0,0); return; }
 var s10r = e.target.closest('[data-s10sub]');
@@ -3893,16 +3969,17 @@ openItem(secId, idx);
 $('nav').addEventListener('click', function(e){
 var b = e.target.closest('button'); if(!b) return;
 if(b.id==='ct-nav'){ openContact(); return; }
+if(b.hasAttribute('data-s')){topicSelected=''; topicCurrentPage=1;}
 if(b.getAttribute('data-s')==='about'){ view='about'; sec='about'; term=''; sub=''; $('q').value=''; render(); window.scrollTo(0,0); return; }
 if(b.id==='profbtn'){ openProfile(); return; }
 if(b.id==='usersbtn'){ openUsers(); return; }
 if(b.id==='msgsbtn'){ if(me && me.uid===ADMIN_UID){ openMessages(); } else { openInbox(); } return; }
 if(b.id==='addbtn'){ var a=$('admin'); a.style.display = a.style.display==='block'?'none':'block'; setupAdmin(); return; }
 var sv = b.getAttribute('data-s');
-if(sv==='home'){ view = 'home'; sub=''; render(); window.scrollTo(0,0); return; }
+if(sv==='home'){ view = 'home'; sec='all'; sub=''; term=''; $('q').value=''; render(); window.scrollTo(0,0); return; }
 sec = sv; sub=''; view = 'list'; render(); window.scrollTo(0,0);
 });
-$('q').addEventListener('input', function(e){ term = e.target.value.trim(); if(term){ view = 'list'; if(!(DATA.sections||[]).some(function(s){return s.id===sec;})) sec='all'; } render(); });
+$('q').addEventListener('input', function(e){ topicSelected=''; topicCurrentPage=1; if(view==='topics')view='home'; term = e.target.value.trim(); if(term){ view = 'list'; if(!(DATA.sections||[]).some(function(s){return s.id===sec;})) sec='all'; } render(); });
 $('signout').addEventListener('click', function(){ inviteView++; $('inv-code').value=''; $('inv-list').replaceChildren(); $('inv-count').textContent=''; $('inv-msg').textContent=''; $('admin').style.display='none'; eoReset(); closeItem(); signOut(auth); });
 $('forgot').addEventListener('click', async function(){
 var msg=$('amsg'); var em=$('em').value.trim();
@@ -3963,6 +4040,7 @@ catch(e){ msg.textContent = 'Wrong email or password.'; }
 });
 var joining = false;
 function enterApp(){
+resetTopicIndex();
 $('auth').style.display = 'none'; $('app').style.display = 'block';
 sec='all'; view='home'; term=''; sub=''; $('q').value=''; closeItem(); loadContent(); watchMessages();
 }
@@ -4022,6 +4100,7 @@ enterApp();
 onAuthStateChanged(auth, async function(u){
 if((QZ?.vip||$('vip-quiz-home')||$('ivbody').dataset.vipFlow==='1')&&me?.uid!==u?.uid)closeItem();
 VJ.reset();
+if(me?.uid!==u?.uid)resetTopicIndex();
 me = u;
 MANAGE=false; paintEditMode(); $('admin').style.display='none';
 if(u && joining)return;
