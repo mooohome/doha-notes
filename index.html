@@ -1042,7 +1042,7 @@ return h+'</div>';
 /* Exam online trial; this does not write quiz records or contact the server. */
 var EO_CONFIG = Object.freeze({blockSizes:Object.freeze([10,20]), defaultBlock:10, questionSeconds:90});
 // Temporary pause for new Online Exam rounds only. Set false to resume.
-var EO_NEW_ROUNDS_PAUSED = true;
+var EO_NEW_ROUNDS_PAUSED = false;
 var MCQ_TOTAL_LOAD = 'pending';
 var EO = null, EO_BANK_READY = false, EO_STARTED_SESSION = 0;
 var EO_SNAPSHOT_ID='examSnapshotV1', EO_SNAPSHOT_MAX=180000;
