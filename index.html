@@ -358,6 +358,13 @@ body.eo-exam-only #app>.refbar,body.eo-exam-only #app>header,body.eo-exam-only #
 #eo-run button{border:0;border-radius:10px;padding:9px 16px;min-height:44px;font-size:.95rem;font-weight:680;cursor:pointer;}
 #eo-run .eo-primary{background:#166440;color:#fff;} #eo-run .eo-primary:disabled{background:#e0eae3;color:#526760;cursor:default;}
 #eo-run .eo-review{padding:14px 18px;margin-top:10px;}
+#eo-run .eo-review-jump{margin:10px 0 0;padding:12px 16px;border:1px solid #d9e6e3;border-radius:14px;background:#fff;}
+#eo-run .eo-review-jump-label{display:block;margin:0 0 8px;color:#274c3e;font-weight:700;font-size:.88rem;}
+#eo-run .eo-review-buttons{display:flex;flex-wrap:wrap;gap:6px;}
+#eo-run .eo-review-number{min-width:44px;min-height:44px;padding:4px 6px;background:#edf2ef;color:#274c3e;border:1px solid #d9e6e3;font-variant-numeric:tabular-nums;}
+#eo-run .eo-review-number[aria-current="true"]{background:#166440;color:#fff;border-color:#166440;}
+#eo-run .eo-review-number:focus-visible,#eo-run .eo-review summary:focus-visible{outline:2px solid #166440;outline-offset:2px;}
+
 #eo-run summary{cursor:pointer;font-weight:700;} #eo-run summary span{margin-left:10px;color:#526660;font-weight:500;}
 #eo-run .eo-review .eo-status{font-weight:650;border-radius:7px;padding:.15em .45em;}
 #eo-run .eo-review .eo-status.good{color:#125636;background:#e4f5e9;}
@@ -1208,9 +1215,26 @@ var current=i===EO.index, answered=EO.picks[i]!=null, marked=!!EO.marks[i];
 return '<button type="button" class="eo-jump'+(answered?' answered':'')+(marked?' marked':'')+'" data-eo-index="'+i+'" aria-label="Question '+(i+1)+(answered?', answered':', unanswered')+(marked?', marked':'')+'"'+(current?' aria-current="step"':'')+'>'+(i+1)+(marked?'<span class="eo-flag" aria-hidden="true">⚑</span>':'')+'</button>';
 }).join('')+'</div>';
 }
+function eoReviewJumpHtml(count){
+return '<div class="eo-review-jump" role="group" aria-label="Jump to question"><span class="eo-review-jump-label" aria-hidden="true">Jump to question</span><div class="eo-review-buttons">'+Array.from({length:count},function(_,i){
+return '<button type="button" class="eo-review-number" data-eo-review-index="'+i+'" aria-controls="eo-review-'+(i+1)+'" aria-label="Review question '+(i+1)+'">'+(i+1)+'</button>';
+}).join('')+'</div></div>';
+}
+function eoWireReviewJumps(root){
+var buttons=root.querySelectorAll('[data-eo-review-index]');
+buttons.forEach(function(button){button.addEventListener('click',function(){
+var target=root.querySelector('#eo-review-'+(Number(button.dataset.eoReviewIndex)+1));if(!target)return;
+buttons.forEach(function(other){other.removeAttribute('aria-current');});
+button.setAttribute('aria-current','true');
+target.open=true;target.querySelector('summary').focus({preventScroll:true});
+var header=document.querySelector('#app>header'),nav=$('nav');
+var top=target.getBoundingClientRect().top+(window.scrollY||0)-(header?header.offsetHeight:0)-(nav?nav.offsetHeight:0)-12;
+window.scrollTo(0, Math.max(0,top));
+});});
+}
 function eoReviewItem(q,i,pick,bank){
 var good=pick===q.answer, missed=pick==null, tone=missed?'missed':good?'good':'wrong';
-var h='<details class="eo-review"><summary>Question '+(i+1)+' <span class="eo-status '+tone+'">'+(missed?'Unanswered':good?'Correct':'Incorrect')+'</span></summary><p class="qstem">'+esc(q.stem)+'</p>';
+var h='<details class="eo-review" id="eo-review-'+(i+1)+'"><summary>Question '+(i+1)+' <span class="eo-status '+tone+'">'+(missed?'Unanswered':good?'Correct':'Incorrect')+'</span></summary><p class="qstem">'+esc(q.stem)+'</p>';
 if(!good)h+='<p class="eo-status '+tone+'"><b>Your answer:</b> '+esc(q.options[pick]||'Not answered')+'</p>';
 h+='<p class="eo-status good"><b>Correct answer:</b> '+esc(q.options[q.answer])+'</p>';
 if(q.why)h+='<p>'+esc(q.why)+'</p>';
@@ -1311,11 +1335,11 @@ EO.timer=setInterval(questionTick,120);questionTick();
 return;
 }
 var score=EO.qs.reduce(function(n,q,i){return n+(EO.picks[i]===q.answer?1:0);},0);
-var h='<div class="eo-card"><div class="eo-tag">TRIAL COMPLETE</div><h3 tabindex="-1">'+score+' of '+EO.qs.length+' correct</h3><p>Review your answers below. This trial does not save a score.</p><button type="button" class="eo-primary" id="eo-redo">Back to Online Exam</button></div>';
+var h='<div class="eo-card"><div class="eo-tag">TRIAL COMPLETE</div><h3 tabindex="-1">'+score+' of '+EO.qs.length+' correct</h3><p>Review your answers below. This trial does not save a score.</p><button type="button" class="eo-primary" id="eo-redo">Back to Online Exam</button></div>'+eoReviewJumpHtml(EO.qs.length);
 var bankByKey=new Map();
 mcqPool().forEach(function(q){if(q.k)bankByKey.set(q.k,bankByKey.has(q.k)?null:q);});
 EO.qs.forEach(function(q,i){h+=eoReviewItem(q,i,EO.picks[i],bankByKey.get(q.k));});
-root.innerHTML=h;root.querySelector('h3').focus({preventScroll:true});$('eo-redo').addEventListener('click',function(){eoReset();render();});
+root.innerHTML=h;eoWireReviewJumps(root);root.querySelector('h3').focus({preventScroll:true});$('eo-redo').addEventListener('click',function(){eoReset();render();});
 }
 
 /* Hourly exam-start notice: circular last-10-second countdown for full-access visitors away from the exam page. Go now opens the lobby; Later hides it for that sitting; otherwise it disappears at zero. */
