@@ -621,7 +621,7 @@ import {makeFavorites,favoriteQuestionId,questionStemKey,FAVORITES_PROFILE_KEY} 
 import {createAz} from "./az-see.js?v=topic-index-1";
 import {mountTopicLetters,drawTopicResults} from "./topic-index.js?v=1";
 import {makeVipExamClient,randomSubset,vipCandidate} from './online-vip.js?v=1';
-import {makeLiveTest,planLiveTileRemoval} from './live-test.js?v=start-choice-1';
+import {makeLiveTest,planLiveTileRemoval} from './live-test.js?v=separate-delete-1';
 import {makeVIP,vipReviewHtml} from './vip.js?v=8';
 import {makeVipJournals,journalStore} from './vip-journals.js?v=6';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
@@ -1044,7 +1044,7 @@ function lvtSetRemoved(confirmed){
 }
 function lvtControls(s){
  const args=' data-k="sec" data-sec="'+esc(s.id)+'" data-p=""';
- return '<div class="mngrow lt-section-controls" role="group" aria-label="Live Test controls"><button class="mbtn lt-manage-wide" type="button" data-lvt="manage">Manage Live Test</button><button class="mbtn mhide" type="button" data-lvt="pause">Pause / Resume</button><button class="mbtn mdel" type="button" data-lvt="stop">Stop</button><button class="mbtn mdel" type="button" data-lvt="delete">Delete</button><button class="mbtn" type="button" data-mng="ren"'+args+'>Rename</button><button class="mbtn" type="button" data-mng="hide"'+args+'>Hide</button></div>';
+ return '<div class="mngrow lt-section-controls" role="group" aria-label="Live Test controls"><button class="mbtn lt-manage-wide" type="button" data-lvt="manage">Manage Live Test</button><button class="mbtn mhide" type="button" data-lvt="pause">Pause / Resume</button><button class="mbtn mdel" type="button" data-lvt="stop">Stop</button><button class="mbtn mdel" type="button" data-lvt="delete-section">Delete section</button><button class="mbtn" type="button" data-mng="ren"'+args+'>Rename</button><button class="mbtn" type="button" data-mng="hide"'+args+'>Hide</button></div>';
 }
 const LVT=makeLiveTest({endpoint:LVT_ENDPOINT,user:()=>auth.currentUser,appProof:async()=>siteAppCheck?(await getAppCheckToken(siteAppCheck,false)).token:null,
  showPanel:(title,mount)=>{closeItem();$('ivtitle').textContent=title;$('ivbody').dataset.liveTest='1';$('ivbody').replaceChildren(mount);$('itemview').style.display='block';$('itemview').scrollTop=0;$('ivback').focus({preventScroll:true});},
@@ -4526,7 +4526,7 @@ closeItem(); render();
 function mngAct(act, kind, secId, path){
 if(!me || me.uid!==ADMIN_UID) return;
 if(act==='ren') return mngRename(kind, secId, path);
-if(act==='del') return kind==='sec'&&secId===LVT_ID&&lvtEnabledForView()?LVT.admin('delete'):kind==='sec'&&eoIsSection(mngSec(secId))?eoManage('delete'):mngDelete(kind, secId, path);
+if(act==='del') return kind==='sec'&&secId===LVT_ID&&lvtEnabledForView()?LVT.admin('delete-section'):kind==='sec'&&eoIsSection(mngSec(secId))?eoManage('delete'):mngDelete(kind, secId, path);
 if(act==='hide'||act==='unhide'){
 if(kind==='sec') mngHideSec(secId, act==='hide'); else mngHideSub(secId, path, act==='hide');
 saveSite(mngSec(secId)).then(function(){ render(); }).catch(function(e){ window.alert('Could not save: '+(e.code||'')+' '+e.message); });

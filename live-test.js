@@ -1,4 +1,4 @@
-const COPY={temporarily_unavailable:'Live Test is unavailable right now. Try again in a moment.',not_ready:'Live Test is not set up yet.',identity_unavailable:'Could not verify your sign-in. Try again.',membership_unavailable:'Could not check your site membership. Try again.',site_access_required:'Could not verify this site session. Refresh the page and sign in if needed.',site_check_required:'Could not verify this browser. Reload the site and try again.',sign_in_required:'Sign in again to open Live Test.',verify_email:'Verify your email address first.',not_open:'Live Test is not open now.',incorrect_password:'That password did not match.',try_later:'Too many tries. Wait 10 minutes before trying again.',changed_reload:'Live Test changed. Reopen it to see the current state.',start_required:'Start this Live Test first.',already_submitted:'You already submitted this Live Test.',invalid_questions:'Fill in a question, four different choices and the correct answer for each item.',stop_to_edit:'Stop the current Live Test before changing its questions or password.',password_length:'Use a password with at least 8 characters (maximum 128).',add_questions_first:'Save at least one question before opening Live Test.',too_many_words:'This test is too large. Shorten the questions or explanations.',section_not_empty:'The site section has existing items or metadata. Nothing on the site was removed. Check the section before deleting it.',section_remove_failed:'The test is closed, but its shortcut still needs to be removed. Try Finish removing the section.'};
+const COPY={temporarily_unavailable:'Live Test is unavailable right now. Try again in a moment.',not_ready:'Live Test is not set up yet.',identity_unavailable:'Could not verify your sign-in. Try again.',membership_unavailable:'Could not check your site membership. Try again.',site_access_required:'Could not verify this site session. Refresh the page and sign in if needed.',site_check_required:'Could not verify this browser. Reload the site and try again.',sign_in_required:'Sign in again to open Live Test.',verify_email:'Verify your email address first.',not_open:'Live Test is not open now.',incorrect_password:'That password did not match.',try_later:'Too many tries. Wait 10 minutes before trying again.',changed_reload:'Live Test changed. Reopen it to see the current state.',reload_delete:'Refresh this page before using Delete.',start_required:'Start this Live Test first.',already_submitted:'You already submitted this Live Test.',invalid_questions:'Fill in a question, four different choices and the correct answer for each item.',stop_to_edit:'Stop the current Live Test before changing its questions or password.',password_length:'Use a password with at least 8 characters (maximum 128).',add_questions_first:'Save at least one question before opening Live Test.',too_many_words:'This test is too large. Shorten the questions or explanations.',section_not_empty:'The site section has existing items or metadata. Nothing on the site was removed. Check the section before deleting it.',section_remove_failed:'The test is closed, but its shortcut still needs to be removed. Try Finish removing the section.'};
 const A=['A','B','C','D'];
 const empty=()=>({stem:'',choices:['','','',''],answer:-1,explanation:''});
 function node(tag,text='',attrs={}){
@@ -17,7 +17,7 @@ export function planLiveTileRemoval(data,id){
   const fail=()=>{throw Object.assign(new Error(),{code:'section_not_empty'});};
   if(!Array.isArray(data?.sections)||data.sections.some(s=>!s||typeof s.id!=='string'))fail();
   const hits=data.sections.filter(s=>s.id===id);
-  if(hits.length>1||hits.some(s=>!Array.isArray(s.items)||s.items.length||Object.keys(s).some(k=>!['id','title','items'].includes(k))))fail();
+  if(hits.length>1||hits.some(s=>!Array.isArray(s.items)||s.items.length||Object.keys(s).some(k=>!['id','title','items','order'].includes(k))||(Object.hasOwn(s,'order')&&!Number.isFinite(s.order))))fail();
   const patch={sections:data.sections.filter(s=>s.id!==id),liveTestRemoved:true};
   if(data.hiddenSecs!==undefined){if(!Array.isArray(data.hiddenSecs))fail();patch.hiddenSecs=data.hiddenSecs.filter(k=>k!==id);}
   for(const k of ['subs','renames','hiddenSubs'])if(data[k]!==undefined){
@@ -157,7 +157,7 @@ export function makeLiveTest({endpoint,user,appProof=async()=>null,showPanel,del
       const finish=button('Finish removing the section',async()=>{
         finish.disabled=true;
         try{await removeTile();run.removed=true;deleted(true);control(run,'Live Test was removed from the site.');}
-        catch(err){if(!run.cancelled)control(run,message(err));}
+        catch(err){if(!run.cancelled)control(run,COPY.section_remove_failed);}
       });
       if(!run.removed)card.append(finish);
       return;
@@ -167,7 +167,9 @@ export function makeLiveTest({endpoint,user,appProof=async()=>null,showPanel,del
     if(state==='open')bar.append(button('Pause',()=>confirmAction(run,'pause')));
     if(state==='paused')bar.append(button('Resume',()=>confirmAction(run,'resume')));
     if(state==='open'||state==='paused')bar.append(button('Stop',()=>confirmAction(run,'stop')));
-    bar.append(button('Delete',()=>confirmAction(run,'delete'),'eo-secondary lt-error'));card.append(bar);
+    const clear=button('Delete current test',()=>confirmAction(run,'reset-test'),'eo-secondary lt-error');
+    clear.disabled=state==='draft'&&!run.config.questions.length&&!run.config.passwordRequired;
+    bar.append(clear);card.append(bar);
   }
   function edit(run){
     if(!['draft','stopped'].includes(run.config.state)){control(run,COPY.stop_to_edit);return;}
@@ -207,23 +209,26 @@ export function makeLiveTest({endpoint,user,appProof=async()=>null,showPanel,del
   function confirmAction(run,action){
     if(run.config.state==='deleted'){control(run);return;}
     if(action==='pause'&&run.config.state==='paused')action='resume';
-    const titles={open:'Open Live Test',pause:'Pause Live Test',resume:'Resume Live Test',stop:'Stop Live Test',delete:'Delete Live Test'};
+    const titles={open:'Open Live Test',pause:'Pause Live Test',resume:'Resume Live Test',stop:'Stop Live Test','reset-test':'Delete current test','delete-section':'Delete Live Test section'};
+    const removesSection=action==='delete-section', clearsTest=action==='reset-test'||removesSection;
     if(!titles[action]){control(run);return;}
-    const text={open:'Allows verified site members to start '+(run.config.passwordRequired?'if they enter the password.':'without a test password.'),pause:'Blocks new attempts. People who already started can finish.',resume:'Lets eligible members start again.',stop:'Ends active attempts and prevents new ones. Your questions and password remain saved.',delete:'Removes the entire Live Test section, its saved questions and password. Current attempts will close.'};
+    const text={open:'Allows verified site members to start '+(run.config.passwordRequired?'if they enter the password.':'without a test password.'),pause:'Blocks new attempts. People who already started can finish.',resume:'Lets eligible members start again.',stop:'Ends active attempts and prevents new ones. Your questions and password remain saved.','reset-test':'Deletes this test’s saved questions and password, and ends and clears its current attempts. The Live Test section stays so you can create another test.','delete-section':'Permanently removes the Live Test section, its questions and password, and closes and clears its attempts. This does not affect Online Exam.'};
     const card=pane(run,`${titles[action]}?`);status(card,text[action]);const nav=node('div','',{class:'lt-actions'});
     const back=button('Cancel',()=>control(run));const commit=button(titles[action],async()=>{
       commit.disabled=back.disabled=true;notice.textContent='Working…';
       try {
-        if(action==='delete')await preflightRemove();
-        const next=await api('/admin',{action,version:run.config.version,confirm:action==='delete'},run);
+        if(removesSection)await preflightRemove();
+        const next=await api('/admin',{action,version:run.config.version,confirm:clearsTest},run);
         run.config={...run.config,...next};
-        if(action==='delete'){
+        if(clearsTest){run.config.questions=[];run.draft=[];}
+        if(removesSection){
           try{await removeTile();run.removed=true;deleted(true);control(run,'Live Test was removed from the site.');}
-          catch(err){if(!run.cancelled)control(run,message(err));}
-        } else control(run);
+          catch(err){if(!run.cancelled)control(run,COPY.section_remove_failed);}
+        } else if(clearsTest)control(run,'The current test was deleted. The Live Test section is still on the site.');
+        else control(run);
       }
       catch(err){if(!run.cancelled){notice.textContent=message(err);commit.disabled=back.disabled=false;}}
-    },action==='delete'?'eo-secondary lt-error':'eo-primary');nav.append(back,commit);card.append(nav);const notice=status(card);
+    },clearsTest?'eo-secondary lt-error':'eo-primary');nav.append(back,commit);card.append(nav);const notice=status(card);
   }
   return {member,admin,cancel};
 }
