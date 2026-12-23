@@ -832,7 +832,7 @@ return Promise.all([idbGet('dfver'), idbGet('dfchk')]).then(function(vv){
 var cver = vv[0], lastChk = vv[1] || 0;
 var useCache = !!(ver && cver === ver);
 var fresh = !!(cver && (Date.now()-lastChk) < 600000), stale = false;
-var partial = new Array(files.length);
+var partial = new Array(files.length), studyUnconfirmed=false;
 function buildStatic(res, fin){
 var list=[];
 res.forEach(function(d){ if(d&&d.questions&&d.section!=='picquiz') list.push({title:d.title,quizset:d,sub:d.sub||(PHARM_FILES.indexOf(d._file)>-1?'Pharmacology':CLIN_FILES.indexOf(d._file)>-1?'Clinical anesthesia > Clinical 2':'')}); });
@@ -866,7 +866,7 @@ var key = 'data-'+f.replace(/\.json$/,'');
 return idbGet('df:'+key).then(function(cached){
 var has = cached !== undefined && cached !== null;
 if(has && useCache) return cached;
-if(has && fresh){ stale = true; return cached; }
+if(has && fresh){ stale = true; if(f.startsWith('mcq-'))studyUnconfirmed=true; return cached; }
 /* version changed: check only the 1-read media meta; re-download chunks only if this file's size/chunks changed */
 return getDoc(doc(db,'media',key)).catch(function(){ return null; }).then(function(ms){
 var m = (ms && ms.exists()) ? ms.data() : null;
@@ -877,10 +877,11 @@ return loadJsonMedia(key, m).then(function(d){ if(d && ver) idbSet('dm:'+key, {s
 });
 }).then(function(d){
 if(d){ if(ver) idbSet('df:'+key, d); return d; }
+if(f.startsWith('mcq-'))studyUnconfirmed=true;
 return fetch(f,{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(d2){ if(d2 && ver) idbSet('df:'+key, d2); return d2; });
 });
 }).then(function(d){ if(d) d._file=f; partial[fi]=d; if(onProg) onProg(function(){ buildStatic(partial,false); }); return d; }).catch(function(){ partial[fi]=null; return null; });
-})).then(function(res){ buildStatic(res,true); if(TIER==='full') MCQ_TOTAL_LOAD=files.some(function(f,i){return f.indexOf('mcq-')===0&&(!res[i]||!Array.isArray(res[i].questions)||res[i].section==='picquiz');})?'partial':'ready'; });
+})).then(function(res){ buildStatic(res,true); if(TIER==='full') {EO_BUILDER_STUDY_REV=ver&&!studyUnconfirmed?ver:0; MCQ_TOTAL_LOAD=files.some(function(f,i){return f.indexOf('mcq-')===0&&(!res[i]||!Array.isArray(res[i].questions)||res[i].section==='picquiz');})?'partial':'ready'; } });
 });
 }
 function quizset(it){
@@ -1164,12 +1165,14 @@ function mfMountTimed(root,q,questionNo){
 function mfCurrentExamQuestion(q, now=Date.now()){
   if(EO_CONTROL.deleted||!(DATA?.sections||[]).some(eoIsSection))return false;
   const hour=Math.floor(now/EO_SCHEDULE.intervalMs)*EO_SCHEDULE.intervalMs;
-  if(eoRoundStopped(hour)||hour<EO_SCHEDULE.first||now>=hour+Math.max(...EO_CONFIG.blockSizes)*EO_CONFIG.questionSeconds*1000)return false;
+  if(eoRoundStopped(hour)||hour<EO_SCHEDULE.first||now>=hour+eoCountAt(EO_CONTROL,hour)*EO_CONFIG.questionSeconds*1000)return false;
   if(!EO_CONTROL_READY)return true;
   if(hour<EO_CONTROL.resumeSession||(EO_CONTROL.paused&&EO_CONTROL.pauseFrom&&hour>=EO_CONTROL.pauseFrom))return false;
   // If a new client cannot yet check the live roster, do not reveal saved answers during the active window.
-  if(!EO_BANK_READY||!mfRoundBank)return true;
-  const live = eoHourlyDraw(mfRoundBank,Math.max(...EO_CONFIG.blockSizes),hour);
+  const source=eoSourceAt(EO_CONTROL,hour);
+  const bank=source?EO_CONFIGURED_BANKS.get(source.id):mfRoundBank;
+  if(!EO_BANK_READY||!bank)return true;
+  const live = eoHourlyDraw(bank,eoCountAt(EO_CONTROL,hour),hour);
   if(!live.length)return true;
   return live.some(candidate=>questionStemKey(candidate)===questionStemKey(q));
 }
@@ -1214,11 +1217,20 @@ async function mfOpen(key, trigger){
 /* The Online Exam does not write quiz records. Favorites are saved separately when a member taps the star. */
 var EO_CONFIG = Object.freeze({blockSizes:Object.freeze([10,20]), defaultBlock:10, questionSeconds:90});
 // Small, separately watched control document: the exam pool is never rewritten by Pause or Stop.
-var EO_CONTROL_DOC='online-exam-control-v1';
+var EO_CONTROL_DOC='online-exam-control-v1', EO_CONFIGURED_DOC='online-exam-study-banks-v1';
+var EO_CONFIGURED_BANKS=new Map(), EO_BUILDER_STUDY_REV=0;
+var EO_CONFIGURED_READ=null;
+function eoSource(data){
+ if(!data||typeof data.id!=='string'||!/^[a-f0-9-]{36}$/.test(data.id)||!Number.isSafeInteger(data.start)||!Number.isInteger(data.count)||data.count<1||data.count>39||!['exam','regular'].includes(data.kind))return null;
+ return {id:data.id,start:data.start,count:data.count,kind:data.kind,paths:Array.isArray(data.paths)?data.paths.filter(x=>typeof x==='string'):[]};
+}
+function eoSourceAt(state,hour){return state.pendingSource&&hour>=state.pendingSource.start?state.pendingSource.source:state.currentSource;}
+function eoCountAt(state,hour){return eoSourceAt(state,hour)?.count||EO_SCHEDULE.blockSize;}
 var EO_CONTROL=eoControlState(), EO_CONTROL_READY=false, EO_CONTROL_ERROR=false, EO_CONTROL_UNSUB=null, EO_CONTROL_UID=null;
 function eoControlState(data){
   var d=data||{};
-  return {paused:d.paused===true,deleted:d.deleted===true,
+  return {paused:d.paused===true,deleted:d.deleted===true,currentSource:eoSource(d.currentSource),
+    pendingSource:Number.isSafeInteger(d.pendingSource?.start)?{start:d.pendingSource.start,source:eoSource(d.pendingSource.source)}:null,
     stoppedSession:Number.isSafeInteger(d.stoppedSession)?d.stoppedSession:0,
     pauseFrom:Number.isSafeInteger(d.pauseFrom)?d.pauseFrom:0,
     resumeSession:Number.isSafeInteger(d.resumeSession)?d.resumeSession:0};
@@ -1226,7 +1238,7 @@ function eoControlState(data){
 function eoWatchControl(uid){
   if(EO_CONTROL_UID===uid)return;
   if(EO_CONTROL_UNSUB)EO_CONTROL_UNSUB();
-  EO_CONTROL_UNSUB=null; EO_CONTROL_UID=uid; EO_CONTROL=eoControlState(); EO_CONTROL_READY=false; EO_CONTROL_ERROR=false;
+  EO_CONTROL_UNSUB=null; EO_CONTROL_UID=uid; EO_CONFIGURED_BANKS.clear(); EO_CONFIGURED_READ=null; EO_CONTROL=eoControlState(); EO_CONTROL_READY=false; EO_CONTROL_ERROR=false;
   if(!uid)return;
   EO_CONTROL_UNSUB=onSnapshot(doc(db,'site',EO_CONTROL_DOC),{includeMetadataChanges:true},function(snapshot){
     if(EO_CONTROL_UID!==uid||auth.currentUser?.uid!==uid)return;
@@ -1241,12 +1253,14 @@ function eoRoundStopped(session){return session>0 && session===EO_CONTROL.stoppe
 function eoRoundCanStart(state,session){return !state.paused&&!state.deleted&&session>=state.resumeSession&&session!==state.stoppedSession;}
 function eoRunningHour(now){
   var hour=Math.floor(now/EO_SCHEDULE.intervalMs)*EO_SCHEDULE.intervalMs;
-  return hour>=EO_SCHEDULE.first&&now<hour+Math.max(...EO_CONFIG.blockSizes)*EO_CONFIG.questionSeconds*1000?hour:0;
+  return hour>=EO_SCHEDULE.first&&now<hour+eoCountAt(EO_CONTROL,hour)*EO_CONFIG.questionSeconds*1000?hour:0;
 }
 function eoApplyControl(next,ready){
   var previous=EO_CONTROL;
-  var changed=ready!==EO_CONTROL_READY||next.paused!==previous.paused||next.pauseFrom!==previous.pauseFrom||next.deleted!==previous.deleted||next.stoppedSession!==previous.stoppedSession||next.resumeSession!==previous.resumeSession;
+  var changed=ready!==EO_CONTROL_READY||next.paused!==previous.paused||next.pauseFrom!==previous.pauseFrom||next.deleted!==previous.deleted||next.stoppedSession!==previous.stoppedSession||next.resumeSession!==previous.resumeSession||JSON.stringify([next.currentSource,next.pendingSource])!==JSON.stringify([previous.currentSource,previous.pendingSource]);
   EO_CONTROL=next; EO_CONTROL_READY=ready;
+  var current=eoSourceAt(next,Math.floor(Date.now()/EO_SCHEDULE.intervalMs)*EO_SCHEDULE.intervalMs), coming=eoSourceAt(next,eoNextSession(Date.now()));
+  if(ready&&!next.deleted&&(current||coming))void eoReadStudyBanks().catch(function(){});
   if(next.deleted&&DATA){
     DATA.sections=(DATA.sections||[]).filter(function(s){return !eoIsSection(s);});
     HID_STASH=(HID_STASH||[]).filter(function(s){return !eoIsSection(s);});
@@ -1266,7 +1280,7 @@ function eoApplyControl(next,ready){
 }
 function eoManageHtml(section){
  var args=' data-k="sec" data-sec="'+esc(section.id)+'" data-p=""';
- return '<div class="mngrow eo-manage" role="group" aria-label="Online Exam controls"><button class="mbtn mhide" type="button" data-eo-manage="pause" disabled>Pause</button><button class="mbtn mdel" type="button" data-eo-manage="stop" disabled>Stop</button><button class="mbtn mdel" type="button" data-eo-manage="delete" disabled>Delete</button><button class="mbtn" type="button" data-mng="ren"'+args+'>Rename</button><button class="mbtn" type="button" data-mng="hide"'+args+'>Hide</button><p class="eo-manage-status" role="status">Checking exam schedule…</p></div>';
+ return '<div class="mngrow eo-manage" role="group" aria-label="Online Exam controls"><button class="mbtn mhide" type="button" data-eo-manage="pause" disabled>Pause</button><button class="mbtn mdel" type="button" data-eo-manage="stop" disabled>Stop</button><button class="mbtn mdel" type="button" data-eo-manage="delete" disabled>Delete</button><button class="mbtn" type="button" data-eo-manage="builder" disabled>Set questions</button><button class="mbtn" type="button" data-mng="ren"'+args+'>Rename</button><button class="mbtn" type="button" data-mng="hide"'+args+'>Hide</button><p class="eo-manage-status" role="status">Checking exam schedule…</p></div>';
 }
 function eoPaintManage(){
   var box=document.querySelector('.eo-manage'); if(!box||!adminMode())return;
@@ -1274,6 +1288,7 @@ function eoPaintManage(){
   var text=box.querySelector('.eo-manage-status'), hour=eoRunningHour(Date.now()), stopped=eoRoundStopped(hour);
   p.textContent=EO_CONTROL.paused?'Resume':'Pause';
   p.disabled=d.disabled=!EO_CONTROL_READY||EO_CONTROL.deleted;
+  box.querySelector('[data-eo-manage=builder]').disabled=p.disabled||!EO_BANK_READY;
   s.disabled=p.disabled||!hour||stopped||hour<EO_CONTROL.resumeSession||(EO_CONTROL.paused&&EO_CONTROL.pauseFrom&&hour>=EO_CONTROL.pauseFrom);
   var status=EO_CONTROL_ERROR?'Could not check exam state. Reload to retry.':!EO_CONTROL_READY?'Checking exam schedule…':
     (EO_CONTROL.paused?'Upcoming rounds paused.':'Hourly rounds enabled.')+(stopped?' Current round stopped.':s.disabled?' No round can be stopped now.':' Current slot can be stopped.');
@@ -1294,6 +1309,7 @@ function eoControlPatch(action,state,target,now){
 }
 function eoManage(action){
   if(!adminMode()||auth.currentUser?.uid!==ADMIN_UID||!EO_CONTROL_READY||EO_CONTROL.deleted)return;
+  if(action==='builder'){eoOpenBuilder();return;}
   if(action==='pause'&&EO_CONTROL.paused)action='resume';
   var target=action==='stop'?eoRunningHour(Date.now()):0;
   if(action==='stop'&&(!target||eoRoundStopped(target)))return;
@@ -1348,7 +1364,8 @@ return list;
 // membership with eoRebaseRotation() at an hourly boundary, in the same update
 // as the bank. If only wording changes, keep the existing plan unchanged.
 function eoBuildRotation(plan){
-var size=EO_SCHEDULE.blockSize, interval=EO_SCHEDULE.intervalMs;
+var size=plan?.size??EO_SCHEDULE.blockSize, interval=EO_SCHEDULE.intervalMs;
+if(!Number.isInteger(size)||size<1||size>39)return null;
 if(!plan||plan.version!==2||!Number.isSafeInteger(plan.firstSession)||plan.firstSession<EO_SCHEDULE.first||(plan.firstSession-EO_SCHEDULE.first)%interval!==0)return null;
 function uniqueKeys(list){return Array.isArray(list)&&new Set(list).size===list.length&&list.every(function(k){return typeof k==='string'&&!!k.trim();});}
 if(!uniqueKeys(plan.order)||plan.order.length<2*size||!uniqueKeys(plan.used)||!uniqueKeys(plan.previous)||plan.previous.length>size)return null;
@@ -1362,10 +1379,10 @@ var tail=remaining.length%size, full=remaining.length-tail;
 var lastFull=new Set(full?remaining.slice(full-size,full):plan.previous), oldTail=new Set(remaining.slice(full));
 var cycle=plan.order.filter(function(k){return !lastFull.has(k)&&!oldTail.has(k);}).concat(
 plan.order.filter(function(k){return lastFull.has(k)&&!oldTail.has(k);}),plan.order.filter(function(k){return oldTail.has(k);}));
-return {start:plan.firstSession, order:plan.order, used:plan.used, previous:plan.previous, remaining:remaining, cycle:cycle};
+return {size:size,start:plan.firstSession, order:plan.order, used:plan.used, previous:plan.previous, remaining:remaining, cycle:cycle};
 }
 function eoRotationKeys(rotation,session){
-var size=EO_SCHEDULE.blockSize, interval=EO_SCHEDULE.intervalMs;
+var size=rotation?.size||EO_SCHEDULE.blockSize, interval=EO_SCHEDULE.intervalMs;
 if(!rotation||!Number.isSafeInteger(session)||session<rotation.start||(session-rotation.start)%interval!==0)return [];
 var start=(session-rotation.start)/interval*size, remaining=rotation.remaining, cycle=rotation.cycle, out=[];
 for(var i=0;i<size;i++){
@@ -1393,8 +1410,114 @@ return {rotation:rotation,byKey:byKey};
 }catch(e){return null;}
 }
 function eoHourlyDraw(bank,count,session){
-if(!bank||!EO_CONFIG.blockSizes.includes(count))return [];
+if(!bank||!Number.isInteger(count)||count<1||count>bank.rotation.size)return [];
 return eoRotationKeys(bank.rotation,session).slice(0,count).map(function(k){return bank.byKey.get(k);});
+}
+async function eoReadStudyBanks(fresh){
+ if(EO_CONFIGURED_READ&&!fresh)return EO_CONFIGURED_READ;
+ var uid=EO_CONTROL_UID;
+ var job=getDocFromServer(doc(db,'site',EO_CONFIGURED_DOC)).then(snap=>{
+  var stored=snap.data()?.banks||{};
+  if(uid===EO_CONTROL_UID){EO_CONFIGURED_BANKS.clear();Object.entries(stored).forEach(([id,payload])=>{var parsed=eoReadScheduledBank(payload);if(parsed)EO_CONFIGURED_BANKS.set(id,parsed);});}
+  return stored;
+ });
+ EO_CONFIGURED_READ=job;
+ try{return await job;}finally{if(EO_CONFIGURED_READ===job)EO_CONFIGURED_READ=null;}
+}
+async function eoFetchRoundBank(session){
+ var source=eoSourceAt(EO_CONTROL,session);
+ if(!source){
+  var stock=await getDocFromServer(doc(db,'site',PRIVATE_SECTIONS_DOC));
+  return stock.exists()?eoReadScheduledBank(stock.data()):null;
+ }
+ var banks=await eoReadStudyBanks(true), payload=banks[source.id];
+ var bank=payload?eoReadScheduledBank(payload):null;
+ if(!bank||bank.rotation.start!==source.start||bank.rotation.size!==source.count)return null;
+ return bank;
+}
+function eoBuilderRows(kind){
+ if(kind==='exam')return eoRotation(EO_PRIVATE_POOL||[]).map(q=>({...q,sub:q.sub||'Uncategorized'}));
+ if(kind!=='regular'||MCQ_TOTAL_LOAD!=='ready')return [];
+ return eoRotation(mcqPool().filter(q=>!q.image&&!subHidden('mcq',q.sub)).map(q=>({...q,sub:canonSub('mcq',q.sub)||'Uncategorized'})));
+}
+function eoBuilderPayload(rows, count, start){
+ if(!Number.isInteger(count)||count<1||count>39||rows.length<count*2)throw Error('Choose more questions or a smaller block. Two rounds of questions are required to avoid an immediate repeat.');
+ var sample=eoMixedDraw(rows,Math.min(200,rows.length),Math.random), list=[];
+ var bytes=2, enc=new TextEncoder();
+ for(var q of sample){
+  var item={k:q.k,stem:q.stem,options:q.options,answer:q.answer,why:q.why||'',teaching:q.teaching||'',more:q.more||'',src:q.src||'',sub:q.sub};
+  var weight=enc.encode(JSON.stringify(item)).length+(list.length?1:0);
+  if(bytes+weight<=EO_SNAPSHOT_MAX){list.push(item);bytes+=weight;}
+ }
+ var plan={version:2,size:count,firstSession:start,order:eoRotation(list).map(q=>q.k),used:[],previous:[]};
+ var payload={[EO_SNAPSHOT_ID]:JSON.stringify(list),[EO_ROTATION_ID]:JSON.stringify(plan)};
+ if(!eoReadScheduledBank(payload))throw Error('This selection could not fit two full rounds. Choose a smaller block or different sections.');
+ return {payload,total:list.length};
+}
+function eoOpenBuilder(){
+ if(!adminMode()||auth.currentUser?.uid!==ADMIN_UID||!EO_CONTROL_READY||EO_CONTROL.deleted||!EO_BANK_READY)return;
+ var regularReady=MCQ_TOTAL_LOAD==='ready'&&EO_BUILDER_STUDY_REV>0;
+ var originalExam=JSON.stringify(EO_PRIVATE_POOL||[]), studyRev=EO_BUILDER_STUDY_REV;
+ var planned=EO_CONTROL.pendingSource?EO_CONTROL.pendingSource.source:EO_CONTROL.currentSource;
+ mngForm('Set Online Exam questions', '<p>Choose a bank, its sections and a fixed number of questions. The change starts on the next hour and does not affect an exam already running.</p><label class="qzgrp" for="eo-build-bank">Question bank</label><select class="in" id="eo-build-bank"><option value="default">Current default exam (10 or 20)</option><option value="exam">Exam bank</option><option value="regular"'+(regularReady?'':' disabled')+'>Regular MCQ'+(regularReady?'':' (reload after content sync)')+'</option><option value="vip" disabled>VIP (timed access not set up)</option></select><div id="eo-build-custom" hidden><p>Only published text questions are eligible. The exam freezes a sample from your selected sections for repeatable hourly draws.</p><div class="qzgrp">Sections and subsections</div><button type="button" class="qz-filter-btn" id="eo-build-all">Select all</button><button type="button" class="qz-filter-btn" id="eo-build-none">Clear all</button><div id="eo-build-paths"></div><label class="qzgrp" for="eo-build-count">Questions per round</label><input class="in" id="eo-build-count" type="number" min="1" max="39" step="1" value="10"><p id="eo-build-status" role="status"></p></div>', '<button type="button" data-x="cancel">Cancel</button><button type="button" class="mprimary" data-x="save">Save for next hour</button>');
+ var bank=$('eo-build-bank'), box=$('eo-build-paths'), count=$('eo-build-count'), status=$('eo-build-status'), custom=$('eo-build-custom'), msg=$('mng-msg');
+ var actions=Array.from($('ivbody').querySelectorAll('.mfoot button')); var saving=false, rows=[];
+ var leafs=()=>Array.from(box.querySelectorAll('input[data-eo-leaf]'));
+ var picked=()=>leafs().filter(el=>el.checked).map(el=>el.value);
+ function preview(){
+  var paths=new Set(picked()), n=count.valueAsNumber;
+  var eligible=rows.filter(q=>paths.has(q.sub));
+  if(!custom.hidden)status.textContent=eligible.length+' eligible question'+(eligible.length===1?'':'s')+(count.validity.valid&&Number.isInteger(n)?' · '+eoFormat(n*EO_CONFIG.questionSeconds)+' per round.':'.')+(eligible.length<n*2?' Select at least '+n*2+' eligible questions.':'');
+  actions[1].disabled=saving||(!custom.hidden&&(!count.validity.valid||!Number.isInteger(n)||eligible.length<n*2));
+  return {paths:Array.from(paths),count:n,rows:eligible};
+ }
+ function showPaths(saved){
+  custom.hidden=bank.value==='default'; rows=eoBuilderRows(bank.value);
+  var paths=[...new Set(rows.map(q=>q.sub))].sort(), groups=new Map();
+  paths.forEach(path=>{var top=path.split(' > ')[0];if(!groups.has(top))groups.set(top,[]);groups.get(top).push(path);});
+  box.innerHTML=Array.from(groups,([top,parts])=>'<details class="eo-build-group"'+(parts.length===1?' open':'')+'><summary>'+esc(top)+' ('+parts.length+')</summary><label class="cchk"><input type="checkbox" data-eo-parent><span>Select all in '+esc(top)+'</span></label><div>'+parts.map(path=>'<label class="cchk"><input type="checkbox" data-eo-leaf value="'+esc(path)+'"'+(!saved||saved.includes(path)?' checked':'')+'><span>'+esc(path)+'</span></label>').join('')+'</div></details>').join('');
+  sync();
+ }
+ function sync(){
+  box.querySelectorAll('[data-eo-parent]').forEach(el=>{var inputs=[...el.closest('details').querySelectorAll('[data-eo-leaf]')], n=inputs.filter(x=>x.checked).length;el.checked=n===inputs.length;el.indeterminate=n>0&&n<inputs.length;}); preview();
+ }
+ bank.addEventListener('change',()=>showPaths());
+ box.addEventListener('change',e=>{if(e.target.hasAttribute('data-eo-parent'))e.target.closest('details').querySelectorAll('[data-eo-leaf]').forEach(x=>x.checked=e.target.checked);sync();});
+ count.addEventListener('input',preview);
+ $('eo-build-all').addEventListener('click',()=>{leafs().forEach(el=>el.checked=true);sync();});
+ $('eo-build-none').addEventListener('click',()=>{leafs().forEach(el=>el.checked=false);sync();});
+ if(planned&&(planned.kind!=='regular'||regularReady)){bank.value=planned.kind;count.value=planned.count;}
+ showPaths(planned?.kind===bank.value?planned.paths:null);
+ mngFoot(async function(action){
+  if(action==='cancel'){closeItem();return;}
+  if(action!=='save'||saving||!adminMode()||auth.currentUser?.uid!==ADMIN_UID)return;
+  var kind=bank.value, pick=preview();
+  if(!['default','exam','regular'].includes(kind)||actions[1].disabled)return;
+  var when=eoNextSession(Date.now()), expected=JSON.stringify([EO_CONTROL.currentSource,EO_CONTROL.pendingSource]);
+  saving=true;actions.forEach(b=>b.disabled=true);msg.textContent='Saving…';
+  try{
+   var candidate=kind==='default'?null:eoBuilderPayload(pick.rows,pick.count,when);
+   var source=candidate?{id:crypto.randomUUID(),start:when,count:pick.count,kind:kind,paths:pick.paths}:null;
+   var ctl=doc(db,'site',EO_CONTROL_DOC), storage=doc(db,'site',EO_CONFIGURED_DOC);
+   var next=await runTransaction(db,async function(tx){
+    var live=eoControlState((await tx.get(ctl)).data());
+    var stored=(await tx.get(storage)).data()?.banks||{};
+    if(kind==='regular'){var stamp=(await tx.get(doc(db,'site','content'))).data()?.updated; if(!studyRev||stamp?.toMillis()!==studyRev)throw Error('The Regular bank changed. Reload and rebuild the selection.');}
+    if(kind==='exam'){var raw=(await tx.get(doc(db,'site',PRIVATE_SECTIONS_DOC))).data()?.[EO_SNAPSHOT_ID]; if(!raw||JSON.stringify(JSON.parse(raw))!==originalExam)throw Error('The Exam bank changed. Reload and rebuild the selection.');}
+    if(live.deleted||JSON.stringify([live.currentSource,live.pendingSource])!==expected||eoNextSession(Date.now())!==when)throw Error('The schedule changed. Close and reopen this form.');
+    var active=eoSourceAt(live,when-EO_SCHEDULE.intervalMs), keep={};
+    if(active){if(!stored[active.id])throw Error('The active exam bank could not be verified.');keep[active.id]=stored[active.id];}
+    if(source)keep[source.id]=candidate.payload;
+    var patch={currentSource:active,pendingSource:{start:when,source:source}};
+    tx.set(storage,{banks:keep});tx.set(ctl,{...patch,updated:serverTimestamp()},{merge:true});
+    return {...live,...patch};
+   });
+   if(auth.currentUser?.uid!==ADMIN_UID)return;
+   eoApplyControl(next,true);
+   msg.textContent='Saved for '+new Date(when).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})+(candidate?' · '+candidate.total+' questions frozen for rotation.':'. The standard 10/20 choices return.');
+   actions[0].disabled=false;actions[0].textContent='Close';
+  }catch(e){if(msg.isConnected){saving=false;actions[0].disabled=false;preview();msg.textContent='Could not save. '+(e.code?'Reload and try again.':e.message);}}
+ });
 }
 function eoScheduleClock(seconds){
 var h=Math.floor(seconds/3600), m=Math.floor(seconds%3600/60), s=seconds%60;
@@ -1457,7 +1580,7 @@ if(!EO_CONTROL_READY) return '<h2>Exam online</h2><div id="eo-run"><div class="e
 if(EO_CONTROL.paused && (!EO || EO.phase==='lobby')) return '<h2>Exam online</h2><div id="eo-run"><div class="eo-card" role="status"><h3>New exam rounds are paused</h3><p>You can still practice in the MCQ study bank.</p></div></div>';
 if(!EO_BANK_READY) return '<h2>Exam online</h2><div id="eo-run"><div class="eo-card" role="status">Loading the MCQ bank...</div></div>';
 if(!Array.isArray(EO_PRIVATE_POOL)||EO_PRIVATE_POOL.length<=EO_SCHEDULE.blockSize) return '<h2>Exam online</h2><div id="eo-run"><div class="eo-card"><p>The shared exam questions are not available yet.</p>'+((me&&me.uid===ADMIN_UID&&privateSectionsReady)?'<button type="button" class="eo-primary" id="eo-snapshot">Set up shared exam questions</button><p role="status" id="eo-snapshot-status"></p>':'')+'</div></div>';
-if(!EO){EO={phase:'lobby',count:EO_CONFIG.defaultBlock,chosen:false,deadline:eoNextSession(Date.now()),qs:[],index:0,picks:[],marks:[],timer:null};}
+if(!EO){var deadline=eoNextSession(Date.now()), source=eoSourceAt(EO_CONTROL,deadline);EO={phase:'lobby',count:source?.count||EO_CONFIG.defaultBlock,fixed:!!source,chosen:false,deadline:deadline,qs:[],index:0,picks:[],marks:[],timer:null};}
 return '<h2>Exam online</h2><div id="eo-run"></div>';
 }
 async function eoProvisionSnapshot(){
@@ -1532,16 +1655,16 @@ if(!examOnly) eoExitNative(root);
 if(EO.timer){clearInterval(EO.timer);EO.timer=null;}
 if(EO.phase==='lobby'){
 if(EO_CONTROL.paused||EO_CONTROL.deleted||!EO_CONTROL_READY) return;
-root.innerHTML='<div class="eo-ready"><div class="eo-tag">Online Exam</div><div class="eo-ring" id="eo-ring"><div class="eo-clock"><time id="eo-time" role="timer" aria-label="Time until the exam begins"></time><span>UNTIL START</span></div></div><h3>Be ready</h3><p class="eo-subtitle">Exam will start soon</p><p>Exams start every hour. No late entry.</p><p>You should be online 5 minutes before the exam starts.</p><p class="eo-muted" id="eo-lobby-notice"></p><div class="eo-choices" aria-label="Choose an exam block">'+EO_CONFIG.blockSizes.map(function(n){return '<button class="eo-primary" type="button" aria-pressed="'+(EO.count===n)+'" data-eo-block="'+n+'">'+n+' questions block</button>';}).join('')+'</div></div>';
+root.innerHTML='<div class="eo-ready"><div class="eo-tag">Online Exam</div><div class="eo-ring" id="eo-ring"><div class="eo-clock"><time id="eo-time" role="timer" aria-label="Time until the exam begins"></time><span>UNTIL START</span></div></div><h3>Be ready</h3><p class="eo-subtitle">Exam will start soon</p><p>Exams start every hour. No late entry.</p><p>You should be online 5 minutes before the exam starts.</p><p class="eo-muted" id="eo-lobby-notice"></p><div class="eo-choices" aria-label="Choose an exam block">'+(EO.fixed?[]:EO_CONFIG.blockSizes).map(function(n){return '<button class="eo-primary" type="button" aria-pressed="'+(EO.count===n)+'" data-eo-block="'+n+'">'+n+' questions block</button>';}).join('')+'</div></div>';
 function tick(){
 if(!EO||EO.phase!=='lobby'||EO_CONTROL.paused||EO_CONTROL.deleted||!EO_CONTROL_READY)return;
 var now=Date.now(), ms=Math.max(0,EO.deadline-now), seconds=Math.ceil(ms/1000);
 if(ms<=15000 && now-EO.deadline<EO_SCHEDULE.wakeToleranceMs && !EO.roundBankRead){
 var lobby=EO, scheduled=lobby.deadline, uid=me&&me.uid;
 lobby.roundBankRead='pending';
-getDocFromServer(doc(db,'site',PRIVATE_SECTIONS_DOC)).then(function(snapshot){
+eoFetchRoundBank(scheduled).then(function(bank){
 if(EO!==lobby||lobby.deadline!==scheduled||!me||me.uid!==uid||TIER!=='full')return;
-lobby.roundBank=snapshot.exists()?eoReadScheduledBank(snapshot.data()):null;
+lobby.roundBank=bank;
 lobby.roundBankRead='done';
 }).catch(function(){if(EO===lobby&&lobby.deadline===scheduled)lobby.roundBankRead='done';});
 }
@@ -1552,13 +1675,13 @@ EO.qs=eoHourlyDraw(EO.roundBank,EO.count,EO.deadline);
 if(EO.qs.length!==EO.count){EO.phase='empty';eoMount(root);return;}
 EO_STARTED_SESSION=EO.deadline; EO.phase='question'; EO.blockDeadline=EO.deadline+EO.count*EO_CONFIG.questionSeconds*1000; eoMount(root);return;
 }
-EO.count=EO_CONFIG.defaultBlock;EO.chosen=false;EO.deadline=eoNextSession(now);EO.roundBank=null;EO.roundBankRead=null;eoMount(root);return;
+EO.deadline=eoNextSession(now);var source=eoSourceAt(EO_CONTROL,EO.deadline);EO.count=source?.count||EO_CONFIG.defaultBlock;EO.fixed=!!source;EO.chosen=false;EO.roundBank=null;EO.roundBankRead=null;eoMount(root);return;
 }
-$('eo-lobby-notice').textContent=EO.chosen?'You selected '+EO.count+' questions. Keep this page open to start automatically.':'The 10-question block (15 minutes) is the default. Choose 20 questions (30 minutes) to change it. Keep this page open to start automatically.';
+$('eo-lobby-notice').textContent=EO.fixed?'This round has '+EO.count+' questions ('+eoFormat(EO.count*EO_CONFIG.questionSeconds)+'). Keep this page open to start automatically.':EO.chosen?'You selected '+EO.count+' questions. Keep this page open to start automatically.':'The 10-question block (15 minutes) is the default. Choose 20 questions (30 minutes) to change it. Keep this page open to start automatically.';
 $('eo-time').textContent=eoScheduleClock(seconds); $('eo-ring').style.setProperty('--eo-progress',Math.min(100,ms/(EO_SCHEDULE.intervalMs/100))+'%');
 }
 root.querySelectorAll('[data-eo-block]').forEach(function(b){b.addEventListener('click',function(){
-var count=+b.dataset.eoBlock;if(!EO||EO.phase!=='lobby'||!EO_CONFIG.blockSizes.includes(count)||Date.now()>=EO.deadline)return;
+var count=+b.dataset.eoBlock;if(!EO||EO.phase!=='lobby'||(EO.fixed||!EO_CONFIG.blockSizes.includes(count))||Date.now()>=EO.deadline)return;
 EO.count=count;EO.chosen=true; root.querySelectorAll('[data-eo-block]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b));}); tick();
 });});
 EO.timer=setInterval(tick,200);tick();return;
@@ -2610,7 +2733,7 @@ DATA.updated=new Date();await syncDataVer();
 }
 function loadContent(){
 const loadingUid=me?.uid; let summaryAvailable=false; topicStatus='loading';
-EO_BANK_READY=false; EO_PRIVATE_POOL=null; MCQ_TOTAL_LOAD='pending'; mfRoundBank=null;
+EO_BANK_READY=false; EO_PRIVATE_POOL=null; MCQ_TOTAL_LOAD='pending'; EO_BUILDER_STUDY_REV=0; mfRoundBank=null;
 var isAdm = !!(me && me.uid===ADMIN_UID);
 var s10Loaded=null;S10BASE=null;
 var reads = [isAdm ? getDocFromServer(doc(db,'site','content')) : getDoc(doc(db,'site','content'))];
