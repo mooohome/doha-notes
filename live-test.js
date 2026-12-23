@@ -85,7 +85,7 @@ export function makeLiveTest({endpoint,user,appProof=async()=>null,showPanel,del
     const end=performance.now()+left+100;
     function tick(){const remaining=end-performance.now();if(run.cancelled)return;
       if(remaining<=0){void questions(run);return;}
-      count.textContent=`${Math.ceil(remaining/1000)} seconds`;run.timer=setTimeout(tick,Math.min(remaining,200));
+      count.textContent=`${Math.min(30,Math.ceil(remaining/1000))} seconds`;run.timer=setTimeout(tick,Math.min(remaining,200));
     }
     tick();
   }
