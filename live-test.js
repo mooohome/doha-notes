@@ -64,7 +64,7 @@ export function makeLiveTest({endpoint,user,appProof=async()=>null,showPanel,del
     if(s.started&&(s.state==='open'||s.state==='paused')){countdown(run,s.remainingMs);return;}
     const card=pane(run,'Live Test');
     if(s.state!=='open'){status(card,s.state==='paused'?'Live Test is paused for new attempts.':s.state==='deleted'?'Live Test was removed.':'Live Test is not open yet.');return;}
-    status(card,'The test starts 30 seconds after you enter. Answers and explanations appear after Submit.');
+    status(card,'After you enter, you can start immediately or wait up to one minute. Answers and explanations appear after Submit.');
     const form=node('form');const pw=node('input','',{type:'password',id:'lt-member-code',autocomplete:'off',maxlength:'128'});
     if(s.passwordRequired){pw.required=true;form.append(label('Live Test password',pw));}
     const go=node('button','Start Live Test',{type:'submit',class:'eo-primary'});form.append(go);card.append(form);
@@ -73,7 +73,7 @@ export function makeLiveTest({endpoint,user,appProof=async()=>null,showPanel,del
       ev.preventDefault();if(go.disabled)return;
       const entered=s.passwordRequired?pw.value:'';
       pw.value='';go.disabled=true;notice.textContent='Checking…';
-      try {const started=await api('/start',{round:run.round,password:entered},run);if(started.done){showMember(run,{done:true});return;}countdown(run,started.remainingMs);}
+      try {const started=await api('/start',{round:run.round,password:entered,entryMode:'choice'},run);if(started.done){showMember(run,{done:true});return;}countdown(run,started.remainingMs);}
       catch(err){if(!run.cancelled){notice.textContent=message(err);go.disabled=false;if(s.passwordRequired)pw.focus();}}
     });
   }
@@ -81,11 +81,20 @@ export function makeLiveTest({endpoint,user,appProof=async()=>null,showPanel,del
     clearTimeout(run.timer); if(run.cancelled)return;
     if(!(left>0)){void questions(run);return;}
     const card=pane(run,'Get ready');const count=node('p','',{class:'lt-timer',role:'timer','aria-label':'Time until Live Test begins'});
-    card.append(count,node('p','The first question opens automatically. Keep this page open.'));
-    const end=performance.now()+left+100;
+    card.append(count,node('p','Start now, or wait for the first question to open automatically. Keep this page open.'));
+    const notice=status(card);
+    let opened=false;
+    const open=()=>{if(opened||run.cancelled)return;opened=true;clearTimeout(run.timer);void questions(run);};
+    const start=button('Start now',async()=>{
+      start.disabled=true;notice.textContent='Starting…';
+      try{await api('/begin',{round:run.round},run);open();}
+      catch(err){if(!opened&&!run.cancelled){notice.textContent=message(err);start.disabled=false;}}
+    },'eo-primary');
+    card.insertBefore(start,notice);
+    const end=performance.now()+left;
     function tick(){const remaining=end-performance.now();if(run.cancelled)return;
-      if(remaining<=0){void questions(run);return;}
-      count.textContent=`${Math.min(30,Math.ceil(remaining/1000))} seconds`;run.timer=setTimeout(tick,Math.min(remaining,200));
+      if(remaining<=0){open();return;}
+      count.textContent=`${Math.min(60,Math.ceil(remaining/1000))} seconds`;run.timer=setTimeout(tick,Math.min(remaining,200));
     }
     tick();
   }
