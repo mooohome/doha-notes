@@ -165,6 +165,8 @@ main{max-width:1500px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .hidtag{font-size:11px;font-weight:700;color:#8a6d00;background:#fdf6dd;border:1px solid #e5d189;border-radius:6px;padding:2px 6px;margin-inline-start:6px}
 .mngadd{display:block;width:100%;margin:0 0 10px;padding:10px;border:1px dashed var(--teal);border-radius:12px;background:#fff;color:var(--teal);font:inherit;font-weight:600;cursor:pointer;text-align:center}
 #itemview .admdel button.amedit{color:var(--teal);border-color:var(--teal);margin-inline-end:8px}
+#itemview .entryactions{display:flex;gap:8px;flex-wrap:wrap}
+#itemview .entryactions button.amedit{margin-inline-end:0}
 .mform{padding:16px}
 .mform label{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:12px 0 4px}
 .access-options{border:0;padding:0;margin:16px 0 0;min-width:0}
@@ -2957,6 +2959,123 @@ var after=await s10Snapshot(getDocFromServer);
 if(expected!==s10Revision(after.content,after.manifest,after.chunks))throw Error('Saved result could not be verified. Stop and check the records.');
 });
 }
+function s10PlanEntry(chunks,target,action,value,destinations,bound=true){
+if(!target||!Number.isInteger(target.index)||target.index<0)throw Error('Could not locate this summary. Refresh and try again.');
+var index=target.index, chunk=chunks.find(c=>{ if(index<c.items.length)return true; index-=c.items.length; return false; });
+var row=chunk?.items[index];
+if(!row||row._file||row.quizset||s10Canonical(row)!==target.signature)throw Error('This summary changed. Nothing was saved.');
+var items=chunk.items.slice(), next=null;
+if(action==='delete')items.splice(index,1);
+else if(action==='edit'){
+  if(typeof value?.title!=='string'||!value.title.trim()||value.title.length>500||/[\r\n]/.test(value.title))throw Error('Enter a topic title of 1–500 characters.');
+  if(typeof value.body!=='string'||!value.body.trim()||new TextEncoder().encode(value.body).length>80000)throw Error('Enter summary text under 80 KB.');
+  next={...row,title:value.title.trim(),body:value.body};items[index]=next;
+}else if(action==='move'){
+  if(!destinations.includes(value))throw Error('Choose another visible subsection.');
+  next={...row,sub:value};items[index]=next;
+}else throw Error('Unknown summary action.');
+if(bound&&action==='edit'&&new TextEncoder().encode(s10Canonical({...chunk,items})).length>800000)throw Error('This edit would make the summary storage too large. Shorten the text.');
+return {n:chunk.n,items,next};
+}
+function s10EntryDestinations(s,it){
+var current=canonSub(s.id,it.sub)||'';
+return [...new Set(subAllPaths(s.id).concat((s.items||[]).map(r=>canonSub(s.id,r.sub))))]
+  .filter(p=>p&&p!==current&&!subHidden(s.id,p)&&canonSub(s.id,p)===p).sort((a,b)=>a.localeCompare(b));
+}
+function tipEntryScope(content){
+return s10Canonical([content?.subs?.tips??null,content?.renames?.tips??null,content?.hiddenSubs?.tips??null,(content?.hiddenSecs||[]).includes('tips')]);
+}
+var TIP_ENTRY_SCOPE=null;
+function exactTipSection(data){
+var sections=data?.sections;if(!Array.isArray(sections))throw Error('Anesthesia Tips is unavailable.');
+var hits=sections.filter(x=>x.id==='tips');
+if(hits.length!==1||!Array.isArray(hits[0].items))throw Error('Anesthesia Tips changed. Refresh before editing.');
+return hits[0];
+}
+async function commitTipEntry(s,it,target,action,value,destinations,review){
+return s10Run(async()=>{
+if(!adminMode()||s.id!=='tips'||me.uid!==auth.currentUser?.uid||s.items?.[target.index]!==it)throw Error('Refresh in Edit mode before changing this tip.');
+var refs=s10Refs();
+var expected=await runTransaction(db,async tx=>{
+ var [cs,rs]=await Promise.all(refs.map(ref=>tx.get(ref))),data=rs.data(),tip=exactTipSection(data);
+ if(!cs.exists()||review.items!==s10Canonical(tip.items)||(action==='move'&&review.scope!==tipEntryScope(cs.data())))throw Error('Anesthesia Tips changed. Refresh before editing. Nothing was saved.');
+ var plan=s10PlanEntry([{n:0,items:tip.items}],target,action,value,destinations,false);
+ tx.update(refs[1],{sections:data.sections.map(x=>x===tip?{...tip,items:plan.items}:x)});
+ tx.update(refs[0],{updated:serverTimestamp()});
+ return s10Canonical(plan.items);
+});
+var [cs,rs]=await Promise.all(refs.map(getDocFromServer)),items=exactTipSection(rs.data()).items;
+if(!cs.exists()||expected!==s10Canonical(items))throw Error('Could not verify the saved result. Refresh and check before trying again.');
+s.items=items;DATA.updated=cs.data().updated;TIP_ENTRY_SCOPE=tipEntryScope(cs.data());
+return action==='delete'?null:items[target.index];
+});
+}
+async function s10CommitEntry(s,it,target,action,value,destinations,review){
+return s10Run(async()=>{
+if(!adminMode()||s.id!=='summary10'||me.uid!==auth.currentUser?.uid||s.items?.[target.index]!==it)throw Error('Refresh in Edit mode before changing this summary.');
+var expected=await runTransaction(db,async tx=>{
+  var x=await s10Snapshot(ref=>tx.get(ref));
+  s10AssertRevision(review,x.content,x.manifest,x.chunks);
+  var plan=s10PlanEntry(x.chunks,target,action,value,destinations);
+  tx.update(s10ChunkRef(plan.n),{items:plan.items});
+  tx.update(x.refs[0],{updated:serverTimestamp()});
+  var chunks=x.chunks.map(c=>c.n===plan.n?{...c,items:plan.items}:c);
+  return s10Revision(x.content,x.manifest,chunks);
+});
+var after=await s10Snapshot(getDocFromServer);
+if(expected!==s10Revision(after.content,after.manifest,after.chunks))throw Error('Could not verify the saved result. Refresh and check before trying again.');
+var items=after.chunks.flatMap(c=>c.items);
+s.items=items;S10BASE=expected;S10SIG=JSON.stringify(items);S10CH=after.manifest.chunks;
+DATA.updated=after.content.updated;
+return action==='delete'?null:items[target.index];
+});
+}
+function s10EntryPanel(s,it,action){
+if(!adminMode()||!['summary10','tips'].includes(s.id))return;
+var tip=s.id==='tips', noun=tip?'tip':'summary', review=tip&&TIP_ENTRY_SCOPE?{items:s10Canonical(s.items),scope:TIP_ENTRY_SCOPE}:tip?null:S10BASE;
+var target={index:(s.items||[]).indexOf(it),signature:s10Canonical(it)};
+var destinations=s10EntryDestinations(s,it), title=esc(it.title), inFlight=false, finished=false;
+function reopen(){var i=allItems(s).indexOf(it);if(i>=0)openItem(s.id,i);else closeItem();}
+var body='<p><b>'+title+'</b></p>',verb=action==='delete'?'Delete '+noun:action==='move'?'Move '+noun:'Save changes';
+if(action==='edit')body+='<label for="s10-entry-title">Topic title</label><input class="in" id="s10-entry-title" maxlength="500"><label for="s10-entry-text">'+(tip?'Tip':'Summary')+' text</label><textarea class="in" id="s10-entry-text" rows="14"></textarea><p class="hint">'+(tip?'The subsection and attached images stay the same.':'Changing the title can change where the summary appears in A–Z. The subsection stays the same.')+'</p>';
+if(action==='move')body+='<label for="s10-entry-destination">Move to subsection</label><select class="in" id="s10-entry-destination"><option value="">Choose a subsection</option>'+destinations.map(p=>'<option value="'+esc(p)+'">'+esc(p)+'</option>').join('')+'</select><p>'+(tip?'Only this tip moves. Its text, links, and images stay the same.':'Only this summary moves. Its text, source link, and A–Z letter stay the same.')+'</p>';
+if(action==='delete')body+='<p>This permanently deletes only this '+noun+'. Other entries, the subsection, and the rest of the site stay.</p>';
+mngForm(action==='delete'?'Delete this '+noun+'?':action==='move'?'Move this '+noun:'Edit this '+noun,body,'<button type="button" data-x="cancel">Cancel</button><button type="button" class="'+(action==='delete'?'mdanger':'mprimary')+'" data-x="commit">'+verb+'</button>');
+var msg=$('mng-msg'), commit=$('ivbody').querySelector('[data-x="commit"]');
+msg.setAttribute('role','status');
+var field=action==='edit'?$('s10-entry-text'):action==='move'?$('s10-entry-destination'):null;
+var titleField=action==='edit'?$('s10-entry-title'):null;
+if(titleField){titleField.value=it.title;field.value=it.body||'';}
+$('ivback').onclick=()=>{if(!inFlight)reopen();};
+if(!review||S10BUSY||S10BLOCKED||target.index<0){commit.disabled=true;msg.textContent='Refresh this page before changing this '+noun+'.';}
+else if(action==='move'&&!destinations.length){commit.disabled=true;msg.textContent='There is no other subsection to move to.';}
+(titleField||field||$('ivbody').querySelector('[data-x="cancel"]')).focus({preventScroll:true});
+mngFoot(async key=>{
+if(inFlight)return;if(key==='cancel'){reopen();return;}if(finished||commit.disabled)return;
+var value=titleField?{title:titleField.value.trim(),body:field.value}:field?.value;
+if(action==='edit'&&value.title===it.title&&value.body===it.body){msg.textContent='No changes to save.';return;}
+if(action==='edit'&&(!value.title||value.title.length>500)){msg.textContent='Enter a topic title of 1–500 characters.';return;}
+if(action==='edit'&&(!value.body.trim()||new TextEncoder().encode(value.body).length>80000)){msg.textContent='Enter '+noun+' text under 80 KB.';return;}
+if(action==='move'&&!destinations.includes(value)){msg.textContent='Choose another subsection.';return;}
+inFlight=true;commit.disabled=true;if(field)field.disabled=true;if(titleField)titleField.disabled=true;msg.textContent=action==='delete'?'Deleting…':action==='move'?'Moving…':'Saving…';
+try{
+ var next=await (tip?commitTipEntry:s10CommitEntry)(s,it,target,action,value,destinations,review);
+ finished=true;inFlight=false;
+ if(!next){$('ivback').onclick=null;closeItem();render();return;}
+ render();openItem(s.id,allItems(s).indexOf(next));
+ var note=document.createElement('p');note.setAttribute('role','status');note.textContent=action==='move'?(tip?'Tip moved.':'Summary moved.'):'Changes saved.';$('ivbody').prepend(note);
+}catch(e){inFlight=false;finished=true;msg.textContent=e.message;}
+});
+}
+function s10EntryActions(s,it){
+var bx=document.createElement('div');bx.className='admdel entryactions';
+bx.setAttribute('role','group');bx.setAttribute('aria-label',s.id==='tips'?'Manage this tip':'Manage this summary');
+for(var [label,action] of [['Edit','edit'],['Delete','delete'],['Move','move']]){
+ const key=action, b=document.createElement('button'); b.type='button';b.textContent=label;b.className=action==='delete'?'amdel':'amedit';
+ b.addEventListener('click',()=>s10EntryPanel(s,it,key));bx.append(b);
+}
+$('ivbody').append(bx);
+}
 function s10MovePanel(){
 if(!adminMode())return;
 var source=mngSec('summary10'), rows=source?.items||[], counts=new Map();
@@ -3088,6 +3207,7 @@ if(!loadingUid || loadingUid!==me?.uid || loadingUid!==auth.currentUser?.uid)ret
 var rr=result[0], pr=result[1];
 var s = rr[0], rs = rr[1];
 summaryAvailable=!!rs?.exists();
+TIP_ENTRY_SCOPE=isAdm&&s.exists()?tipEntryScope(s.data()):null;
 if(isAdm&&s.exists()&&s10Loaded){S10BASE=s10Revision(s.data(),s10Loaded.manifest,s10Loaded.chunks);S10BLOCKED=false;}
 DATA = s.exists() ? s.data() : {title:"Doha's anesthesiology", sections:[]};
 if(rs && rs.exists()){ (rs.data().sections||[]).forEach(function(rsec){ var ex = (DATA.sections||[]).find(function(x){ return x.id===rsec.id; }); if(ex){ ex.items = rsec.items || []; } else { DATA.sections.push(rsec); } }); }
@@ -3211,7 +3331,9 @@ $('ivbody').style.maxWidth = it.pdf ? '980px' : '';
 if(it.pdf){ var pv=document.createElement('div'); pv.className='pdfv'; $('ivbody').appendChild(pv); pdfView(it,pv); }
 if(s.id==='az'){ az.open($('ivbody'),it.title,idx,allItems(s)); if(az.hasBack())$('ivback').onclick=az.back; }
 if(it.calc){ CALCS.bind($('ivbody')); return; }
-if(adminMode()&&!it._ytCatalog){
+if(adminMode()&&['summary10','tips'].includes(s.id)&&!it._file&&!it.quizset&&(s.items||[]).includes(it)){
+s10EntryActions(s,it);
+}else if(adminMode()&&!it._ytCatalog){
 var bx=document.createElement('div'); bx.className='admdel';
 var canEdit = !it.quizset && !(it._file && it.options && it.options.length);
 var importLinks=azCanImportLinks(s,it);
