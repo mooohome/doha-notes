@@ -1,4 +1,4 @@
-const COPY={temporarily_unavailable:'Live Test is unavailable right now. Try again in a moment.',not_ready:'Live Test is not set up yet.',identity_unavailable:'Could not verify your sign-in. Try again.',membership_unavailable:'Could not check your site membership. Try again.',site_access_required:'Could not verify this site session. Refresh the page and sign in if needed.',site_check_required:'Could not verify this browser. Reload the site and try again.',sign_in_required:'Sign in again to open Live Test.',verify_email:'Verify your email address first.',not_open:'Live Test is not open now.',incorrect_password:'That password did not match.',try_later:'Too many tries. Wait 10 minutes before trying again.',changed_reload:'Live Test changed. Reopen it to see the current state.',reload_delete:'Refresh this page before using Delete.',start_required:'Start this Live Test first.',already_submitted:'You already submitted this Live Test.',invalid_questions:'Fill in a question, four different choices and the correct answer for each item.',stop_to_edit:'Stop the current Live Test before changing its questions or password.',password_length:'Use a password with at least 8 characters (maximum 128).',add_questions_first:'Save at least one question before opening Live Test.',too_many_words:'This test is too large. Shorten the questions or explanations.',section_not_empty:'The site section has existing items or metadata. Nothing on the site was removed. Check the section before deleting it.',section_remove_failed:'The test is closed, but its shortcut still needs to be removed. Try Finish removing the section.'};
+const COPY={temporarily_unavailable:'Live Test is unavailable right now. Try again in a moment.',not_ready:'Live Test is not set up yet.',identity_unavailable:'Could not verify your sign-in. Try again.',membership_unavailable:'Could not check your site membership. Try again.',site_access_required:'Could not verify this site session. Refresh the page and sign in if needed.',site_check_required:'Could not verify this browser. Reload the site and try again.',sign_in_required:'Sign in again to open Live Test.',verify_email:'Verify your email address first.',not_open:'Live Test is not open now.',incorrect_password:'That password did not match.',try_later:'Too many tries. Wait 10 minutes before trying again.',changed_reload:'Live Test changed. Reopen it to see the current state.',reload_delete:'Refresh this page before using Delete.',add_password_first:'Set this exam’s password before opening it.',test_missing:'This Live Test is no longer available.',exam_title:'Enter an exam name of 1–80 characters.',exam_title_taken:'That name is already in use. Choose another.',exam_limit:'You can have up to 20 named exams. Delete an unused exam to add another.',start_required:'Start this Live Test first.',already_submitted:'You already submitted this Live Test.',invalid_questions:'Fill in a question, four different choices and the correct answer for each item.',stop_to_edit:'Stop the current Live Test before changing its questions or password.',password_length:'Use a password with at least 8 characters (maximum 128).',add_questions_first:'Save at least one question before opening Live Test.',too_many_words:'This test is too large. Shorten the questions or explanations.',section_not_empty:'The site section has existing items or metadata. Nothing on the site was removed. Check the section before deleting it.',section_remove_failed:'The test is closed, but its shortcut still needs to be removed. Try Finish removing the section.'};
 const A=['A','B','C','D'];
 const empty=()=>({stem:'',choices:['','','',''],answer:-1,explanation:''});
 function node(tag,text='',attrs={}){
@@ -31,7 +31,8 @@ export function makeLiveTest({endpoint,user,appProof=async()=>null,showPanel,del
   function cancel(){if(active){active.cancelled=true; active.abort.abort(); clearTimeout(active.timer); active=null;}}
   async function api(path,data,run) {
     let result;
-    if(call)result=await call(path,data,run.abort.signal);
+    const payload=run.exam?{...data,exam:run.exam}:data;
+    if(call)result=await call(path,payload,run.abort.signal);
     else {
       if(!endpoint)throw Object.assign(new Error(),{code:'not_ready'});
       const u=user();
@@ -41,7 +42,7 @@ export function makeLiveTest({endpoint,user,appProof=async()=>null,showPanel,del
       if(!proof)throw Object.assign(new Error(),{code:'site_check_required'});
       const token=await u.getIdToken();
       if(run.cancelled||u.uid!==user()?.uid)throw Object.assign(new Error(),{code:'changed_reload'});
-      const res=await fetch(endpoint+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`,'X-Firebase-AppCheck':proof},body:JSON.stringify(data),cache:'no-store',credentials:'omit',redirect:'error',signal:run.abort.signal});
+      const res=await fetch(endpoint+path,{method:'POST',headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`,'X-Firebase-AppCheck':proof},body:JSON.stringify(payload),cache:'no-store',credentials:'omit',redirect:'error',signal:run.abort.signal});
       result=await res.json();
     }
     if(run.cancelled||run.uid!==user()?.uid)throw Object.assign(new Error(),{code:'changed_reload'});
@@ -52,23 +53,40 @@ export function makeLiveTest({endpoint,user,appProof=async()=>null,showPanel,del
   function pane(run,title){const card=node('section','',{class:'eo-card lt-card'});card.append(node('h2',title));run.mount.replaceChildren(card);return card;}
   function status(card,text='',bad=false){const st=node('p',text,{class:bad?'lt-error':'lt-status',role:bad?'alert':'status'});card.append(st);return st;}
   function message(err){return COPY[err.code]||COPY.temporarily_unavailable;}
+  function placeExamName(run,card){if(run.title&&run.title!=='Live Test')card.append(node('p',run.title,{class:'lt-status'}));}
   async function member() {
     const run=fresh('Live Test');
-    const card=pane(run,'Live Test');status(card,'Checking test status…');
-    try {const s=await api('/status',{},run);if(s.state==='deleted')deleted();showMember(run,s);}
-    catch(err){if(!run.cancelled){const card=pane(run,'Live Test');status(card,message(err),true);card.append(button('Try again',member));}}
+    const card=pane(run,'Live Test');status(card,'Checking available exams…');
+    try {
+      const list=await api('/catalog',{},run);
+      if(list.sectionDeleted){deleted();status(pane(run,'Live Test'),'This section was removed.');return;}
+      if(list.exams.length===1){await enterExam(run,list.exams[0]);return;}
+      const options=pane(run,'Choose an exam');
+      if(!list.exams.length){status(options,'No Live Test is open right now.');options.append(button('Check again',member));return;}
+      status(options,'Pick the exam you want to enter. Each exam has its own password.');
+      for(const e of list.exams)options.append(button(e.title+(e.state==='paused'?' (paused)':''),()=>enterExam(run,e),'eo-secondary lt-exam-pick'));
+    }catch(err){if(!run.cancelled){const card=pane(run,'Live Test');status(card,message(err),true);card.append(button('Try again',member));}}
+  }
+  async function enterExam(run,exam) {
+    if(run.cancelled||run.selecting)return;
+    run.selecting=true;run.exam=exam.id;run.title=exam.title;
+    const card=pane(run,exam.title);status(card,'Checking test status…');
+    try{const state=await api('/status',{},run);if(state.state==='deleted')deleted();showMember(run,state);}
+    catch(err){if(!run.cancelled){const c=pane(run,exam.title);status(c,message(err),true);c.append(button('Back to exams',member));}}
+    finally{run.selecting=false;}
   }
   function showMember(run,s){
     run.round=s.round;
-    if(s.done){const card=pane(run,'Live Test');status(card,'You already submitted this test.');return;}
+    if(s.done){const card=pane(run,run.title||'Live Test');status(card,'You already submitted this test.');card.append(button('Back to exams',member));return;}
     if(s.started&&(s.state==='open'||s.state==='paused')){countdown(run,s.remainingMs);return;}
-    const card=pane(run,'Live Test');
-    if(s.state!=='open'){status(card,s.state==='paused'?'Live Test is paused for new attempts.':s.state==='deleted'?'Live Test was removed.':'Live Test is not open yet.');return;}
+    const card=pane(run,run.title||'Live Test');
+    if(s.state!=='open'){status(card,s.state==='paused'?'This test is paused for new attempts.':s.state==='deleted'?'Live Test was removed.':'This test is not open yet.');card.append(button('Back to exams',member));return;}
     status(card,'After you enter, you can start immediately or wait up to one minute. Answers and explanations appear after Submit.');
     const form=node('form');const pw=node('input','',{type:'password',id:'lt-member-code',autocomplete:'off',maxlength:'128'});
     if(s.passwordRequired){pw.required=true;form.append(label('Live Test password',pw));}
     const go=node('button','Start Live Test',{type:'submit',class:'eo-primary'});form.append(go);card.append(form);
     const notice=status(card);
+    card.append(button('Back to exams',member));
     form.addEventListener('submit',async ev=>{
       ev.preventDefault();if(go.disabled)return;
       const entered=s.passwordRequired?pw.value:'';
@@ -80,7 +98,7 @@ export function makeLiveTest({endpoint,user,appProof=async()=>null,showPanel,del
   function countdown(run,left){
     clearTimeout(run.timer); if(run.cancelled)return;
     if(!(left>0)){void questions(run);return;}
-    const card=pane(run,'Get ready');const count=node('p','',{class:'lt-timer',role:'timer','aria-label':'Time until Live Test begins'});
+    const card=pane(run,'Get ready');placeExamName(run,card);const count=node('p','',{class:'lt-timer',role:'timer','aria-label':'Time until Live Test begins'});
     card.append(count,node('p','Start now, or wait for the first question to open automatically. Keep this page open.'));
     const notice=status(card);
     let opened=false;
@@ -106,7 +124,7 @@ export function makeLiveTest({endpoint,user,appProof=async()=>null,showPanel,del
   }
   function quiz(run){
     const q=run.list[run.i];
-    const card=pane(run,`Question ${run.i+1} of ${run.list.length}`);
+    const card=pane(run,`Question ${run.i+1} of ${run.list.length}`);placeExamName(run,card);
     card.append(node('p',q.stem,{class:'lt-stem'}));
     const answers=node('fieldset','',{class:'lt-answers'});answers.append(node('legend','Choose one answer'));
     q.choices.forEach((text,i)=>{
@@ -132,7 +150,7 @@ export function makeLiveTest({endpoint,user,appProof=async()=>null,showPanel,del
     },'eo-primary'); nav.append(recent,submit);card.append(nav);const notice=status(card);
   }
   function review(run,result){
-    const card=pane(run,`Result: ${result.score} / ${result.total}`);
+    const card=pane(run,`Result: ${result.score} / ${result.total}`);placeExamName(run,card);
     status(card,'Review your answers below.');
     result.questions.forEach((q,i)=>{
       const section=node('section','',{class:'lt-review'});
@@ -145,35 +163,98 @@ export function makeLiveTest({endpoint,user,appProof=async()=>null,showPanel,del
       if(q.explanation)section.append(node('p',q.explanation));card.append(section);
     });
   }
-  async function admin(initialAction){
-    const run=fresh('Manage Live Test');const card=pane(run,'Manage Live Test');status(card,'Loading…');
-    try{run.config=await api('/admin',{action:'read'},run); run.draft=cloned(run.config.questions); if(initialAction==='edit')edit(run);else if(initialAction&&initialAction!=='manage')confirmAction(run,initialAction);else control(run);}
-    catch(err){if(!run.cancelled){const card=pane(run,'Manage Live Test');status(card,message(err),true);}}
+  const stateName={draft:'Draft',open:'Open',paused:'Paused',stopped:'Stopped'};
+  async function admin(initialAction='manage',note=''){
+    const run=fresh('Manage Live Test');const card=pane(run,'Manage Live Test');status(card,'Loading exams…');
+    try{
+      const list=await api('/admin',{action:'catalog'},run);
+      run.revision=list.revision;
+      if(list.sectionDeleted){deletedPane(run);return;}
+      if(initialAction==='delete-section'){confirmBulk(run,true,list.exams.length);return;}
+      const direct=['pause','stop'].includes(initialAction);
+      const view=pane(run,direct?(initialAction==='stop'?'Choose an exam to stop':'Choose an exam to pause or resume'):'Manage Live Test');
+      if(note)status(view,note);
+      const entries=direct?list.exams.filter(e=>e.state==='open'||e.state==='paused'):list.exams;
+      if(!entries.length)status(view,direct?'There are no open or paused exams.':'No exams yet. Add one to get started.');
+      else status(view,direct?'Only the selected exam will change.':'Open an exam to edit it or manage its state. Several exams can be open at the same time.');
+      for(const e of entries){
+        const row=node('section','',{class:'lt-exam-row'});
+        row.append(node('h3',e.title),node('p',stateName[e.state]||e.state,{class:'lt-status'}));
+        row.append(button(direct?(initialAction==='stop'?'Stop this exam':e.state==='paused'?'Resume this exam':'Pause this exam'):'Manage exam',()=>choose(run,e,direct?initialAction:null), 'eo-secondary'));
+        row.lastElementChild.setAttribute('aria-label',(direct?row.lastElementChild.textContent:'Manage')+' '+e.title);view.append(row);
+      }
+      const actions=node('div','',{class:'lt-actions'});
+      if(direct)actions.append(button('Back to exams',()=>admin()));
+      else{
+        actions.append(button('Add exam',()=>create(run),'eo-primary'));
+        if(list.exams.length)actions.append(button('Delete all exams',()=>confirmBulk(run,false,list.exams.length),'eo-secondary lt-error'));
+      }
+      view.append(actions);
+    }catch(err){if(!run.cancelled){const view=pane(run,'Manage Live Test');status(view,message(err),true);view.append(button('Try again',()=>admin(initialAction)));}}
+  }
+  async function choose(run,exam,action){
+    if(run.selecting||run.cancelled)return;
+    run.selecting=true;run.exam=exam.id;run.title=exam.title;
+    const card=pane(run,exam.title);status(card,'Loading exam…');
+    try{run.config=await api('/admin',{action:'read'},run);run.draft=cloned(run.config.questions);if(action)confirmAction(run,action);else control(run);}
+    catch(err){if(!run.cancelled){const c=pane(run,exam.title);status(c,message(err),true);c.append(button('Back to exams',()=>admin()));}}
+    finally{run.selecting=false;}
+  }
+  function create(run){
+    const card=pane(run,'Add exam');
+    status(card,'Give the exam a name. You can add its questions and set its password before opening it.');
+    const form=node('form'), title=node('input','',{type:'text',maxlength:'80',required:'',autocomplete:'off'});
+    const nav=node('div','',{class:'lt-actions'}), back=button('Cancel',()=>admin()), save=node('button','Create exam',{type:'submit',class:'eo-primary'});
+    nav.append(back,save);form.append(label('Exam name',title),nav);card.append(form);const notice=status(card);
+    form.addEventListener('submit',async ev=>{ev.preventDefault();if(save.disabled)return;save.disabled=back.disabled=true;notice.textContent='Creating…';
+      try{const out=await api('/admin',{action:'create',title:title.value},run);await choose(run,out.exam);}
+      catch(err){if(!run.cancelled){notice.textContent=message(err);save.disabled=back.disabled=false;}}});
+    title.focus({preventScroll:true});
+  }
+  function deletedPane(run,note){
+    const card=pane(run,'Live Test section removed');status(card,note||'The Live Test exams are closed.');
+    if(run.removed)return;
+    const finish=button('Finish removing the section',async()=>{
+      finish.disabled=true;
+      try{await removeTile();run.removed=true;deleted(true);deletedPane(run,'Live Test was removed from the site.');}
+      catch(err){if(!run.cancelled)deletedPane(run,COPY.section_remove_failed);}
+    });card.append(finish);
+  }
+  function confirmBulk(run,section,count){
+    const name=section?'Delete Live Test section':'Delete all exams';
+    const card=pane(run,name+'?');
+    status(card,section?'Permanently removes the Live Test section, all its exams, questions, passwords and attempts. This does not affect Online Exam.':`Deletes ${count===1?'the saved exam':`all ${count} exams`}, their questions and passwords, and ends and clears their attempts. The Live Test section stays so you can add new exams.`);
+    const nav=node('div','',{class:'lt-actions'}), back=button('Cancel',()=>admin());
+    const commit=button(name,async()=>{
+      commit.disabled=back.disabled=true;notice.textContent='Working…';
+      try{
+        if(section)await preflightRemove();
+        await api('/admin',{action:section?'delete-section':'delete-all',revision:run.revision,confirm:true},run);
+        if(!section){await admin('manage','All Live Test exams were deleted. The section is still on the site.');return;}
+        try{await removeTile();run.removed=true;deleted(true);deletedPane(run,'Live Test was removed from the site.');}
+        catch(err){if(!run.cancelled)deletedPane(run,COPY.section_remove_failed);}
+      }catch(err){if(!run.cancelled){notice.textContent=message(err);commit.disabled=back.disabled=false;}}
+    },'eo-secondary lt-error');nav.append(back,commit);card.append(nav);const notice=status(card);
   }
   function control(run,note){
-    const card=pane(run,'Manage Live Test');const {state}=run.config;
-    status(card,note||{draft:'Draft. Members cannot start until you open it.',open:'Open for new attempts.',paused:'Paused for new attempts. Started attempts can finish.',stopped:'Stopped. Members cannot start or submit.',deleted:'This section has been deleted.'}[state]);
-    if(state==='deleted'){
-      const finish=button('Finish removing the section',async()=>{
-        finish.disabled=true;
-        try{await removeTile();run.removed=true;deleted(true);control(run,'Live Test was removed from the site.');}
-        catch(err){if(!run.cancelled)control(run,COPY.section_remove_failed);}
-      });
-      if(!run.removed)card.append(finish);
-      return;
-    }
+    const card=pane(run,run.title||'Manage Live Test');const {state}=run.config;
+    status(card,note||{draft:'Draft. Members cannot start until you open it.',open:'Open for new attempts.',paused:'Paused for new attempts. Started attempts can finish.',stopped:'Stopped. Members cannot start or submit.'}[state]);
+    if(state==='deleted'){deletedPane(run);return;}
     const bar=node('div','',{class:'lt-actions'});
-    if(['draft','stopped'].includes(state)){bar.append(button('Edit questions and password',()=>edit(run)));bar.append(button('Open Live Test',()=>confirmAction(run,'open'),'eo-primary'));}
+    if(['draft','stopped'].includes(state)){
+      bar.append(button('Edit questions and password',()=>edit(run)));
+      const open=button('Open exam',()=>confirmAction(run,'open'),'eo-primary');
+      open.disabled=!run.config.questions.length||(run.exam!=='original'&&!run.config.passwordRequired);bar.append(open);
+      if(open.disabled)status(card,run.config.questions.length?'Set a password before opening this exam.':'Add at least one question before opening this exam.');
+    }
     if(state==='open')bar.append(button('Pause',()=>confirmAction(run,'pause')));
     if(state==='paused')bar.append(button('Resume',()=>confirmAction(run,'resume')));
     if(state==='open'||state==='paused')bar.append(button('Stop',()=>confirmAction(run,'stop')));
-    const clear=button('Delete current test',()=>confirmAction(run,'reset-test'),'eo-secondary lt-error');
-    clear.disabled=state==='draft'&&!run.config.questions.length&&!run.config.passwordRequired;
-    bar.append(clear);card.append(bar);
+    bar.append(button('Delete this exam',()=>confirmAction(run,'reset-test'),'eo-secondary lt-error'),button('Back to exams',()=>admin()));card.append(bar);
   }
   function edit(run){
     if(!['draft','stopped'].includes(run.config.state)){control(run,COPY.stop_to_edit);return;}
-    const form=node('form');const card=pane(run,'Edit Live Test');
+    const form=node('form');const card=pane(run,'Edit Live Test');placeExamName(run,card);
     status(card,'Enter four choices for each question and choose the correct answer. Saving makes a draft; it does not open the test.');card.append(form);
     const ws=node('div');form.append(ws);
     function paint(){ws.replaceChildren();run.draft.forEach((q,i)=>{
@@ -189,8 +270,8 @@ export function makeLiveTest({endpoint,user,appProof=async()=>null,showPanel,del
     add.disabled=run.draft.length>=50;}
     const add=button('Add question',()=>{run.draft.push(empty());paint();ws.lastElementChild?.scrollIntoView({block:'start'});ws.lastElementChild?.querySelector('textarea')?.focus({preventScroll:true});});
     form.append(add);paint();
-    const mode=node('select');mode.append(node('option',run.config.passwordRequired?'Keep current password':'No password',{value:'keep'}),node('option','Set a new password',{value:'replace'}));
-    if(run.config.passwordRequired)mode.append(node('option','Remove password',{value:'remove'}));
+    const mode=node('select');mode.append(node('option',run.config.passwordRequired?'Keep current password':run.exam==='original'?'No password':'Leave password unset for this draft',{value:'keep'}),node('option','Set a new password',{value:'replace'}));
+    if(run.exam==='original'&&run.config.passwordRequired)mode.append(node('option','Remove password',{value:'remove'}));
     form.append(label('Password protection',mode));
     const pw=node('input','',{type:'password',minlength:'8',maxlength:'128',autocomplete:'new-password'});
     const pl=label('New Live Test password (8–128 characters)',pw);pl.hidden=true;form.append(pl);
@@ -207,28 +288,21 @@ export function makeLiveTest({endpoint,user,appProof=async()=>null,showPanel,del
     });
   }
   function confirmAction(run,action){
-    if(run.config.state==='deleted'){control(run);return;}
+    if(run.config.state==='deleted'){deletedPane(run);return;}
     if(action==='pause'&&run.config.state==='paused')action='resume';
-    const titles={open:'Open Live Test',pause:'Pause Live Test',resume:'Resume Live Test',stop:'Stop Live Test','reset-test':'Delete current test','delete-section':'Delete Live Test section'};
-    const removesSection=action==='delete-section', clearsTest=action==='reset-test'||removesSection;
+    const titles={open:'Open exam',pause:'Pause exam',resume:'Resume exam',stop:'Stop exam','reset-test':'Delete this exam'};
     if(!titles[action]){control(run);return;}
-    const text={open:'Allows verified site members to start '+(run.config.passwordRequired?'if they enter the password.':'without a test password.'),pause:'Blocks new attempts. People who already started can finish.',resume:'Lets eligible members start again.',stop:'Ends active attempts and prevents new ones. Your questions and password remain saved.','reset-test':'Deletes this test’s saved questions and password, and ends and clears its current attempts. The Live Test section stays so you can create another test.','delete-section':'Permanently removes the Live Test section, its questions and password, and closes and clears its attempts. This does not affect Online Exam.'};
-    const card=pane(run,`${titles[action]}?`);status(card,text[action]);const nav=node('div','',{class:'lt-actions'});
+    const clearing=action==='reset-test';
+    const text={open:'Allows verified site members to start '+(run.config.passwordRequired?'with this exam’s password.':'without an exam password.'),pause:'Blocks new attempts. People who already started can finish.',resume:'Lets eligible members start again.',stop:'Ends active attempts and prevents new ones. Your questions and password remain saved.','reset-test':'Deletes only this exam, its questions and password, and ends and clears its attempts. Other Live Test exams and the section stay.'};
+    const card=pane(run,`${titles[action]}?`);placeExamName(run,card);status(card,text[action]);const nav=node('div','',{class:'lt-actions'});
     const back=button('Cancel',()=>control(run));const commit=button(titles[action],async()=>{
       commit.disabled=back.disabled=true;notice.textContent='Working…';
-      try {
-        if(removesSection)await preflightRemove();
-        const next=await api('/admin',{action,version:run.config.version,confirm:clearsTest},run);
-        run.config={...run.config,...next};
-        if(clearsTest){run.config.questions=[];run.draft=[];}
-        if(removesSection){
-          try{await removeTile();run.removed=true;deleted(true);control(run,'Live Test was removed from the site.');}
-          catch(err){if(!run.cancelled)control(run,COPY.section_remove_failed);}
-        } else if(clearsTest)control(run,'The current test was deleted. The Live Test section is still on the site.');
-        else control(run);
-      }
-      catch(err){if(!run.cancelled){notice.textContent=message(err);commit.disabled=back.disabled=false;}}
-    },clearsTest?'eo-secondary lt-error':'eo-primary');nav.append(back,commit);card.append(nav);const notice=status(card);
+      try{
+        const next=await api('/admin',{action,version:run.config.version,confirm:clearing},run);
+        if(clearing){run.config.questions=[];run.draft=[];await admin('manage','The selected exam was deleted.');return;}
+        run.config={...run.config,...next};control(run);
+      }catch(err){if(!run.cancelled){notice.textContent=message(err);commit.disabled=back.disabled=false;}}
+    },clearing?'eo-secondary lt-error':'eo-primary');nav.append(back,commit);card.append(nav);const notice=status(card);
   }
   return {member,admin,cancel};
 }
