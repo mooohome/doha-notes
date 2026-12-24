@@ -176,7 +176,7 @@ main{max-width:1500px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .access-choice input{accent-color:var(--teal);margin:0;width:18px;height:18px}
 .access-choice strong,.access-choice small{display:block}
 .access-choice small{color:var(--mut);font-size:12px;font-weight:400;margin-top:3px}
-.full-tag{font-size:11px;color:var(--teal);font-weight:600}
+.full-tag{font-size:11px;color:var(--teal);font-weight:600}.listing-toggle{font-weight:600}.listing-toggle[aria-pressed=true]{border-color:var(--teal);color:var(--teal)}.listing-toggle:focus-visible{outline:2px solid var(--teal);outline-offset:2px}
 .picklist{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#f8fbfb}
 .picklist label{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink);font-weight:400;margin:6px 0;cursor:pointer}
 .mdel-list{background:#f8fbfb;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:10px 0;font-size:14px;max-height:200px;overflow:auto}
@@ -626,6 +626,7 @@ import {mountTopicLetters,drawTopicResults} from "./topic-index.js?v=1";
 import {makeVipExamClient,randomSubset,vipCandidate} from './online-vip.js?v=1';
 import {makeLiveTest,planLiveTileRemoval} from './live-test.js?v=multi-exam-1';
 import {makeCourses} from './live-courses.js?v=1';
+import {LISTING_FIELD, customListingId, listingEligible, cleanListing, listingOn, listingState, syncPrivateListing, lockedPreviews} from './section-listing.js?v=1';
 import {makeVIP,vipReviewHtml} from './vip.js?v=8';
 import {makeVipJournals,journalStore} from './vip-journals.js?v=6';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
@@ -1059,8 +1060,11 @@ const COURSES=makeCourses({endpoint:LVT_ENDPOINT,user:()=>auth.currentUser,appPr
  showPanel:(title,mount)=>{closeItem();$('ivback').onclick=null;$('ivtitle').textContent=title;$('ivbody').dataset.courses='1';$('ivbody').replaceChildren(mount);$('itemview').style.display='block';$('itemview').scrollTop=0;$('ivback').focus({preventScroll:true});}
 });
 function coursePlaceholder(row){return row?.title==='Will be online when the course is active'&&!row.url&&!row.link&&!row._file&&!row.quizset&&!row.images?.length&&(!row.body||row.body.trim()===row.title);}
+function listedForMember(s){
+ return TIER!=='free'||s.listingPreview||!listingOn(DATA[LISTING_FIELD],s.id,RESTRICTED_SECTIONS);
+}
 function sectionMenuOrder(sections){
-sections=sections.filter(s=>!lvtTileHidden(s));
+sections=sections.filter(s=>!lvtTileHidden(s)&&listedForMember(s));
 var ordered=sections.map(function(s,i){
   var n=s&&typeof s.order==='number'&&Number.isFinite(s.order)?s.order:i;
   return {s:s,i:i,n:n};
@@ -1098,7 +1102,7 @@ return adminMode() && (privateSectionId(s.id) || RESTRICTED_SECTIONS[s.id] === 1
 function homeTiles(){
 var h='<h2>Sections</h2><div class="home">';
 sectionMenuOrder(DATA.sections||[]).forEach(function(s){
-var locked = TIER==='free' && RESTRICTED_SECTIONS[s.id];
+var locked = TIER==='free' && (RESTRICTED_SECTIONS[s.id]===1||s.listingPreview);
 var examEdit=adminMode()&&eoIsSection(s);
 if(EO_CONTROL.deleted&&eoIsSection(s))return;
 var liveEdit=adminMode()&&s.id===LVT_ID&&lvtEnabledForView();
@@ -1384,7 +1388,7 @@ function eoApplyControl(next,ready){
 }
 function eoManageHtml(section){
  var args=' data-k="sec" data-sec="'+esc(section.id)+'" data-p=""';
- return '<div class="mngrow eo-manage" role="group" aria-label="Online Exam controls"><button class="mbtn mhide" type="button" data-eo-manage="pause" disabled>Pause</button><button class="mbtn mdel" type="button" data-eo-manage="stop" disabled>Stop</button><button class="mbtn mdel" type="button" data-eo-manage="delete" disabled>Delete</button><button class="mbtn" type="button" data-eo-manage="builder" disabled>Set questions</button><button class="mbtn" type="button" data-mng="ren"'+args+'>Rename</button><button class="mbtn" type="button" data-mng="hide"'+args+'>Hide</button><p class="eo-manage-status" role="status">Checking exam schedule…</p></div>';
+ return '<div class="mngrow eo-manage" role="group" aria-label="Online Exam controls"><button class="mbtn mhide" type="button" data-eo-manage="pause" disabled>Pause</button><button class="mbtn mdel" type="button" data-eo-manage="stop" disabled>Stop</button><button class="mbtn mdel" type="button" data-eo-manage="delete" disabled>Delete</button><button class="mbtn" type="button" data-eo-manage="builder" disabled>Set questions</button><button class="mbtn" type="button" data-mng="ren"'+args+'>Rename</button><button class="mbtn" type="button" data-mng="hide"'+args+'>Hide</button>'+listingButton(section.id,true)+'<p class="eo-manage-status" role="status">Checking exam schedule…</p></div>';
 }
 function eoPaintManage(){
   var box=document.querySelector('.eo-manage'); if(!box||!adminMode())return;
@@ -1433,10 +1437,13 @@ function eoManage(action){
       var next=await runTransaction(db,async function(tx){
         var current=eoControlState((await tx.get(ctl)).data());
         var original=action==='delete'?(await tx.get(sections)).data():null;
+        var publicRef=doc(db,'site','content'), publicData=action==='delete'?(await tx.get(publicRef)).data():null;
         var patch=eoControlPatch(action,current,target,Date.now());
         if(action==='delete'){
           if(!Array.isArray(original?.sections)||!original.sections.some(eoIsSection))throw Error('The exam section could not be verified.');
-          tx.update(sections,{sections:original.sections.filter(function(section){return !eoIsSection(section);})});
+          var kept=original.sections.filter(function(section){return !eoIsSection(section);});
+          tx.update(sections,{sections:kept});
+          if(publicData&&Object.hasOwn(publicData,LISTING_FIELD))tx.update(publicRef,{[LISTING_FIELD]:syncPrivateListing(publicData[LISTING_FIELD],kept,RESTRICTED_SECTIONS)});
         }
         tx.set(ctl,{...patch,updated:serverTimestamp()},{merge:true});
         return {...current,...patch};
@@ -2318,7 +2325,7 @@ nav += '<button data-s="about" class="'+(view==='about'?'on':'')+'">About</butto
 $('nav').innerHTML = nav;
 paintBadges();
 var t=term.toLowerCase();
-var eoHere = view==='list' && !t && (DATA.sections||[]).some(function(s){return s.id===sec && eoIsSection(s);});
+var eoHere = TIER==='full' && view==='list' && !t && (DATA.sections||[]).some(function(s){return s.id===sec && eoIsSection(s);});
 if(!eoHere && EO) eoReset();
 $('nav').style.setProperty('--hh', document.querySelector('header').offsetHeight+'px');
 $('nav').style.top=document.querySelector('header').offsetHeight+'px';
@@ -2337,6 +2344,11 @@ var hiddenLibrary=mngSec('library'); if(hiddenLibrary) browseSections=browseSect
 }
 browseSections.forEach(function(s){
 if(sec!=='all' && sec!==s.id) return;
+if(!listedForMember(s))return;
+if(TIER==='free'&&(s.listingPreview||RESTRICTED_SECTIONS[s.id]===1)){
+ if(sec===s.id&&!t){n++;html+='<h2>'+esc(s.title)+'</h2>'+lockedHtml();}
+ return;
+}
 if(eoHere && s.id===sec){ n++; html+=eoShell(); return; }
 if(s.id===LVT_ID&&lvtEnabledForView()){
  if(sec===LVT_ID&&!t&&!lvtTileHidden(s)){n++;html+='<h2>'+esc(s.title)+'</h2><div class="eo-card"><button type="button" class="eo-primary lt-entry" data-lvt="member">View Live Tests</button>'+(adminMode()?lvtControls(s):'')+'</div>';}
@@ -2346,10 +2358,6 @@ if(s.id==='dohacourses'&&sec===s.id&&!sub&&!t){
  n++;html+='<h2>'+esc(s.title)+'</h2><div class="eo-card"><button type="button" class="eo-primary lt-entry" data-courses="member">View Live Courses</button>'+(adminMode()?'<div class="mngrow lt-section-controls" role="group" aria-label="Course controls"><button type="button" class="mbtn lt-manage-wide" data-courses="manage">Manage Courses</button></div>':'')+'</div>';
  allItems(s).forEach(function(it,i){if(coursePlaceholder(it)||(!adminMode()&&subHidden(s.id,it.sub)))return;n++;html+='<button class="row" data-sec="dohacourses" data-i="'+i+'">'+esc(vt(s,it,i))+'<span class="chev">&rsaquo;</span></button>';});
  return;
-}
-if(TIER==='free' && RESTRICTED_SECTIONS[s.id]){
-if(sec===s.id && !t){ n++; html += '<h2>'+esc(s.title)+'</h2>'+lockedHtml(); }
-return;
 }
 if(s.id==='mcq' && sec==='mcq' && sub===MF_PATH && mfAllowed()){ n++;html+=mfListShell(s);return; }
 if(s.id==='picquiz' && sec===s.id && !t){
@@ -2880,9 +2888,18 @@ function sharedSectionId(id){ return typeof id==='string' && id.indexOf('shared-
 function savePrivateSections(){
 if(!me || me.uid!==ADMIN_UID || !privateSectionsReady){ return Promise.reject(new Error('Full Access sections did not load. Refresh before saving.')); }
 var sections=(DATA.sections||[]).concat(HID_STASH||[]).filter(function(s){return privateSectionId(s.id);});
-return setDoc(doc(db,'site',PRIVATE_SECTIONS_DOC), {sections:sections.map(function(s){
-return {id:s.id, title:s.title, items:s.items||[], hidden:!!HID_SECS[s.id]};
-})},{merge:true}).then(function(){ DATA.updated=new Date(); });
+var next=sections.map(s=>({id:s.id,title:s.title,items:s.items||[],hidden:!!HID_SECS[s.id]}));
+var content=doc(db,'site','content'), privateDoc=doc(db,'site',PRIVATE_SECTIONS_DOC);
+return runTransaction(db,async tx=>{
+ if(auth.currentUser?.uid!==ADMIN_UID)throw Error('Sign in as the owner again.');
+ const cs=await tx.get(content);
+ if(!cs.exists())throw Error('Site settings did not load.');
+ const state=cs.data(), old=state[LISTING_FIELD];
+ tx.set(privateDoc,{sections:next},{merge:true});
+ const policy=syncPrivateListing(old,next,RESTRICTED_SECTIONS);
+ if(Object.hasOwn(state,LISTING_FIELD))tx.update(content,{[LISTING_FIELD]:policy});
+ return policy;
+}).then(policy=>{if(auth.currentUser?.uid===ADMIN_UID){DATA[LISTING_FIELD]=cleanListing(policy,RESTRICTED_SECTIONS);DATA.updated=new Date();}});
 }
 var S10SIG=null, S10CH=0; /* 10-Lines Summary items live in protected chunk docs site/s10-000, s10-001 ...; site/restricted keeps only {id,title,items:[],chunks:N} for that section */
 function s10Clone(v){
@@ -3179,6 +3196,7 @@ var nextContent=summaryEdit?s10KeepScope(content,stagedFree):s10KeepScope(staged
 var nextRestricted=summaryEdit?{...restricted,sections:s10RestoreManifest(restricted.sections,nextManifest)}:{...restricted,sections:s10RestoreManifest(stagedSections,manifest)};
 // Keep the member Podcast card through unrelated content and Summary saves.
 if(Object.prototype.hasOwnProperty.call(content,'podcastCard')) nextContent.podcastCard=content.podcastCard;
+if(Object.hasOwn(content,LISTING_FIELD))nextContent[LISTING_FIELD]=content[LISTING_FIELD];
 if(content.liveTestRemoved===true)Object.assign(nextContent,planLiveTileRemoval(nextContent,LVT_ID));
 tx.set(refs[0],{...nextContent,updated:serverTimestamp()});
 tx.set(refs[1],nextRestricted);
@@ -3226,6 +3244,9 @@ var azDeleted=rs?.data?.()?.azDeletedLetters;AZ_DELETED_LETTERS=new Set(Array.is
 TIP_ENTRY_SCOPE=isAdm&&s.exists()?tipEntryScope(s.data()):null;
 if(isAdm&&s.exists()&&s10Loaded){S10BASE=s10Revision(s.data(),s10Loaded.manifest,s10Loaded.chunks);S10BLOCKED=false;}
 DATA = s.exists() ? s.data() : {title:"Doha's anesthesiology", sections:[]};
+DATA[LISTING_FIELD]=cleanListing(DATA[LISTING_FIELD],RESTRICTED_SECTIONS);
+DATA.sections=(DATA.sections||[]).filter(x=>!privateSectionId(x.id));
+if(TIER==='free')DATA.sections.push(...lockedPreviews(DATA[LISTING_FIELD]));
 if(rs && rs.exists()){ (rs.data().sections||[]).forEach(function(rsec){ var ex = (DATA.sections||[]).find(function(x){ return x.id===rsec.id; }); if(ex){ ex.items = rsec.items || []; } else { DATA.sections.push(rsec); } }); }
 if(!(DATA.sections||[]).some(function(x){return x.id==='mnemonics'})){ DATA.sections=DATA.sections||[]; var mi=DATA.sections.findIndex(function(x){return x.id==='mcq'}); DATA.sections.splice(mi>-1?mi+1:DATA.sections.length,0,{id:'mnemonics',title:'Mnemonics',items:[]}); }
 (function(){ var q=(DATA.sections||[]).find(function(x){return x.id==='summary10'}); S10SIG = JSON.stringify(q ? (q.items||[]) : []); })();
@@ -3311,7 +3332,7 @@ root.replaceChild(wrap,el); a.textContent='Open link'; a.target='_blank'; a.rel=
 var az=createAz({$,inline,allItems,subHidden,adminMode,openItem,closeItem,data:()=>DATA,user:()=>me,tier:()=>TIER});
 function openItem(secId, idx, azNavigation){
 var s = secId==='library' && adminMode() ? mngSec(secId) : (DATA.sections||[]).find(function(x){return x.id===secId});
-if(!s || !allItems(s)[idx]) return;
+if(!s || (TIER==='free'&&(s.listingPreview||RESTRICTED_SECTIONS[s.id]===1)) || !allItems(s)[idx]) return;
 if(s.id==='library' && !libraryMember()) return;
 if(s.id==='az' && (!me || TIER==='free')) return;
 if(!azNavigation) az.clear();
@@ -4482,10 +4503,50 @@ for(var p in h){ if(c===p||c.indexOf(p+' > ')===0) return true; }
 return false;
 }
 function mngSec(id){ return (DATA.sections||[]).find(function(x){return x.id===id;})||(HID_STASH||[]).find(function(x){return x.id===id;}); }
+function listingButton(id,nativeButton=false){
+ if(!adminMode()||!listingEligible(id,RESTRICTED_SECTIONS))return '';
+ var on=listingOn(DATA[LISTING_FIELD],id,RESTRICTED_SECTIONS), label='Full Access '+(on?'On':'Off');
+ var attrs=' class="mbtn listing-toggle" data-listing="'+esc(id)+'" aria-pressed="'+on+'" aria-label="'+label+': change whether Free members see the tile"';
+ return nativeButton?'<button type="button"'+attrs+'>'+label+'</button>':'<span role="button" tabindex="0"'+attrs+'>'+label+'</span>';
+}
+function manageListing(id,caller){
+ var s=mngSec(id);
+ if(!s||!adminMode()||auth.currentUser?.uid!==ADMIN_UID||!listingEligible(id,RESTRICTED_SECTIONS))return;
+ var previous=listingOn(DATA[LISTING_FIELD],id,RESTRICTED_SECTIONS), next=!previous, name=String(s.title);
+ var explain=next?'Free members will no longer see this section tile.':'Free members will see the section title and tile, but opening it will still require Full Access.';
+ mngForm('Turn Full Access '+(next?'On':'Off')+'?', '<p><strong>'+esc(name)+'</strong></p><p>'+explain+'</p><p>This does not change content access, invite codes, or passwords. If the section is hidden, it stays hidden.</p>', '<button type="button" data-x="cancel">Cancel</button><button type="button" class="mprimary" data-x="save">Save visibility</button>');
+ var body=$('ivbody'), buttons=[...body.querySelectorAll('.mfoot button')], message=$('mng-msg'), locked=false;
+ buttons[0].focus();
+ mngFoot(async action=>{
+  if(locked)return;
+  if(action==='cancel'){closeItem();if(caller?.isConnected)caller.focus();return;}
+  if(action!=='save'||!adminMode()||auth.currentUser?.uid!==ADMIN_UID)return;
+  locked=true;buttons.forEach(b=>b.disabled=true);message.textContent='Saving visibility…';
+  const pub=doc(db,'site','content'), priv=doc(db,'site',PRIVATE_SECTIONS_DOC);
+  try{
+   const policy=await runTransaction(db,async tx=>{
+    if(auth.currentUser?.uid!==ADMIN_UID)throw Error('Sign in as the owner again.');
+    const current=await tx.get(pub);
+    if(!current.exists())throw Error('Site settings did not load.');
+    const stored=cleanListing(current.data()[LISTING_FIELD],RESTRICTED_SECTIONS);
+    if(listingOn(stored,id,RESTRICTED_SECTIONS)!==previous)throw Error('Visibility changed elsewhere. Refresh before trying again.');
+    const privateRows=customListingId(id)?(await tx.get(priv)).data()?.sections||[]:[];
+    const liveSection=privateRows.find(x=>x.id===id);
+    if(customListingId(id)&&(!liveSection||liveSection.title!==name||(liveSection.hidden===true)!==Boolean(HID_SECS[id])))throw Error('This private section changed. Refresh before trying again.');
+    const changed=listingState(stored,id,next,privateRows,RESTRICTED_SECTIONS);
+    tx.update(pub,{[LISTING_FIELD]:changed});return changed;
+   });
+   if(!adminMode()||auth.currentUser?.uid!==ADMIN_UID||!message.isConnected)return;
+   DATA[LISTING_FIELD]=cleanListing(policy,RESTRICTED_SECTIONS);
+   closeItem();render();$('main').querySelector('[data-listing="'+CSS.escape(id)+'"]')?.focus();
+  }catch(error){if(message.isConnected){locked=false;buttons.forEach(b=>b.disabled=false);message.textContent=error.code?'Could not save visibility. Refresh and try again.':error.message;}}
+ });
+}
 function mngRow(kind, secId, path, hidden){
 var a='data-k="'+kind+'" data-sec="'+esc(secId)+'" data-p="'+esc(path)+'"';
-if(hidden) return '<span class="mngrow"><span class="mbtn" data-mng="unhide" '+a+'>Unhide</span><span class="mbtn mdel" data-mng="del" '+a+'>Delete</span></span>';
-return '<span class="mngrow"><span class="mbtn" data-mng="ren" '+a+'>Rename</span><span class="mbtn mhide" data-mng="hide" '+a+'>Hide</span><span class="mbtn mdel" data-mng="del" '+a+'>Delete</span></span>';
+var listing=kind==='sec'?listingButton(secId):'';
+if(hidden) return '<span class="mngrow"><span class="mbtn" data-mng="unhide" '+a+'>Unhide</span><span class="mbtn mdel" data-mng="del" '+a+'>Delete</span>'+listing+'</span>';
+return '<span class="mngrow"><span class="mbtn" data-mng="ren" '+a+'>Rename</span><span class="mbtn mhide" data-mng="hide" '+a+'>Hide</span><span class="mbtn mdel" data-mng="del" '+a+'>Delete</span>'+listing+'</span>';
 }
 function subKids(secId, path){
 var sd=subsOf(secId); if(!sd) return [];
@@ -5034,7 +5095,12 @@ $('ivbody').addEventListener('click', handlePq);
 $('ivbody').addEventListener('click', handleImgTap);
 $('zoom').addEventListener('click', function(e){ if(e.target.tagName==='BUTTON'||e.target.tagName==='DIV') this.style.display='none'; });
 const mfLive=document.createElement('div');mfLive.id='mf-live';mfLive.className='mf-live';mfLive.setAttribute('role','status');document.body.append(mfLive);
+$('main').addEventListener('keydown',function(e){
+ if(e.target.matches('span[data-listing]')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();manageListing(e.target.dataset.listing,e.target);}
+});
 $('main').addEventListener('click', function(e){
+ const listingControl=e.target.closest('[data-listing]');
+ if(listingControl){e.preventDefault();manageListing(listingControl.dataset.listing,listingControl);return;}
 if(e.target.closest('[data-mf-open]')&&mfAllowed()){sub=MF_PATH;mfPage=60;term='';$('q').value='';mf.start(true);render();$('mf-title')?.focus();window.scrollTo(0,0);return;}
 if(e.target.closest('[data-mf-back]')){sub='';term='';$('q').value='';render();$('main').querySelector('[data-mf-open]')?.focus();window.scrollTo(0,0);return;}
 if(e.target.closest('[data-mf-retry]')){mf.start(true);void mfPaintList();return;}
@@ -5072,7 +5138,7 @@ if(sr){ var sd = subsOf(sec); if(sd){ sub = sr.getAttribute('data-subtitle2') ? 
 var r = e.target.closest('.row'); if(!r) return;
 var secId = r.getAttribute('data-sec'), idx = +r.getAttribute('data-i');
 var s = (DATA.sections||[]).find(function(x){return x.id===secId});
-var it = s && allItems(s)[idx];
+var it = s && !(TIER==='free'&&(s.listingPreview||RESTRICTED_SECTIONS[s.id]===1)) && allItems(s)[idx];
 if(it && it.link && it.url){ window.open(it.url, '_blank', 'noopener'); return; }
 openItem(secId, idx);
 });
