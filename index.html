@@ -5308,6 +5308,11 @@ msg.textContent='If this email has an account, a reset link is on its way. Check
 /* auth */
 var mode = 'in';
 function setMode(m){
+if(mode!=='up' && m==='up'){
+  $('em').value = '';
+  $('pw').value = '';
+}
+$('pw').autocomplete = m==='up' ? 'new-password' : 'current-password';
 mode = m;
 $('tab-in').className = m==='in'?'on':'';
 $('tab-up').className = m==='up'?'on':'';
