@@ -621,6 +621,7 @@ setTimeout(window.__hideLoader,10000);
 <script type="module">
 import {makeFavorites,favoriteQuestionId,questionStemKey,FAVORITES_PROFILE_KEY} from "./mcq-favorites.js?v=1";
 import {createAz} from "./az-see.js?v=topic-index-1";
+import {topicsFromParts as azTopicsFromParts,topicText as azTopicText,changeTopic as changeAzTopic} from "./az-entry-edit.js?v=1";
 import {mountTopicLetters,drawTopicResults} from "./topic-index.js?v=1";
 import {makeVipExamClient,randomSubset,vipCandidate} from './online-vip.js?v=1';
 import {makeLiveTest,planLiveTileRemoval} from './live-test.js?v=multi-exam-1';
@@ -642,6 +643,7 @@ try {
 } catch (e) { console.warn('App Check could not initialize.'); }
 var auth = getAuth(app), db = getFirestore(app), storage = getStorage(app);
 var $ = function(i){return document.getElementById(i)};
+var AZ_DELETED_LETTERS=new Set();
 var STATIC = {}, DATA = null, sec = 'all', term = '', me = null, view = 'home', TIER = null, sub = '';
 var SUBS=null, SUB_RENAMES={}, HIDDEN_SUBS={}, HID_SECS=null, HID_POS={};
 var MANAGE=false; // A fresh page always opens in browse mode.
@@ -854,8 +856,8 @@ var mn=[];
 res.forEach(function(d){ if(d&&d.section==='mnemonics') mn.push({title:d.title,body:d.body,_file:d._file}); });
 if(mn.length) STATIC.mnemonics=mn;
 var azl=[];
-res.forEach(function(d){ if(d&&d.section==='az'){ var ex=azl.find(function(z){return z.title===d.title}); if(ex){ ex.body+='\n\n---\n\n'+d.body; } else azl.push({title:d.title,body:d.body,_file:d._file}); } });
-if(azl.length){ azl.sort(function(a,b){return a.title<b.title?-1:1}); STATIC.az=azl; }
+res.forEach(function(d){ if(d&&d.section==='az'&&!d.azDeleted&&!AZ_DELETED_LETTERS.has(d.title)){ var part={file:d._file,body:d.body}, ex=azl.find(z=>z.title===d.title); if(ex){ex.body+='\n\n---\n\n'+d.body;ex.azParts.push(part);} else azl.push({title:d.title,body:d.body,_file:d._file,azParts:[part]}); } });
+azl.sort(function(a,b){return a.title<b.title?-1:1}); STATIC.az=azl;
 var s10=[];
 res.forEach(function(d){ if(d&&d.section==='summary10') s10.push({title:d.title,body:d.body,sub:d.sub||'',_file:d._file}); });
 if(s10.length) STATIC.summary10=s10;
@@ -872,7 +874,7 @@ var key = 'data-'+f.replace(/\.json$/,'');
 return idbGet('df:'+key).then(function(cached){
 var has = cached !== undefined && cached !== null;
 if(has && useCache) return cached;
-if(has && fresh){ stale = true; if(f.startsWith('mcq-'))studyUnconfirmed=true; return cached; }
+if(has && fresh && !/^az-/.test(f)){ stale = true; if(f.startsWith('mcq-'))studyUnconfirmed=true; return cached; }
 /* version changed: check only the 1-read media meta; re-download chunks only if this file's size/chunks changed */
 return getDoc(doc(db,'media',key)).catch(function(){ return null; }).then(function(ms){
 var m = (ms && ms.exists()) ? ms.data() : null;
@@ -3207,6 +3209,7 @@ if(!loadingUid || loadingUid!==me?.uid || loadingUid!==auth.currentUser?.uid)ret
 var rr=result[0], pr=result[1];
 var s = rr[0], rs = rr[1];
 summaryAvailable=!!rs?.exists();
+var azDeleted=rs?.data?.()?.azDeletedLetters;AZ_DELETED_LETTERS=new Set(Array.isArray(azDeleted)?azDeleted.filter(x=>/^[A-Z]$/.test(x)):[]);
 TIP_ENTRY_SCOPE=isAdm&&s.exists()?tipEntryScope(s.data()):null;
 if(isAdm&&s.exists()&&s10Loaded){S10BASE=s10Revision(s.data(),s10Loaded.manifest,s10Loaded.chunks);S10BLOCKED=false;}
 DATA = s.exists() ? s.data() : {title:"Doha's anesthesiology", sections:[]};
@@ -3329,7 +3332,20 @@ if(s.id==='mcq')mfMountRegular($('ivbody'),it);
 resolveMediaIn($('ivbody'));
 $('ivbody').style.maxWidth = it.pdf ? '980px' : '';
 if(it.pdf){ var pv=document.createElement('div'); pv.className='pdfv'; $('ivbody').appendChild(pv); pdfView(it,pv); }
-if(s.id==='az'){ az.open($('ivbody'),it.title,idx,allItems(s)); if(az.hasBack())$('ivback').onclick=az.back; }
+if(s.id==='az'){
+ var root=$('ivbody'), letters=allItems(s);
+ az.open(root,it.title,idx,letters);if(az.hasBack())$('ivback').onclick=az.back;
+ if(adminMode()&&/^[A-Z]$/.test(it.title)){
+  var box=root.querySelector('#az-find')?.parentElement;
+  if(!box){box=document.createElement('div');root.prepend(box);}
+  azEntryControls(root,[...root.children].filter(x=>x.id.startsWith('az-'+it.title.toLowerCase()+'-entry-')),it.title,idx,letters,box);
+ }
+ if(azCanImportLinks(s,it)){
+  var linkTools=document.createElement('div');linkTools.className='admdel';
+  var sourceImport=document.createElement('button');sourceImport.type='button';sourceImport.className='amedit az-link-import';sourceImport.textContent='Import source links';sourceImport.addEventListener('click',()=>azOpenLinkImport(s,it));linkTools.append(sourceImport);root.append(linkTools);
+ }
+ return;
+}
 if(it.calc){ CALCS.bind($('ivbody')); return; }
 if(adminMode()&&['summary10','tips'].includes(s.id)&&!it._file&&!it.quizset&&(s.items||[]).includes(it)){
 s10EntryActions(s,it);
@@ -4672,6 +4688,119 @@ Object.keys(patch).forEach(function(k){ it[k]=patch[k]; });
 await setDoc(doc(db,'site','content'), {updated: serverTimestamp()}, {merge:true});
 await syncDataVer();
 }
+function azExpectedFiles(letter){return STUDY_JSON.filter(f=>new RegExp('^az-'+letter.toLowerCase()+'(?:[0-9]+)?\\.json$').test(f));}
+function azStoredParts(it){
+ if(!it||!/^[A-Z]$/.test(it.title)||!Array.isArray(it.azParts))return null;
+ var names=azExpectedFiles(it.title);return names.length&&names.length===it.azParts.length&&names.every((f,i)=>f===it.azParts[i].file)?it.azParts:null;
+}
+function azMediaRefs(file){
+ var key='data-'+file.replace(/\.json$/,'');
+ return {key,meta:doc(db,'media',key),chunk:i=>doc(db,'media',key,'chunks',String(i).padStart(4,'0'))};
+}
+async function azReadPart(get,part,letter){
+ var refs=azMediaRefs(part.file), m=(await get(refs.meta)).data();
+ if(!m||m.mime!=='application/json'||!Number.isSafeInteger(m.chunks)||m.chunks<1||m.chunks>5||!Number.isSafeInteger(m.size)||m.size<1||m.size>4*1024*1024)throw Error('A letter file is missing or in an unexpected format. Nothing was saved.');
+ var bytes=new Uint8Array(m.size),off=0,cs=await Promise.all(Array.from({length:m.chunks},(_,i)=>get(refs.chunk(i))));
+ for(var i=0;i<cs.length;i++){
+  var c=cs[i].data(),b=c?.d?.toUint8Array();
+  if(c?.i!==i||!b?.length||off+b.length>bytes.length)throw Error('A letter file is incomplete. Nothing was saved.');
+  bytes.set(b,off);off+=b.length;
+ }
+ if(off!==bytes.length)throw Error('A letter file is incomplete. Nothing was saved.');
+ var saved=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(bytes));
+ if(saved.section!=='az'||saved.title!==letter||typeof saved.body!=='string')throw Error('This file does not match the selected letter. Nothing was saved.');
+ return {refs,m,saved};
+}
+function azWritePart(tx,live,next,revision){
+ var b=new TextEncoder().encode(JSON.stringify(next)), step=900*1024, chunks=Math.max(1,Math.ceil(b.length/step));
+ if(b.length>4*1024*1024)throw Error('This edit would make the letter file too large. Shorten the text.');
+ for(var i=0;i<chunks;i++)tx.set(live.refs.chunk(i),{i,d:Bytes.fromUint8Array(b.slice(i*step,(i+1)*step))});
+ for(var j=chunks;j<live.m.chunks;j++)tx.delete(live.refs.chunk(j));
+ tx.update(live.refs.meta,{size:b.length,chunks,revision});
+}
+var AZ_EDIT_BUSY=false;
+async function azCommitEntry(it,parts,span,action,value){
+ if(AZ_EDIT_BUSY||!adminMode()||me.uid!==auth.currentUser?.uid)throw Error('Open Edit mode and refresh before changing this letter.');
+ if(!azStoredParts(it)||!azExpectedFiles(it.title).every((f,i)=>f===parts[i]?.file))throw Error('Refresh this letter before editing.');
+ var affected=action==='letter'?parts:parts.filter(x=>x.file===span?.file);
+ if(!affected.length)throw Error('Could not find the selected topic. Nothing was saved.');
+ var owner=me.uid, revision=crypto.randomUUID(), site=doc(db,'site','content'), restricted=doc(db,'site','restricted');
+ AZ_EDIT_BUSY=true;
+ try{
+  var out=await runTransaction(db,async tx=>{
+   var [published,...live]=await Promise.all([tx.get(restricted),...affected.map(p=>azReadPart(r=>tx.get(r),p,it.title))]);
+   if(me?.uid!==owner||auth.currentUser?.uid!==owner||!adminMode())throw Error('Admin access changed. Nothing was saved.');
+   var deleted=published.data()?.azDeletedLetters??[];
+   if(!published.exists()||!Array.isArray(deleted)||deleted.some(x=>!(/^[A-Z]$/.test(x)))||deleted.includes(it.title))throw Error('This letter is no longer available. Refresh the page.');
+   if(live.some((row,i)=>row.saved.azDeleted===true||row.saved.body!==affected[i].body))throw Error('This letter changed on another page. Nothing was saved. Refresh before editing.');
+   var changed=live.map((row,i)=>{
+    var next=action==='letter'?{section:'az',title:it.title,body:'',azDeleted:true}:{...row.saved,body:changeAzTopic(row.saved.body,span,action,value)};
+    azWritePart(tx,row,next,revision);return {file:affected[i].file,body:next.body};
+   });
+   if(action==='letter')tx.update(restricted,{azDeletedLetters:[...deleted,it.title].sort()});
+   tx.update(site,{updated:serverTimestamp()});return changed;
+  });
+  var reads=await Promise.all(out.map(p=>azReadPart(getDocFromServer,p,it.title)));
+  if(reads.some((row,i)=>row.m.revision!==revision||row.saved.body!==out[i].body||(action==='letter'&&row.saved.azDeleted!==true)))throw Error('Could not verify the save. Refresh and check before trying again.');
+  if(action==='letter'){
+   var mark=(await getDocFromServer(restricted)).data()?.azDeletedLetters;
+   if(!Array.isArray(mark)||!mark.includes(it.title))throw Error('Could not verify the removal. Refresh before trying again.');
+   AZ_DELETED_LETTERS=new Set(mark.filter(x=>/^[A-Z]$/.test(x)));
+   STATIC.az=(STATIC.az||[]).filter(x=>x.title!==it.title);
+  }else{
+   it.azParts=parts.map(p=>out.find(row=>row.file===p.file)||p);
+   it.body=it.azParts.map(p=>p.body).join('\n\n---\n\n');
+  }
+  await Promise.all(out.flatMap(p=>{var key=azMediaRefs(p.file).key;return [idbDel('df:'+key),idbDel('dm:'+key)];}));
+  await idbDel('dfver');DATA.updated=new Date();
+ }finally{AZ_EDIT_BUSY=false;}
+}
+function azEntryManage(s,it,span,action,count){
+ if(!adminMode()||s.id!=='az')return;
+ var parts=azStoredParts(it), full=action==='letter', edit=action==='edit', inFlight=false, finished=false;
+ var part=!full&&parts?.find(x=>x.file===span.file), title=full?'Letter '+it.title:span.title;
+ var copy='<p><b>'+esc(title)+'</b></p>';
+ if(edit)copy+='<label for="az-entry-title">Topic title</label><input class="in" id="az-entry-title" maxlength="500"><label for="az-entry-text">Topic text</label><textarea class="in" id="az-entry-text" rows="14"></textarea><p class="hint">This topic stays under the same letter. Other topics are unchanged.</p>';
+ else copy+=full?'<p>Permanently deletes letter <b>'+esc(it.title)+'</b> and all '+count+' displayed topics under it, including every part of the letter. Other letters stay.</p>':'<p>Permanently deletes only this topic. The letter and all its other topics stay.</p>';
+ if(full)copy+='<label for="az-entry-confirm">Type '+esc(it.title)+' to confirm</label><input class="in" id="az-entry-confirm" maxlength="1" autocomplete="off">';
+ mngForm(edit?'Edit this topic':full?'Delete entire letter?':'Delete this topic?',copy,'<button type="button" data-x="cancel">Cancel</button><button type="button" class="'+(edit?'mprimary':'mdanger')+'" data-x="commit">'+(edit?'Save changes':full?'Delete entire letter':'Delete topic')+'</button>');
+ var msg=$('mng-msg'),b=$('ivbody').querySelector('[data-x="commit"]'), confirm=$('az-entry-confirm');msg.setAttribute('role','status');
+ if(edit){$('az-entry-title').value=span.title;$('az-entry-text').value=part?azTopicText(part.body,span):'';$('az-entry-title').focus({preventScroll:true});}
+ if(!parts||(!full&&!part)){b.disabled=true;msg.textContent='Not all of this letter loaded. Refresh before making changes.';}
+ else if(confirm){b.disabled=true;confirm.addEventListener('input',()=>{if(!inFlight&&!finished)b.disabled=confirm.value.trim().toUpperCase()!==it.title;});confirm.focus({preventScroll:true});}
+ function reopen(){var i=allItems(s).indexOf(it);if(i<0){closeItem();return;}openItem('az',i);if(span){var target=az.entries(it)[span.ordinal];if(target)az.jumpTo(target);}}
+ $('ivback').onclick=()=>{if(!inFlight)reopen();};
+ mngFoot(async key=>{
+  if(inFlight)return;if(key==='cancel'){reopen();return;}if(finished||b.disabled)return;
+  var values=edit?{title:$('az-entry-title').value,body:$('az-entry-text').value}:null;
+  if(edit){try{if(changeAzTopic(part.body,span,action,values)===part.body){msg.textContent='No changes to save.';return;}}catch(e){msg.textContent=e.message;return;}}
+  if(full&&confirm.value.trim().toUpperCase()!==it.title)return;
+  inFlight=true;b.disabled=true;msg.textContent=edit?'Saving…':'Deleting…';
+  try{
+   await azCommitEntry(it,parts,span,action,values);inFlight=false;finished=true;
+   if(full){$('ivback').onclick=null;closeItem();render();return;}
+   render();reopen();var n=document.createElement('p');n.setAttribute('role','status');n.textContent=edit?'Topic updated.':'Topic deleted.';$('ivbody').prepend(n);
+  }catch(e){inFlight=false;finished=true;msg.textContent=e.message;}
+ });
+}
+function azEntryControls(root,heads,letter,current,items,box){
+ if(!adminMode())return;
+ var it=items[current],s=(DATA?.sections||[]).find(x=>x.id==='az'),parts=azStoredParts(it);
+ if(!s||!it)return;
+ function row(){var b=document.createElement('div');b.className='admdel entryactions';b.setAttribute('role','group');return b;}
+ function button(b,text,aria,fn,danger){var n=document.createElement('button');n.type='button';n.className=danger?'amdel':'amedit';n.textContent=text;n.setAttribute('aria-label',aria);n.addEventListener('click',fn);b.append(n);}
+ var full=row();full.setAttribute('aria-label','Manage letter '+letter);button(full,'Delete entire letter','Delete entire letter '+letter,()=>azEntryManage(s,it,null,'letter',heads.length),true);box.append(full);
+ if(!parts)return;
+ var topics=azTopicsFromParts(parts), template=document.createElement('template');
+ if(topics.length!==heads.length||topics.some((x,i)=>{template.innerHTML=inline('**'+x.title+'**');return template.content.textContent!==heads[i].textContent;}))return;
+ heads.forEach((h,i)=>{
+  var span={...topics[i],ordinal:i},next=heads[i+1]?.previousElementSibling,actions=row();
+  actions.setAttribute('aria-label','Manage topic '+h.textContent);
+  button(actions,'Edit','Edit topic '+h.textContent,()=>azEntryManage(s,it,span,'edit',1),false);
+  button(actions,'Delete','Delete topic '+h.textContent,()=>azEntryManage(s,it,span,'delete',1),true);
+  if(next?.tagName==='HR')root.insertBefore(actions,next);else root.append(actions);
+ });
+}
 // Source-only text import for large, single-file A to Z letters.
 var AZ_IMPORT_LIMIT=900*1024;
 function azCanImportLinks(s,it){
@@ -4716,7 +4845,7 @@ tx.update(chunk,{d:Bytes.fromUint8Array(next)});
 tx.update(meta,{size:next.length,revision:revision});
 tx.update(site,{updated:serverTimestamp()});
 });
-it.body=after;
+it.body=after;if(it.azParts?.length===1)it.azParts=[{file:it._file,body:after}];
 await Promise.all([idbDel('df:'+key),idbDel('dm:'+key)]);
 }
 function azOpenLinkImport(s,it){
