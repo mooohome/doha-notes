@@ -628,12 +628,13 @@ import {makeLiveTest,planLiveTileRemoval} from './live-test.js?v=multi-exam-1';
 import {makeCourses} from './live-courses.js?v=1';
 import {LISTING_FIELD, cleanListing, listingOn, syncPrivateListing, lockedPreviews} from './section-listing.js?v=1';
 import {EPOCH, CRQ_GENERAL, PRIVATE_TOKEN, sectionEligible, customAudienceId, exactSection, planAudience} from './section-audience.js?v=1';
+import {STUDY_POLICY, STUDY_GUARD, emptyStudyPolicy, studySupported, studyGeneral, parseStudyPolicy, planStudyAccess, safeSummaryRows, safeAzBody, safeMcqFile} from './study-audience.js?v=1';
 import {makeVIP,vipReviewHtml} from './vip.js?v=8';
 import {makeVipJournals,journalStore} from './vip-journals.js?v=6';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { initializeAppCheck, getToken as getAppCheckToken, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, sendPasswordResetEmail, reauthenticateWithCredential, updatePassword, EmailAuthProvider, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, getDocFromServer, setDoc, collection, getDocs, addDoc, updateDoc, deleteDoc, query, orderBy, Bytes, serverTimestamp, onSnapshot, runTransaction, arrayUnion, arrayRemove } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, getDoc, getDocFromServer, setDoc, collection, getDocs, getDocsFromServer, addDoc, updateDoc, deleteDoc, query, orderBy, Bytes, serverTimestamp, onSnapshot, runTransaction, arrayUnion, arrayRemove } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 import { getStorage, ref as sref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js';
 
@@ -650,7 +651,8 @@ var AZ_DELETED_LETTERS=new Set();
 var STATIC = {}, DATA = null, sec = 'all', term = '', me = null, view = 'home', TIER = null, sub = '';
 var SUBS=null, SUB_RENAMES={}, HIDDEN_SUBS={}, HID_SECS=null, HID_POS={};
 var MANAGE=false; // A fresh page always opens in browse mode.
-function isRestrictedSection(id){return !!RESTRICTED_SECTIONS[id] && !(id==='crqs' && DATA[CRQ_GENERAL]===true);}
+function storageRestrictedSection(id){return !!RESTRICTED_SECTIONS[id] && !(id==='crqs' && DATA?.[CRQ_GENERAL]===true);}
+function isRestrictedSection(id){return storageRestrictedSection(id) && !studyReadable(id);}
 var RESTRICTED_SECTIONS = {crqs:1, summary10:1, mcq:1, picquiz:1, videos:1, topics:1, sound:1, calculators:1, az:1, tips:1, library:1};
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function inline(s){
@@ -737,10 +739,10 @@ return URL.createObjectURL(new Blob([buf],{type: meta.mime}));
 })();
 return blobCache[key];
 }
-async function loadJsonMedia(key, pre){
+async function loadJsonMedia(key, pre, fromServer=false){
 var meta = pre || (await getDoc(doc(db,'media',key))).data();
 if(!meta) return null;
-var qs = await getDocs(query(collection(db,'media',key,'chunks'), orderBy('i')));
+var qs = await (fromServer?getDocsFromServer:getDocs)(query(collection(db,'media',key,'chunks'), orderBy('i')));
 var parts = [];
 qs.forEach(function(d){ if(d.data().i < (meta.chunks||1e9)) parts.push(d.data().d.toUint8Array()); });
 var buf = new Uint8Array(meta.size), off = 0;
@@ -861,7 +863,7 @@ res.forEach(function(d){ if(d&&d.section==='mnemonics') mn.push({title:d.title,b
 if(mn.length) STATIC.mnemonics=mn;
 var azl=[];
 res.forEach(function(d){ if(d&&d.section==='az'&&!d.azDeleted&&!AZ_DELETED_LETTERS.has(d.title)){ var part={file:d._file,body:d.body}, ex=azl.find(z=>z.title===d.title); if(ex){ex.body+='\n\n---\n\n'+d.body;ex.azParts.push(part);} else azl.push({title:d.title,body:d.body,_file:d._file,azParts:[part]}); } });
-azl.sort(function(a,b){return a.title<b.title?-1:1}); STATIC.az=azl;
+azl.sort(function(a,b){return a.title<b.title?-1:1}); if(TIER!=='free')STATIC.az=azl;
 var s10=[];
 res.forEach(function(d){ if(d&&d.section==='summary10') s10.push({title:d.title,body:d.body,sub:d.sub||'',_file:d._file}); });
 if(s10.length) STATIC.summary10=s10;
@@ -1063,7 +1065,7 @@ const COURSES=makeCourses({endpoint:LVT_ENDPOINT,user:()=>auth.currentUser,appPr
 });
 function coursePlaceholder(row){return row?.title==='Will be online when the course is active'&&!row.url&&!row.link&&!row._file&&!row.quizset&&!row.images?.length&&(!row.body||row.body.trim()===row.title);}
 function listedForMember(s){
- return TIER!=='free'||s.listingPreview||(s.id==='crqs'&&!isRestrictedSection(s.id))||!listingOn(DATA[LISTING_FIELD],s.id,RESTRICTED_SECTIONS);
+ return TIER!=='free'||s.listingPreview||!isRestrictedSection(s.id)||!listingOn(DATA[LISTING_FIELD],s.id,RESTRICTED_SECTIONS);
 }
 function sectionMenuOrder(sections){
 sections=sections.filter(s=>!lvtTileHidden(s)&&listedForMember(s));
@@ -1110,7 +1112,7 @@ if(EO_CONTROL.deleted&&eoIsSection(s))return;
 var liveEdit=adminMode()&&s.id===LVT_ID&&lvtEnabledForView();
 if(examEdit||liveEdit)h+='<div class="eo-edit-tile">';
 var n=allItems(s).length + (s.id==='mybooks' && s.title==='Podcast' && podcastCardValid(DATA.podcastCard) ? 1 : 0) + (String(s.title||"").replace(/[\u2018\u2019]/g,"'")==="Doha's Triangles" ? 1 : 0);
-h+='<button class="tile" data-sec="'+esc(s.id)+'"><span class="tico">'+(String(s.title||"").replace(/[\u2018\u2019]/g,"'")==="Doha's Triangles"?'<img src="data:image/webp;base64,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" width="40" height="38" alt="" style="display:block;border-radius:9px">':String(s.title||"").trim()==="Relax"?'<img src="data:image/webp;base64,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" width="40" height="40" alt="" style="display:block;border-radius:9px">':secIcon(s))+'</span><span class="tname">'+esc(s.title)+'</span><span class="tcount">'+(s.id===LVT_ID?'Quiz':s.id==='dohacourses'?'Live Courses':locked?'Full access':n+(n===1?' item':' items'))+'</span>'+fullAccessTileBadge(s)+(adminMode()&&s.id==='vipmcq'?'<span class="full-tag">Admin only</span>':'')+(adminMode()&&!examEdit&&!liveEdit?mngRow('sec',s.id,'',false):'')+'</button>';
+h+='<button class="tile" data-sec="'+esc(s.id)+'"><span class="tico">'+(String(s.title||"").replace(/[\u2018\u2019]/g,"'")==="Doha's Triangles"?'<img src="data:image/webp;base64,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" width="40" height="38" alt="" style="display:block;border-radius:9px">':String(s.title||"").trim()==="Relax"?'<img src="data:image/webp;base64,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" width="40" height="40" alt="" style="display:block;border-radius:9px">':secIcon(s))+'</span><span class="tname">'+esc(s.title)+'</span><span class="tcount">'+(s.id===LVT_ID?'Quiz':s.id==='dohacourses'?'Live Courses':locked?'Full access':TIER==='free'&&studyReadable(s.id)&&STUDY_LOAD[s.id]!=='ready'?'Open to load':n+(n===1?' item':' items'))+'</span>'+fullAccessTileBadge(s)+(adminMode()&&s.id==='vipmcq'?'<span class="full-tag">Admin only</span>':'')+(adminMode()&&!examEdit&&!liveEdit?mngRow('sec',s.id,'',false):'')+'</button>';
 if(examEdit)h+=eoManageHtml(s)+'</div>';
 if(liveEdit)h+=lvtControls(s)+'</div>';
 });
@@ -2238,7 +2240,7 @@ function mountPodcastSetup(form){
   });
 }
 let topicUid=null, topicStatus='loading', topicSelected='', topicCurrentPage=1, topicReturn=null, summaryByCategory=false;
-function topicCanBrowse(){return !!me&&topicUid===me.uid&&TIER==='full'&&!HID_SECS?.summary10;}
+function topicCanBrowse(){return !!me&&topicUid===me.uid&&(TIER==='full'||(studyReadable('summary10')&&STUDY_LOAD.summary10==='ready'))&&!HID_SECS?.summary10;}
 function topicEntries(){
   const s=(DATA.sections||[]).find(x=>x.id==='summary10');
   if(!s||!topicCanBrowse())return [];
@@ -2332,6 +2334,9 @@ var eoHere = TIER==='full' && view==='list' && !t && (DATA.sections||[]).some(fu
 if(!eoHere && EO) eoReset();
 $('nav').style.setProperty('--hh', document.querySelector('header').offsetHeight+'px');
 $('nav').style.top=document.querySelector('header').offsetHeight+'px';
+if(TIER==='free'&&view==='list'&&studyReadable(sec)&&STUDY_LOAD[sec]!=='ready'){
+ const current=sec,s=studyLibrarySection(sec); if(s){studyFreeRows(current);$('main').innerHTML='<h2>'+esc(s.title)+'</h2><p role="status" class="empty">'+(STUDY_LOAD[current]==='error'?'Could not load this section. Refresh to try again.':'Loading this section…')+'</p>';return;}
+}
 if(topicIndexHere()){ $('main').replaceChildren(); renderTopicIndex(); return; }
 if(view==='about' && !t){ $('main').innerHTML='<section class="info-panel" aria-labelledby="about-heading"><h2 id="about-heading" hidden>About</h2><p><span class="about-wordmark" aria-hidden="true">Doha’s</span>Doha’s anesthesiology is a free, non-profit educational project for anesthesia, critical care, and pain medicine. It is made for everyone interested in these fields: residents, fellows, specialists, consultants and anyone eager to learn. You are welcome to use and share the content, with credit to this website.</p><p class="info-note">Third-party material, including Library books, remains subject to its own copyright and license terms.</p>'+(me&&me.uid!==ADMIN_UID?'<p>If you have any queries, please <button type="button" id="ct-open" class="about-contact">contact the admin</button></p>':'')+'</section>'; renderTopicIndex(); return; }
 if(view==='home' && !t){
@@ -2432,7 +2437,7 @@ if(it.sub) return;
 n++;
 rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(vt(s,it))+'<span class="chev">&rsaquo;</span></button>';
 });
-if(s.id==='mcq'){ var totalText=MCQ_TOTAL_LOAD==='ready'?new Set(mcqPool().filter(function(q){return !subHidden('mcq',q.sub);}).map(function(q){return q.k;})).size+' questions':MCQ_TOTAL_LOAD==='partial'?'Total unavailable: some study sets did not load':'Calculating question total…'; rows = '<button class="row" data-quiz="home">Quiz<span class="cnt">Build your own quiz &rsaquo;</span></button>' + mfRootRow() + rows + '<div style="margin:14px 0 4px"><span class="beta" style="background:#0f2a3d;font-size:13px;padding:3px 10px" role="status">'+totalText+'</span></div>'; }
+if(s.id==='mcq'){ var totalText=MCQ_TOTAL_LOAD==='ready'?new Set(mcqPool().filter(function(q){return !subHidden('mcq',q.sub);}).map(function(q){return q.k;})).size+' questions':MCQ_TOTAL_LOAD==='partial'?'Total unavailable: some study sets did not load':'Calculating question total…'; rows = (TIER==='full'?'<button class="row" data-quiz="home">Quiz<span class="cnt">Build your own quiz &rsaquo;</span></button>' + mfRootRow():'') + rows + '<div style="margin:14px 0 4px"><span class="beta" style="background:#0f2a3d;font-size:13px;padding:3px 10px" role="status">'+totalText+'</span></div>'; }
 if(s.id==='vipmcq' && V.isAdmin()){
 rows='<button class="row" data-vip-quiz>VIP Quiz<span class="cnt">Build your own VIP quiz &rsaquo;</span></button>'+rows;
 if(adminMode() && !items.length)rows+='<button type="button" class="mngadd" data-vip-import>Import VIP bank</button>';
@@ -3054,6 +3059,7 @@ var expected=await runTransaction(db,async tx=>{
   var x=await s10Snapshot(ref=>tx.get(ref));
   s10AssertRevision(review,x.content,x.manifest,x.chunks);
   var plan=s10PlanEntry(x.chunks,target,action,value,destinations);
+  if(action==='edit'&&x.content[STUDY_GUARD]&&studyGeneral(parseStudyPolicy((await tx.get(studyPolicyRef())).data()),'summary10')&&!safeSummaryRows(plan.items))throw Error('Summaries with protected media need a separate review.');
   tx.update(s10ChunkRef(plan.n),{items:plan.items});
   tx.update(x.refs[0],{updated:serverTimestamp()});
   var chunks=x.chunks.map(c=>c.n===plan.n?{...c,items:plan.items}:c);
@@ -3170,12 +3176,12 @@ return setDoc(doc(db,'site','vipmcq'),{items:changed.items||[],subs:SUBS.vipmcq}
 if(changed && privateSectionId(changed.id)) return savePrivateSections();
 var ALLS=(DATA.sections||[]).concat(HID_STASH.filter(function(h){ return !(DATA.sections||[]).some(function(x){return x.id===h.id}); })).filter(function(s){return !privateSectionId(s.id);});
 var subsOut = Object.assign({}, (SUBS||SUBSECTIONS)); delete subsOut.vipmcq;
-var free = {title: DATA.title, updated: serverTimestamp(), subs: subsOut, renames: SUB_RENAMES, hiddenSecs: Object.keys(HID_SECS||HIDDEN_SECTIONS).filter(function(id){return !privateSectionId(id);}), hiddenSubs: HIDDEN_SUBS, sections: ALLS.filter(function(x){ return x.id!=='mybooks' && x.id!=='vipmcq'; }).map(function(x){ return isRestrictedSection(x.id) ? {id:x.id, title:x.title, items:[]} : x; })};
+var free = {title: DATA.title, updated: serverTimestamp(), subs: subsOut, renames: SUB_RENAMES, hiddenSecs: Object.keys(HID_SECS||HIDDEN_SECTIONS).filter(function(id){return !privateSectionId(id);}), hiddenSubs: HIDDEN_SUBS, sections: ALLS.filter(function(x){ return x.id!=='mybooks' && x.id!=='vipmcq'; }).map(function(x){ return storageRestrictedSection(x.id) ? {id:x.id, title:x.title, items:[]} : x; })};
 var s10s = ALLS.find(function(x){ return x.id==='summary10'; }), s10items = s10s ? (s10s.items||[]) : [], s10sig = JSON.stringify(s10items);
 var needS10 = (s10sig!==S10SIG) || (s10items.length>0 && !S10CH), parts = [], cur = [], csz = 0, enc = new TextEncoder();
 if(needS10){ s10items.forEach(function(it){ var b = enc.encode(JSON.stringify(it)).length + 8; if(cur.length && csz+b>650000){ parts.push(cur); cur=[]; csz=0; } cur.push(it); csz+=b; }); if(cur.length) parts.push(cur); }
 var nCh = needS10 ? parts.length : S10CH;
-var rest = {sections: ALLS.filter(function(x){ return isRestrictedSection(x.id); }).map(function(x){ return x.id==='summary10' ? {id:x.id, title:x.title, items:[], chunks:nCh} : {id:x.id, title:x.title, items:x.items||[]}; })};
+var rest = {sections: ALLS.filter(function(x){ return storageRestrictedSection(x.id); }).map(function(x){ return x.id==='summary10' ? {id:x.id, title:x.title, items:[], chunks:nCh} : {id:x.id, title:x.title, items:x.items||[]}; })};
 var summaryEdit=(changed?.id==='summary10');
 var mb=(DATA.sections||[]).find(x=>x.id==='mybooks');
 return s10Run(async()=>{
@@ -3190,9 +3196,12 @@ var content=cs.data(), restricted=rs.data(), manifest=s10Manifest(restricted), n
 if(content[EPOCH]!==reviewedEpoch)throw Error('Section access changed. Refresh before saving.');
 if(summaryEdit){
   var chunks=await s10ReadChunks(ref=>tx.get(ref),manifest);
+  var policy=parseStudyPolicy((await tx.get(studyPolicyRef())).data()), summaryIsGeneral=studyGeneral(policy,'summary10');
+  if(summaryIsGeneral&&!safeSummaryRows(s10items))throw Error('General summaries cannot include protected media.');
   s10AssertRevision(review,content,manifest,chunks);
   nextManifest=stagedSections.find(x=>x.id==='summary10')||null;
   nextChunks=needS10?stagedParts.map((items,n)=>({n,items})):chunks;
+  if(summaryIsGeneral&&policy.summaryChunks!==(nextManifest?.chunks||0))tx.update(studyPolicyRef(),{summaryChunks:nextManifest?.chunks||0});
   if(needS10){
     nextChunks.forEach((c,i)=>tx.set(s10ChunkRef(i),c));
     for(var i=nextChunks.length;i<chunks.length;i++)tx.delete(s10ChunkRef(i));
@@ -3202,7 +3211,7 @@ var nextContent=summaryEdit?s10KeepScope(content,stagedFree):s10KeepScope(staged
 var nextRestricted=summaryEdit?{...restricted,sections:s10RestoreManifest(restricted.sections,nextManifest)}:{...restricted,sections:s10RestoreManifest(stagedSections,manifest)};
 // Keep the member Podcast card through unrelated content and Summary saves.
 if(Object.prototype.hasOwnProperty.call(content,'podcastCard')) nextContent.podcastCard=content.podcastCard;
-for(const k of [LISTING_FIELD,EPOCH,CRQ_GENERAL])if(Object.hasOwn(content,k))nextContent[k]=content[k];
+for(const k of [LISTING_FIELD,EPOCH,CRQ_GENERAL,STUDY_GUARD])if(Object.hasOwn(content,k))nextContent[k]=content[k];
 if(content.liveTestRemoved===true)Object.assign(nextContent,planLiveTileRemoval(nextContent,LVT_ID));
 tx.set(refs[0],{...nextContent,updated:serverTimestamp()});
 tx.set(refs[1],nextRestricted);
@@ -3214,7 +3223,7 @@ DATA.updated=new Date();await syncDataVer();
 });
 }
 function loadContent(){
-const loadingUid=me?.uid; let summaryAvailable=false; topicStatus='loading';
+const loadingUid=me?.uid; let summaryAvailable=false; topicStatus='loading'; const studyRead=reloadStudyPolicy();
 EO_BANK_READY=false; EO_PRIVATE_POOL=null; MCQ_TOTAL_LOAD='pending'; EO_BUILDER_STUDY_REV=0; mfRoundBank=null;
 var isAdm = !!(me && me.uid===ADMIN_UID);
 var s10Loaded=null;S10BASE=null;
@@ -3241,9 +3250,9 @@ if(isAdm) reads.push(getDoc(doc(db,'site','mybooks')).catch(function(){ return n
 if(isAdm) reads.push(getDoc(doc(db,'site','vipmcq')).catch(function(){ return null; }));
 privateSectionsReady=false;
 var privateRead=(TIER==='full') ? getDocFromServer(doc(db,'site',PRIVATE_SECTIONS_DOC)).catch(function(){ return null; }) : Promise.resolve(null);
-return Promise.all([Promise.all(reads), privateRead]).then(function(result){
+return Promise.all([Promise.all(reads), privateRead, studyRead]).then(function(result){
 if(!loadingUid || loadingUid!==me?.uid || loadingUid!==auth.currentUser?.uid)return;
-var rr=result[0], pr=result[1];
+var rr=result[0], pr=result[1]; studyReset(result[2]);
 var s = rr[0], rs = rr[1];
 summaryAvailable=!!rs?.exists();
 var azDeleted=rs?.data?.()?.azDeletedLetters;AZ_DELETED_LETTERS=new Set(Array.isArray(azDeleted)?azDeleted.filter(x=>/^[A-Z]$/.test(x)):[]);
@@ -3294,7 +3303,7 @@ topicUid=loadingUid;
 var _ver = (DATA.updated && DATA.updated.toMillis) ? DATA.updated.toMillis() : 0;
 render();
 return loadStatic(_ver, function(fn){ clearTimeout(window.__ptm); window.__ptm=setTimeout(function(){ var iv=document.getElementById('itemview'); if(iv && iv.style.display==='block') return; try{ if(loadingUid===me?.uid){ fn(); render(); } }catch(e){} }, 700); });
-}).then(function(){ if(!loadingUid||loadingUid!==me?.uid||loadingUid!==auth.currentUser?.uid)return; clearTimeout(window.__ptm); topicStatus=summaryAvailable?'ready':'partial'; EO_BANK_READY=(TIER==='full'); render(); try{ performance.mark('content-ready'); }catch(e){} }).catch(function(){
+}).then(function(){ if(!loadingUid||loadingUid!==me?.uid||loadingUid!==auth.currentUser?.uid)return; clearTimeout(window.__ptm); topicStatus=summaryAvailable||STUDY_LOAD.summary10==='ready'?'ready':'partial'; EO_BANK_READY=(TIER==='full'); render(); try{ performance.mark('content-ready'); }catch(e){} }).catch(function(){
 if(!loadingUid||loadingUid!==me?.uid||loadingUid!==auth.currentUser?.uid)return;
 resetTopicIndex();
 $('main').innerHTML = '<div class="err">Could not load content.</div>';
@@ -3335,12 +3344,12 @@ var wrap=document.createElement('div'), mark=document.createElement('div');
 wrap.className='yt-education-link'; mark.className='yt-education-point'; mark.setAttribute('aria-hidden','true'); mark.textContent='👇';
 root.replaceChild(wrap,el); a.textContent='Open link'; a.target='_blank'; a.rel='noopener noreferrer'; wrap.append(mark,a);
 }
-var az=createAz({$,inline,allItems,subHidden,adminMode,openItem,closeItem,data:()=>DATA,user:()=>me,tier:()=>TIER});
+var az=createAz({$,inline,allItems,subHidden,adminMode,openItem,closeItem,data:()=>DATA,user:()=>me,tier:()=>studyReadable('az')?'full':TIER});
 function openItem(secId, idx, azNavigation){
 var s = secId==='library' && adminMode() ? mngSec(secId) : (DATA.sections||[]).find(function(x){return x.id===secId});
 if(!s || (TIER==='free'&&(s.listingPreview||isRestrictedSection(s.id))) || !allItems(s)[idx]) return;
 if(s.id==='library' && !libraryMember()) return;
-if(s.id==='az' && (!me || TIER==='free')) return;
+if(s.id==='az' && (!me || (TIER==='free'&&!studyReadable('az')))) return;
 if(!azNavigation) az.clear();
 var it = allItems(s)[idx];
 if(s.id==='library' && pearlsGroup(it)){ openPearls(it,null); return; }
@@ -3858,6 +3867,7 @@ var tipPath = $('a-tips-sub').value;
 if(!tipPath || subAllPaths('tips').indexOf(tipPath)===-1){ msg.textContent='Choose an existing Anesthesia Tips subsection.'; return; }
 item.sub = tipPath;
 }
+if(studyReadable(secId)&&(studyGroups(secId)||(secId==='summary10'&&f))){msg.textContent='This General study section cannot accept this upload. Review how the new material will be stored first.';return;}
 if(secId==='summary10'&&(S10BUSY||S10BLOCKED||!S10BASE)){msg.textContent='Refresh before saving summaries.';return;}
 var libraryAdmin=secId==='library' && adminMode();
 var replaceLibrary=libraryAdmin && $('a-library-replace').checked;
@@ -4509,14 +4519,132 @@ for(var p in h){ if(c===p||c.indexOf(p+' > ')===0) return true; }
 return false;
 }
 function mngSec(id){ return (DATA.sections||[]).find(function(x){return x.id===id;})||(HID_STASH||[]).find(function(x){return x.id===id;}); }
+let STUDY_ACCESS=emptyStudyPolicy(), STUDY_POLICY_READY=false, STUDY_LOAD={}, STUDY_SEQUENCE=0;
+const studyPolicyRef=()=>doc(db,'section-audience',STUDY_POLICY);
+const studyFiles=id=>STUDY_JSON.filter(f=>f.startsWith(id+'-'));
+function studyVersion(){return DATA?.updated?.toMillis?.()||0;}
+function studyReadable(id){return studyGeneral(STUDY_ACCESS,id);}
+function studyGroups(id){return id==='az'||id==='mcq';}
+function studyLibrarySection(id){return (DATA?.sections||[]).find(s=>s.id===id);}
+async function reloadStudyPolicy(){
+  try{const snapshot=await getDocFromServer(studyPolicyRef());return {ok:true,data:parseStudyPolicy(snapshot.data())};}
+  catch{return {ok:false,data:emptyStudyPolicy()};}
+}
+function studyReset(policy){
+  STUDY_SEQUENCE++;STUDY_ACCESS=policy.data;STUDY_POLICY_READY=policy.ok;STUDY_LOAD={};
+  if(TIER==='free'){ delete STATIC.az;delete STATIC.mcq;delete STATIC.summary10; }
+}
+function studyFreeRows(id){
+  if(TIER!=='free'||STUDY_LOAD[id])return;
+  const seq=STUDY_SEQUENCE, uid=me.uid; STUDY_LOAD[id]='loading';
+  const still=()=>seq===STUDY_SEQUENCE&&uid===me?.uid&&uid===auth.currentUser?.uid&&TIER==='free';
+  (async()=>{
+    const snapshot=await getDocFromServer(studyPolicyRef()), policy=parseStudyPolicy(snapshot.data());
+    if(!still())return;
+    if(!studyGeneral(policy,id)){
+      STUDY_ACCESS=policy;STUDY_LOAD[id]='denied';return;
+    }
+    async function current(){
+      const checked=await reloadStudyPolicy();
+      if(!still())return false;
+      if(!checked.ok)throw Error('Could not verify access');
+      STUDY_ACCESS=checked.data;
+      if(!studyGeneral(checked.data,id)){ STUDY_LOAD[id]='denied';return false; }
+      if(checked.data.revision!==policy.revision||checked.data.summaryChunks!==policy.summaryChunks)throw Error('Access changed while loading');
+      return true;
+    }
+    if(id==='summary10'){
+      const chunks=await s10ReadChunks(getDocFromServer,{chunks:policy.summaryChunks});
+      if(!chunks.every(c=>safeSummaryRows(c.items)))throw Error('Unexpected summary data');
+      if(!await current())return;
+      const s=studyLibrarySection(id);if(!s)throw Error('Missing section');
+      s.items=chunks.flatMap(c=>c.items);topicStatus='ready';
+    }else{
+      const files=studyFiles(id), data=[];
+      // Throttle a single requested bank: do not fetch all study banks at sign-in.
+      for(let offset=0;offset<files.length;offset+=12){
+        if(!still())return;
+        data.push(...await Promise.all(files.slice(offset,offset+12).map(async f=>{
+          const key='data-'+f.replace(/\.json$/,'');
+          const meta=(await getDocFromServer(doc(db,'media',key))).data();
+          if(!meta)throw Error('Missing study file');const row=await loadJsonMedia(key,meta,true);if(!row)throw Error('Missing study file');
+          return {...row,_file:f};
+        })));
+      }
+      if(!await current())return;
+      if(id==='az'){
+        const letters=new Map();
+        for(const d of data){
+          if(d.section!=='az'||!safeAzBody(d.body)||!/^[A-Z]$/.test(d.title))throw Error('Unexpected A to Z data');
+          if(d.azDeleted)continue;
+          const prior=letters.get(d.title), part={file:d._file,body:d.body};
+          if(prior){prior.body+='\n\n---\n\n'+d.body;prior.azParts.push(part);}
+          else letters.set(d.title,{title:d.title,body:d.body,_file:d._file,azParts:[part]});
+        }
+        STATIC.az=[...letters.values()].sort((a,b)=>a.title.localeCompare(b.title));
+      }else{
+        if(!data.every(safeMcqFile))throw Error('Unexpected MCQ data');
+        STATIC.mcq=data.map(d=>({title:d.title,quizset:d,sub:d.sub||(PHARM_FILES.includes(d._file)?'Pharmacology':CLIN_FILES.includes(d._file)?'Clinical anesthesia > Clinical 2':'')}));
+        MCQ_TOTAL_LOAD='ready';
+      }
+    }
+    if(still())STUDY_LOAD[id]='ready';
+  })().catch(()=>{if(still())STUDY_LOAD[id]='error';}).finally(()=>{if(still())render();});
+}
+function studyConfirm(id,caller){
+  const s=mngSec(id);
+  if(!s||!studySupported(id)||!STUDY_POLICY_READY||!adminMode()||auth.currentUser?.uid!==ADMIN_UID)return;
+  const previous=studyReadable(id), revision=STUDY_ACCESS.revision, prevEpoch=DATA[EPOCH], hidden=!!HID_SECS[id], name=s.title;
+  const explanation=previous?'This section will require Full Access and an invite code. Changing it back cannot take back copies already seen or saved.':'Any registered member will be able to read this section without an invite code.';
+  mngForm(previous?'Turn Full Access on?':'Change to General?', '<p><strong>'+esc(name)+'</strong></p><p>'+explanation+'</p><p>Hide status, passwords, exams, and all other sections stay unchanged.</p>', '<button type="button" data-x="cancel">Cancel</button><button type="button" class="mprimary" data-x="save">'+(previous?'Require Full Access':'Change to General')+'</button>');
+  const message=$('mng-msg'),buttons=[...$('ivbody').querySelectorAll('.mfoot button')];let busy=false;message.setAttribute('role','status');buttons[0].focus();
+  mngFoot(async action=>{
+    if(busy)return;
+    if(action==='cancel'){closeItem();caller?.focus();return;}
+    if(action!=='save'||!adminMode()||auth.currentUser?.uid!==ADMIN_UID)return;
+    busy=true;buttons.forEach(b=>b.disabled=true);message.textContent='Checking storage and saving access…';
+    try{
+      const live=await s10Run(()=>runTransaction(db, async tx=>{
+        const [site,rest]=s10Refs(),p=studyPolicyRef();
+        const [sa,sr,sp]=await Promise.all([site,rest,p].map(ref=>tx.get(ref)));
+        const content=sa.data(),restricted=sr.data(),policy=parseStudyPolicy(sp.data());
+        if(!adminMode()||auth.currentUser?.uid!==ADMIN_UID||!content||!restricted||content[EPOCH]!==prevEpoch||(content.hiddenSecs||[]).includes(id)!==hidden)throw Error('The site changed. Refresh before changing access.');
+        const row=exactSection(restricted.sections,id),pub=exactSection(content.sections,id);
+        if(!row||!pub||pub.title!==name||row.title!==name||!Array.isArray(row.items)||row.items.length||pub.items?.length)throw Error('This section has material outside the verified storage path. Nothing was changed.');
+        let count=0;
+        if(!previous&&id==='summary10'){
+          const manifest=s10Manifest(restricted),chunks=await s10ReadChunks(ref=>tx.get(ref),manifest);
+          if(!manifest||!chunks.every(c=>safeSummaryRows(c.items)))throw Error('Some summaries need a media review before switching to General. Nothing was changed.');
+          count=manifest.chunks;
+        }
+        if(!previous&&id==='az'){
+          const files=studyFiles(id), records=await Promise.all(files.map(file=>azReadPart(ref=>tx.get(ref),{file},file.match(/^az-([a-z])/)[1].toUpperCase())));
+          if(!records.every(d=>safeAzBody(d.saved.body)))throw Error('An A to Z illustration needs a separate media review. Nothing was changed.');
+        }
+        if(!previous&&id==='mcq'){
+          const stamp=content.updated?.toMillis?.()||0, files=studyFiles(id), rows=STATIC.mcq||[];
+          if(!stamp||EO_BUILDER_STUDY_REV!==stamp||rows.length!==files.length||new Set(rows.map(x=>x.quizset?._file)).size!==files.length||!rows.every(x=>files.includes(x.quizset?._file)&&safeMcqFile(x.quizset)))throw Error('Refresh and wait for the full MCQ bank to finish checking before changing access. Nothing was changed.');
+        }
+        const next=planStudyAccess({policy,id,expectedRevision:revision,expectedGeneral:previous,summaryChunks:count});
+        tx.set(p,next);tx.update(site,{[EPOCH]:(prevEpoch||0)+1,[STUDY_GUARD]:true,updated:serverTimestamp()});return next;
+      }));
+      const after=await reloadStudyPolicy();
+      if(!after.ok||s10Canonical(after.data)!==s10Canonical(live))throw Error('Could not verify the setting. Refresh and check before trying again.');
+      if(!adminMode()||auth.currentUser?.uid!==ADMIN_UID)return;
+      closeItem();await loadContent();render();$('main').querySelector('[data-listing="'+CSS.escape(id)+'"]')?.focus();
+    }catch(error){if(message.isConnected){message.textContent=error.code?'Could not save access. Refresh and check before trying again.':error.message;busy=false;buttons[0].disabled=false;}}
+  });
+}
+
 function listingButton(id,nativeButton=false){
  var section=mngSec(id);
- if(!adminMode()||!privateSectionsReady||!sectionEligible(section,LVT_ID)||eoIsSection(section))return '';
- var on=id==='crqs'?isRestrictedSection(id):privateSectionId(id), label=on?'Full Access: On':'Full Access: Off (General)';
+ if(!adminMode()||!privateSectionsReady||!section||(studySupported(id)?!STUDY_POLICY_READY:(!sectionEligible(section,LVT_ID)||eoIsSection(section))))return '';
+ var on=studySupported(id)?!studyReadable(id):id==='crqs'?isRestrictedSection(id):privateSectionId(id), label=on?'Full Access: On':'Full Access: Off (General)';
  var attrs=' class="mbtn listing-toggle" data-listing="'+esc(id)+'" aria-pressed="'+on+'" aria-label="'+label+' for '+esc(section.title)+'"';
  return nativeButton?'<button type="button"'+attrs+'>'+label+'</button>':'<span role="button" tabindex="0"'+attrs+'>'+label+'</span>';
 }
 function manageListing(id,caller){
+ if(studySupported(id))return studyConfirm(id,caller);
  var s=mngSec(id);
  if(!adminMode()||auth.currentUser?.uid!==ADMIN_UID||!privateSectionsReady||!sectionEligible(s,LVT_ID)||eoIsSection(s))return;
  var previous=id==='crqs'?isRestrictedSection(id):privateSectionId(id), name=String(s.title);
@@ -4813,13 +4941,15 @@ async function azCommitEntry(it,parts,span,action,value){
  AZ_EDIT_BUSY=true;
  try{
   var out=await runTransaction(db,async tx=>{
-   var [published,...live]=await Promise.all([tx.get(restricted),...affected.map(p=>azReadPart(r=>tx.get(r),p,it.title))]);
+   var [policyDoc,published,...live]=await Promise.all([tx.get(studyPolicyRef()),tx.get(restricted),...affected.map(p=>azReadPart(r=>tx.get(r),p,it.title))]);
    if(me?.uid!==owner||auth.currentUser?.uid!==owner||!adminMode())throw Error('Admin access changed. Nothing was saved.');
    var deleted=published.data()?.azDeletedLetters??[];
    if(!published.exists()||!Array.isArray(deleted)||deleted.some(x=>!(/^[A-Z]$/.test(x)))||deleted.includes(it.title))throw Error('This letter is no longer available. Refresh the page.');
    if(live.some((row,i)=>row.saved.azDeleted===true||row.saved.body!==affected[i].body))throw Error('This letter changed on another page. Nothing was saved. Refresh before editing.');
+   const policy=parseStudyPolicy(policyDoc.data());
    var changed=live.map((row,i)=>{
     var next=action==='letter'?{section:'az',title:it.title,body:'',azDeleted:true}:{...row.saved,body:changeAzTopic(row.saved.body,span,action,value)};
+    if(studyGeneral(policy,'az')&&!safeAzBody(next.body))throw Error('A General A to Z letter cannot link to protected media.');
     azWritePart(tx,row,next,revision);return {file:affected[i].file,body:next.body};
    });
    if(action==='letter')tx.update(restricted,{azDeletedLetters:[...deleted,it.title].sort()});
@@ -5136,7 +5266,7 @@ if(mn){ mngNew('sub', mn.getAttribute('data-sec'), mn.getAttribute('data-p')); r
 if(e.target && e.target.id==='mng-newsec'){ mngNew('sec','',''); return; }
 if(e.target.closest('[data-vip-quiz]')){ vipQuizHome(); return; }
 if(e.target.closest('[data-vip-import]')){ V.importPanel(); return; }
-if(e.target.closest('[data-quiz]')){ quizHome(); return; }
+if(e.target.closest('[data-quiz]')){ if(TIER==='full')quizHome(); return; }
 var tl = e.target.closest('.tile');
 if(tl){ topicSelected=''; topicCurrentPage=1; summaryByCategory=false; sec = tl.getAttribute('data-sec'); sub=''; view = 'list'; render(); window.scrollTo(0,0); return; }
 var bk = e.target.closest('.backrow');
@@ -5227,6 +5357,7 @@ catch(e){ msg.textContent = 'Wrong email or password.'; }
 });
 var joining = false;
 function enterApp(){
+studyReset({ok:false,data:emptyStudyPolicy()});
 resetTopicIndex(); eoWatchControl(TIER==='full'?me?.uid:null);
 $('auth').style.display = 'none'; $('app').style.display = 'block';
 sec='all'; view='home'; term=''; sub=''; $('q').value=''; closeItem(); loadContent(); watchMessages();
