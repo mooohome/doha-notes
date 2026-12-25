@@ -530,7 +530,7 @@ body:has(#itemview.qz-exam-only) #app{visibility:hidden;}
 #inv-list button{padding:5px 10px;border:1px solid #d4e2ed;border-radius:6px;background:#fff;color:#123047;cursor:pointer;font:inherit;font-size:.85em;margin-right:4px}
 #inv-list button:hover{background:#f0f7f9}
 .mform #eob-plan .eo-secondary{background:#e9f2f5;border:1px solid #b8ccd8;border-radius:9px;padding:8px 11px;font:inherit;color:#18384d;cursor:pointer}.eo-pick-row{display:block;width:100%;text-align:left;margin:7px 0;white-space:normal}#eob-quotas fieldset{min-width:0;margin-bottom:12px}#eob-repeat-box[hidden],#eob-plan[hidden],#eob-custom-date[hidden]{display:none!important}
-</style><link rel="stylesheet" href="./topic-index.css?v=1"><link rel="stylesheet" href="./mcq-favorites.css?v=1"><link rel="stylesheet" href="./live-test-release.css?v=multi-exam-1"></head><body><div id="loader"><canvas id="loadtri"></canvas></div><div id="auth" style="display:none"><div class="card"><div class="brand authbrand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Doha's anesthesiology</h1></div><div class="betaw" style="margin:-6px 0 10px 4px"><span class="beta" style="color:#2a9d8f;border-color:#2a9d8f">Beta version</span></div><p class="sub">Sign in or create a free profile to view the content.</p><div class="tabs"><button id="tab-in" class="on">Sign in</button><button id="tab-up">Create account</button></div><div id="upfields" style="display:none"><label>First name</label><input class="in" id="fn" autocomplete="given-name"><label>Family name</label><input class="in" id="ln" autocomplete="family-name"><div id="reg-code"><label for="icode">Invite code (optional)</label><input class="in" id="icode" autocomplete="off"></div><p class="hint" id="reg-hint" aria-live="polite">You can register without a code. After verifying your email, use Contact admin to request Full Access.</p></div><label>Email</label><input class="in" id="em" type="email" autocomplete="email"><label>Password</label><input class="in" id="pw" type="password" autocomplete="current-password"><p class="hint" id="pwhint" style="display:none">At least 8 characters with at least one capital letter.</p><button class="go" id="go">Sign in</button><button id="forgot">Forgot password?</button><div class="amsg" id="amsg"></div><div id="blockbox" style="display:none"><h3 style="margin:14px 0 6px">Your access to this site is paused.</h3><p class="hint" style="display:block">Your account and data are saved. Please contact the admin.</p><button class="go" id="b-out">Sign out</button></div><div id="vbox" style="display:none"><h3 style="margin:14px 0 6px">Check your email to verify.</h3><p class="sub" id="vtext"></p><p class="hint" style="display:block">Open the link, then come back and tap the button below. Check your spam folder if you do not see it.</p><button class="go" id="v-done">I have verified my email</button><button class="go" id="v-resend" style="background:none;border:1px solid #2a9d8f;color:#2a9d8f;margin-top:8px">Send the email again</button><button id="v-out" style="background:none;border:0;color:#6b7c88;font-size:13px;margin-top:10px;text-decoration:underline">Sign out</button><div class="amsg" id="vmsg"></div></div></div><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="app" style="display:none"><div class="refbar"><span>To get the latest updates, always refresh the website.</span><button type="button" aria-label="Refresh" onclick="hardRefresh()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button></div><header><div class="brand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1 id="t">Doha's anesthesiology</h1></div><div class="betaw"><span class="beta">Beta version</span></div><small id="u"></small><canvas id="trilogo" aria-hidden="true"></canvas><button id="signout">Sign out</button><input id="q" type="search" placeholder="Search" autocomplete="off"></header><nav id="nav"></nav><div id="admin"><h3>Add content</h3><div id="editmodebar"><span class="emlabel">Edit mode</span><button type="button" id="editmodebtn" aria-label="Edit mode" aria-pressed="false" aria-describedby="editmodehint">Off</button><small id="editmodehint" class="hint" style="display:block;flex-basis:100%">Turn on to manage sections and edit supported items. Turn off to return to the usual site layout.</small></div><label>Section</label><select class="in" id="a-sec"></select><label>Title</label><input class="in" id="a-title"><div id="subfield" style="display:none"><label>Subsection (optional, e.g. Migraine and Headache)</label><input class="in" id="a-sub" type="text"></div><div id="tips-subfield" style="display:none"><label for="a-tips-sub">Anesthesia Tips subsection</label><select class="in" id="a-tips-sub" disabled><option value="">Choose a subsection</option></select><div id="a-tip-place-row" style="display:none"><label for="a-tip-place">Position in Educational tips</label><select class="in" id="a-tip-place" disabled><option value="">At the end</option></select></div></div><label>Text</label><textarea class="in" id="a-body" rows="4"></textarea><label>Link (YouTube, audio or web link, optional)</label><input class="in" id="a-url" type="url"><label id="a-file-label" for="a-file">File (video, audio or image, optional)</label><input class="in" id="a-file" type="file" accept="video/*,audio/*,image/*,application/pdf"><p id="a-shared-note" class="hint" style="display:none">All members sections accept text and links. Use a Full Access section for uploaded files.</p><div id="mcqdest" style="display:none"><label>1. Which subsection does it go in?</label><select class="in" id="a-dest"></select><div id="a-destnew" style="display:none"><label>New subsection name</label><input class="in" id="a-destname" placeholder="e.g. Obstetric anesthesia"><label>Inside</label><select class="in" id="a-destparent"></select></div></div><div id="mcqfields"><label>2. Options (one per line)</label><textarea class="in" id="a-opts" rows="4"></textarea><label>Correct answer &mdash; tap the option itself</label><div class="picklist" id="a-pick"></div><label>Explanation (shown after Submit)</label><textarea class="in" id="a-expl" rows="2"></textarea><label>Teaching point (optional, shown after Submit)</label><textarea class="in" id="a-teach" rows="2"></textarea><div id="pqfields"><label for="a-pq-front">Display position</label><select id="a-pq-front"><option value="">Use existing quiz numbering</option></select><label for="a-pq-solution">Solution image (optional, shown after Submit)</label><input class="in" id="a-pq-solution" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="a-pq-solution-hint"><p id="a-pq-solution-hint" class="hint">Add its caption at the start of the explanation. JPEG, PNG or WebP, under 5 MB.</p><label>More details link (optional, shown after Submit)</label><input class="in" id="a-more" type="url" placeholder="https://"></div></div><label id="a-library-replace-row" style="display:none"><input type="checkbox" id="a-library-replace"> Replace the current Library catalog with this PDF. Existing PDF files are retained.</label><button class="go" id="a-go">Add</button><div class="amsg" id="a-msg"></div><hr><h3>Study files</h3><p class="hint">Copies the question sets, the ventilator chapter and its figures into the protected database. Safe to run again.</p><button class="go" id="imp-go">Import study files</button><div class="amsg" id="imp-msg"></div><hr><h3>Add one file from this device</h3><p class="hint">Saves one study or picture quiz file from this device straight into the protected database. The file name must match its manifest entry exactly (for example picquiz-13.json). The file never goes to the public site.</p><input class="in" id="dev-file" type="file" accept=".json,application/json"><button class="go" id="dev-go">Import from this device</button><div class="amsg" id="dev-msg"></div><label>Remove a file from the database (type its exact file name)</label><input class="in" id="del-name" placeholder="picquiz-13.json"><button class="go" id="del-go">Remove from database</button><div class="amsg" id="del-msg"></div><hr><h3>Invite codes</h3><p class="hint">Add a different code for each person you want to invite. A valid code gives Full Access after email verification. Removing a code stops new uses, but doesn't change existing access.</p><label for="inv-code">New invite code</label><input class="in" id="inv-code" autocomplete="off" autocapitalize="off" spellcheck="false" type="password" maxlength="128" placeholder="At least 4 characters, no spaces"><button class="go" id="inv-go" disabled>Add invite code</button><div class="amsg" id="inv-msg" role="status"></div><p id="inv-count" class="hint" style="display:block"></p><div id="inv-list" aria-label="Active invite codes"></div></div><section class="ti-bar" id="topic-letters" hidden></section><main id="main"><div class="empty">Loading...</div></main><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="itemview"><div class="ivhead"><button id="ivback">&larr; Back</button><span id="ivtitle"></span></div><div class="ivbody" id="ivbody"></div><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="zoom"><button aria-label="Close">&times;</button><img alt=""></div><script src="calculators.js"></script>
+#pid-tag{position:absolute;top:calc(44px + env(safe-area-inset-top));right:94px;color:#cfe2ec;font-size:12px;font-weight:700;letter-spacing:.5px;white-space:nowrap;-webkit-user-select:text;user-select:text}#pid-tag2{margin-left:auto;flex:none;font-size:12px;font-weight:700;opacity:.8;white-space:nowrap;padding-left:8px}</style><link rel="stylesheet" href="./topic-index.css?v=1"><link rel="stylesheet" href="./mcq-favorites.css?v=1"><link rel="stylesheet" href="./live-test-release.css?v=multi-exam-1"></head><body><div id="loader"><canvas id="loadtri"></canvas></div><div id="auth" style="display:none"><div class="card"><div class="brand authbrand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>Doha's anesthesiology</h1></div><div class="betaw" style="margin:-6px 0 10px 4px"><span class="beta" style="color:#2a9d8f;border-color:#2a9d8f">Beta version</span></div><p class="sub">Sign in or create a free profile to view the content.</p><div class="tabs"><button id="tab-in" class="on">Sign in</button><button id="tab-up">Create account</button></div><div id="upfields" style="display:none"><label>First name</label><input class="in" id="fn" autocomplete="given-name"><label>Family name</label><input class="in" id="ln" autocomplete="family-name"><div id="reg-code"><label for="icode">Invite code (optional)</label><input class="in" id="icode" autocomplete="off"></div><p class="hint" id="reg-hint" aria-live="polite">You can register without a code. After verifying your email, use Contact admin to request Full Access.</p></div><label>Email</label><input class="in" id="em" type="email" autocomplete="email"><label>Password</label><input class="in" id="pw" type="password" autocomplete="current-password"><p class="hint" id="pwhint" style="display:none">At least 8 characters with at least one capital letter.</p><button class="go" id="go">Sign in</button><button id="forgot">Forgot password?</button><div class="amsg" id="amsg"></div><div id="blockbox" style="display:none"><h3 style="margin:14px 0 6px">Your access to this site is paused.</h3><p class="hint" style="display:block">Your account and data are saved. Please contact the admin.</p><button class="go" id="b-out">Sign out</button></div><div id="vbox" style="display:none"><h3 style="margin:14px 0 6px">Check your email to verify.</h3><p class="sub" id="vtext"></p><p class="hint" style="display:block">Open the link, then come back and tap the button below. Check your spam folder if you do not see it.</p><button class="go" id="v-done">I have verified my email</button><button class="go" id="v-resend" style="background:none;border:1px solid #2a9d8f;color:#2a9d8f;margin-top:8px">Send the email again</button><button id="v-out" style="background:none;border:0;color:#6b7c88;font-size:13px;margin-top:10px;text-decoration:underline">Sign out</button><div class="amsg" id="vmsg"></div></div></div><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="app" style="display:none"><div class="refbar"><span>To get the latest updates, always refresh the website.</span><button type="button" aria-label="Refresh" onclick="hardRefresh()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg></button></div><header><div class="brand"><svg class="logo" viewBox="60 80 380 350" aria-hidden="true"><path d="M170 120h96c82 0 134 56 134 136s-52 136-134 136h-96z" fill="none" stroke="#5fd0c5" stroke-width="44" stroke-linejoin="round"/><path d="M90 262h110l28-58 44 112 30-54h50" fill="none" stroke="#fff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/></svg><h1 id="t">Doha's anesthesiology</h1></div><div class="betaw"><span class="beta">Beta version</span></div><small id="u"></small><canvas id="trilogo" aria-hidden="true"></canvas><div id="pid-tag" class="pid-tag" aria-label="Your profile ID"></div><button id="signout">Sign out</button><input id="q" type="search" placeholder="Search" autocomplete="off"></header><nav id="nav"></nav><div id="admin"><h3>Add content</h3><div id="editmodebar"><span class="emlabel">Edit mode</span><button type="button" id="editmodebtn" aria-label="Edit mode" aria-pressed="false" aria-describedby="editmodehint">Off</button><small id="editmodehint" class="hint" style="display:block;flex-basis:100%">Turn on to manage sections and edit supported items. Turn off to return to the usual site layout.</small></div><label>Section</label><select class="in" id="a-sec"></select><label>Title</label><input class="in" id="a-title"><div id="subfield" style="display:none"><label>Subsection (optional, e.g. Migraine and Headache)</label><input class="in" id="a-sub" type="text"></div><div id="tips-subfield" style="display:none"><label for="a-tips-sub">Anesthesia Tips subsection</label><select class="in" id="a-tips-sub" disabled><option value="">Choose a subsection</option></select><div id="a-tip-place-row" style="display:none"><label for="a-tip-place">Position in Educational tips</label><select class="in" id="a-tip-place" disabled><option value="">At the end</option></select></div></div><label>Text</label><textarea class="in" id="a-body" rows="4"></textarea><label>Link (YouTube, audio or web link, optional)</label><input class="in" id="a-url" type="url"><label id="a-file-label" for="a-file">File (video, audio or image, optional)</label><input class="in" id="a-file" type="file" accept="video/*,audio/*,image/*,application/pdf"><p id="a-shared-note" class="hint" style="display:none">All members sections accept text and links. Use a Full Access section for uploaded files.</p><div id="mcqdest" style="display:none"><label>1. Which subsection does it go in?</label><select class="in" id="a-dest"></select><div id="a-destnew" style="display:none"><label>New subsection name</label><input class="in" id="a-destname" placeholder="e.g. Obstetric anesthesia"><label>Inside</label><select class="in" id="a-destparent"></select></div></div><div id="mcqfields"><label>2. Options (one per line)</label><textarea class="in" id="a-opts" rows="4"></textarea><label>Correct answer &mdash; tap the option itself</label><div class="picklist" id="a-pick"></div><label>Explanation (shown after Submit)</label><textarea class="in" id="a-expl" rows="2"></textarea><label>Teaching point (optional, shown after Submit)</label><textarea class="in" id="a-teach" rows="2"></textarea><div id="pqfields"><label for="a-pq-front">Display position</label><select id="a-pq-front"><option value="">Use existing quiz numbering</option></select><label for="a-pq-solution">Solution image (optional, shown after Submit)</label><input class="in" id="a-pq-solution" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="a-pq-solution-hint"><p id="a-pq-solution-hint" class="hint">Add its caption at the start of the explanation. JPEG, PNG or WebP, under 5 MB.</p><label>More details link (optional, shown after Submit)</label><input class="in" id="a-more" type="url" placeholder="https://"></div></div><label id="a-library-replace-row" style="display:none"><input type="checkbox" id="a-library-replace"> Replace the current Library catalog with this PDF. Existing PDF files are retained.</label><button class="go" id="a-go">Add</button><div class="amsg" id="a-msg"></div><hr><h3>Study files</h3><p class="hint">Copies the question sets, the ventilator chapter and its figures into the protected database. Safe to run again.</p><button class="go" id="imp-go">Import study files</button><div class="amsg" id="imp-msg"></div><hr><h3>Add one file from this device</h3><p class="hint">Saves one study or picture quiz file from this device straight into the protected database. The file name must match its manifest entry exactly (for example picquiz-13.json). The file never goes to the public site.</p><input class="in" id="dev-file" type="file" accept=".json,application/json"><button class="go" id="dev-go">Import from this device</button><div class="amsg" id="dev-msg"></div><label>Remove a file from the database (type its exact file name)</label><input class="in" id="del-name" placeholder="picquiz-13.json"><button class="go" id="del-go">Remove from database</button><div class="amsg" id="del-msg"></div><hr><h3>Invite codes</h3><p class="hint">Add a different code for each person you want to invite. A valid code gives Full Access after email verification. Removing a code stops new uses, but doesn't change existing access.</p><label for="inv-code">New invite code</label><input class="in" id="inv-code" autocomplete="off" autocapitalize="off" spellcheck="false" type="password" maxlength="128" placeholder="At least 4 characters, no spaces"><button class="go" id="inv-go" disabled>Add invite code</button><div class="amsg" id="inv-msg" role="status"></div><p id="inv-count" class="hint" style="display:block"></p><div id="inv-list" aria-label="Active invite codes"></div></div><section class="ti-bar" id="topic-letters" hidden></section><div id="link-banner"></div><div id="invite-banner"></div><main id="main"><div class="empty">Loading...</div></main><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="itemview"><div class="ivhead"><button id="ivback">&larr; Back</button><span id="ivtitle"></span><span id="pid-tag2" class="pid-tag" aria-label="Your profile ID"></span></div><div class="ivbody" id="ivbody"></div><footer class="foot">Copyright @Doha's anesthesiology 10/2025</footer></div><div id="zoom"><button aria-label="Close">&times;</button><img alt=""></div><script src="calculators.js"></script>
 <script>
 (function(){
 var TWO_PI=Math.PI*2;
@@ -630,12 +630,13 @@ import {LISTING_FIELD, cleanListing, listingOn, syncPrivateListing, lockedPrevie
 import {EPOCH, CRQ_GENERAL, PRIVATE_TOKEN, sectionEligible, customAudienceId, exactSection, planAudience} from './section-audience.js?v=1';
 import {STUDY_POLICY, STUDY_GUARD, emptyStudyPolicy, studySupported, studyGeneral, parseStudyPolicy, planStudyAccess, safeSummaryRows, safeAzBody, safeMcqFile} from './study-audience.js?v=1';
 import {CONTROLS, accessState, controlPatch, controlsRow, confirmHtml, CONTROLS_CSS} from './user-controls.js?v=1';
+import {INVITES, LINKS, ADMIN_PID, newPid, linkHtml, linkedHtml, parseEmails, blockFromKeys, cardHtml, invitePanel, inviteHtml, downloadHtml, numbersText, CSS as QUIZ_CARD_CSS} from './quiz-social.js?v=1';
 import {makeVIP,vipReviewHtml} from './vip.js?v=8';
 import {makeVipJournals,journalStore} from './vip-journals.js?v=6';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { initializeAppCheck, getToken as getAppCheckToken, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js';
 import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, sendPasswordResetEmail, reauthenticateWithCredential, updatePassword, EmailAuthProvider, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
-import { getFirestore, doc, getDoc, getDocFromServer, setDoc, collection, getDocs, getDocsFromServer, addDoc, updateDoc, deleteDoc, query, orderBy, Bytes, serverTimestamp, onSnapshot, runTransaction, arrayUnion, arrayRemove } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+import { getFirestore, doc, getDoc, getDocFromServer, setDoc, collection, getDocs, getDocsFromServer, where, writeBatch, addDoc, updateDoc, deleteDoc, query, orderBy, Bytes, serverTimestamp, onSnapshot, runTransaction, arrayUnion, arrayRemove } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 import { getStorage, ref as sref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js';
 
@@ -3459,7 +3460,7 @@ h+='<div class="ulist">';
 list.forEach(function(u){
 var nm=((u.firstName||'')+' '+(u.familyName||'')).trim()||'(no name)';
 var d=u.createdAt?new Date(u.createdAt).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'';
-h+='<div class="urow"><div class="uname">'+esc(nm)+'</div><div class="umail">'+esc(u.email||'')+'</div><div class="udate">'+esc(d)+'</div>'+((u.uid&&u.uid!==ADMIN_UID)?controlsRow(u.uid,(u.control&&u.control.state)||'active',esc):'')+'</div>';
+h+='<div class="urow"><div class="uname">'+esc(nm)+'</div><div class="umail">'+esc(u.email||'')+'</div><div class="umail upid">ID '+esc(u.pid||'')+'</div><div class="udate">'+esc(d)+'</div>'+((u.uid&&u.uid!==ADMIN_UID)?controlsRow(u.uid,(u.control&&u.control.state)||'active',esc):'')+'</div>';
 });
 return h+'</div>';
 }
@@ -3468,9 +3469,10 @@ if(!me || me.uid!==ADMIN_UID) return;
 $('ivtitle').textContent='Registered profiles';
 $('ivbody').innerHTML='<div class="loading">Loading...</div>';
 $('itemview').style.display='block'; $('itemview').scrollTop=0;
-Promise.all([getDocs(collection(db,'users')), getDocsFromServer(collection(db,CONTROLS)).catch(function(){return null;})]).then(function(r){
+Promise.all([getDocs(collection(db,'users')), getDocsFromServer(collection(db,CONTROLS)).catch(function(){return null;}), getDocs(collection(db,'profileIds')).catch(function(){return null;})]).then(function(r){
+var pids={}; if(r[2]) r[2].forEach(function(d){pids[d.id]=d.data().id});
 var ctl={}; if(r[1]) r[1].forEach(function(d){ctl[d.id]=d.data()});
-var list=[]; r[0].forEach(function(d){list.push(Object.assign({},d.data(),{uid:d.id,control:ctl[d.id]}))});
+var list=[]; r[0].forEach(function(d){list.push(Object.assign({},d.data(),{uid:d.id,control:ctl[d.id],pid:r[2]?(pids[d.id]||(d.id===ADMIN_UID?ADMIN_PID:'not assigned yet')):'unavailable'}))});
 if(!r[1]) list.forEach(function(u){delete u.uid});
 $('ivbody').innerHTML='<style>'+CONTROLS_CSS+'</style>'+usersHtml(list);
 }).catch(function(){ $('ivbody').innerHTML='<div class="err">Could not load the profiles.</div>'; });
@@ -3559,6 +3561,7 @@ $('ivbody').innerHTML='<div style="padding:16px">'+
 '<button class="go" id="pp-go" style="display:none">Save photo</button>'+
 '<div class="amsg" id="pp-msg"></div>'+
 '<label class="plab">Email</label><div class="pval">'+esc(me.email||'')+'</div>'+
+'<label class="plab">Profile ID</label><div class="pval" id="ppid" style="font-weight:700;letter-spacing:1px"></div><button type="button" id="ppid-copy" style="border:1px solid #bfd5ce;background:#f3f8f6;color:#144735;border-radius:8px;padding:7px 14px;font:inherit;font-size:13px">Copy ID</button><p class="hint" style="display:block">Give this ID to a colleague so they can invite you to a quiz.</p>'+
 '<div class="pval" id="pname"></div>'+
 '<label class="plab">First name</label><input class="in" id="pn-fn">'+
 '<label class="plab">Family name</label><input class="in" id="pn-ln">'+
@@ -3577,6 +3580,7 @@ $('ivbody').innerHTML='<div style="padding:16px">'+
 '<div class="amsg" id="pc-msg"></div>'+
 '</div>';
 $('itemview').style.display='block'; $('itemview').scrollTop=0;
+myProfileId().then(function(id){ var el=$('ppid'); if(!el)return; el.textContent=id; $('ppid-copy').onclick=function(){ var b=this; navigator.clipboard.writeText(id).then(function(){b.textContent='Copied';},function(){window.prompt('Your Profile ID',id);}); }; }).catch(function(){ var el=$('ppid'); if(el) el.textContent='Not available. Please try again.'; });
 getDoc(doc(db,'users',me.uid)).then(function(s){ if(s.exists()){ var d=s.data(), nm=((d.firstName||'')+' '+(d.familyName||'')).trim(); if(nm) $('pname').textContent=nm; $('pn-fn').value=d.firstName||''; $('pn-ln').value=d.familyName||''; } }).catch(function(){});
 getDoc(doc(db,'profiles',me.uid)).then(function(s){ if(s.exists() && s.data().photo){ var im=$('pphoto'); im.src=s.data().photo; im.style.display='block'; $('pphoto-none').style.display='none'; } }).catch(function(){});
 }
@@ -4266,17 +4270,189 @@ $('itemview').style.display='block'; $('itemview').scrollTop=0;
 try{
 if(!QUIZZES){ QUIZZES=[]; var qs=await getDocs(query(collection(db,'quizzes',me.uid,'runs'), orderBy('at','desc'))); qs.forEach(function(d){ var r=d.data(); if(r.scope===VIP_QUIZ_SCOPE)return; r._id=d.id; QUIZZES.push(r); }); }
 }catch(e){ $('ivbody').innerHTML='<div class="err">Could not load your quizzes.</div>'; return; }
-var h='<div style="padding-top:4px"><button class="go" id="qz-new">Create a quiz</button>';
+var drafts=[];
+try{ (await getDocs(collection(db,'quizzes',me.uid,'drafts'))).forEach(function(d){ drafts.push(Object.assign({},d.data(),{_id:d.id,draft:true})); }); }catch(e){}
+drafts.sort(function(x,y){return (y.at?.toMillis?.()||0)-(x.at?.toMillis?.()||0);});
+var h='<style>'+QUIZ_CARD_CSS+'</style><div style="padding-top:4px"><button class="go" id="qz-new">Create a quiz</button>';
+if(drafts.length) h+='<h2>Resume ('+drafts.length+')</h2>'+drafts.map(function(d){return cardHtml(d,esc);}).join('');
 h+='<h2>Saved quizzes ('+QUIZZES.length+')</h2>';
 if(!QUIZZES.length) h+='<div class="empty">No quizzes yet. Create your first one.</div>';
-QUIZZES.forEach(function(r){
-var d=r.at&&r.at.toDate?r.at.toDate():null;
-var when=d?d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}):'';
-h+='<button class="row" data-qzrun="'+esc(r._id)+'">'+esc(r.title||'Quiz')+'<span class="cnt">'+r.score+'/'+r.total+(r.timed?' · Timed':' · Not timed')+(when?' · '+when:'')+'</span></button>';
-});
+h+=QUIZZES.map(function(r){return cardHtml(r,esc);}).join('');
 $('ivbody').innerHTML=h+'</div>';
 $('qz-new').addEventListener('click',()=>quizBuilder());
-[].forEach.call($('ivbody').querySelectorAll('[data-qzrun]'),function(b){ b.addEventListener('click',function(){ openSavedQuiz(b.getAttribute('data-qzrun')); }); });
+$('ivbody').querySelectorAll('.qcardx').forEach(function(card){
+  var list=card.dataset.kind==='draft'?drafts:QUIZZES;
+  var item=list.find(function(x){return x._id===card.dataset.id;});
+  card.addEventListener('click',function(e){ var btn=e.target.closest('[data-qc]'); if(btn&&item) quizCardAction(card,item,btn.dataset.qc); });
+});
+}
+function quizRef(item){return doc(db,'quizzes',me.uid,item.draft?'drafts':'runs',item._id);}
+async function quizCardAction(card,item,act){
+  if(act==='open'){ openSavedQuiz(item._id); return; }
+  if(act==='continue'){ resumeDraft(item); return; }
+  if(act==='copy'){
+    var text=DATA?numbersText(item.keys,mcqPool()):'';
+    if(!text){ window.alert('The questions are still loading. Try again in a moment.'); return; }
+    var btn=card.querySelector('[data-qc="copy"]');
+    try{ await navigator.clipboard.writeText(text); btn.textContent='Copied'; setTimeout(function(){btn.textContent='Copy';},1500); }
+    catch(e){ window.prompt('Copy the question numbers',text); }
+    return;
+  }
+  if(act==='download'){
+    var url=URL.createObjectURL(new Blob([downloadHtml(item,esc)],{type:'text/html'})), link=document.createElement('a');
+    link.href=url; link.download=(item.title||'quiz').replace(/[^\w ,-]+/g,'').trim()+'.html'; link.click(); setTimeout(function(){URL.revokeObjectURL(url);},5000); return;
+  }
+  if(act==='rename'){
+    var name=(window.prompt('Quiz name',item.title||'Quiz')||'').trim().slice(0,80); if(!name) return;
+    try{ await updateDoc(quizRef(item),{title:name}); item.title=name; quizHome(); }catch(e){ window.alert('Could not rename. Please try again.'); }
+    return;
+  }
+  if(act==='delete'){
+    if(!window.confirm('Delete this quiz? This cannot be undone.')) return;
+    try{ await deleteDoc(quizRef(item)); dropLinks(item.keys); if(!item.draft) QUIZZES=QUIZZES.filter(function(x){return x._id!==item._id;}); quizHome(); }catch(e){ window.alert('Could not delete. Please try again.'); }
+    return;
+  }
+  if(act==='invite'){ if(!card.querySelector('.qcx-panel')) card.insertAdjacentHTML('beforeend',invitePanel()); return; }
+  if(act==='send') sendFromPanel(card,item);
+  if(act==='mklink') makeLink(card,item);
+  if(act==='copylink') copyLink(card);
+}
+/* open link: any signed-in Full Access account can open it by its random id; it holds question keys only */
+async function myLinks(keys){
+  var out=[], want=JSON.stringify(keys);
+  (await getDocs(query(collection(db,LINKS),where('fromUid','==',me.uid)))).forEach(function(d){ if(JSON.stringify(d.data().keys)===want) out.push(d.id); });
+  return out;
+}
+async function dropLinks(keys){ try{ for(var id of await myLinks(keys)) await deleteDoc(doc(db,LINKS,id)); }catch(e){} }
+async function myName(){
+  try{ var s=await getDoc(doc(db,'users',me.uid)); if(s.exists()) return ((s.data().firstName||'')+' '+(s.data().familyName||'')).trim().slice(0,120); }catch(e){}
+  return '';
+}
+async function makeLink(box,item){
+  var btn=box.querySelector('[data-qc="mklink"]'), msg=box.querySelector('[data-qc-msg]'); btn.disabled=true;
+  try{
+    var id=(await myLinks(item.keys))[0];
+    if(!id) id=(await addDoc(collection(db,LINKS),{fromUid:me.uid,fromName:await myName(),title:String(item.title||'Quiz').slice(0,80),subs:(item.subs||[]).slice(0,200),keys:item.keys,count:item.keys.length,at:serverTimestamp()})).id;
+    box.querySelector('[data-qc-link]').innerHTML=linkHtml(location.origin+location.pathname+'?quiz='+id,esc);
+  }catch(e){ btn.disabled=false; msg.textContent='Could not create the link. Please try again.'; }
+}
+async function copyLink(box){
+  var input=box.querySelector('[data-qc-url]'), btn=box.querySelector('[data-qc="copylink"]');
+  try{ await navigator.clipboard.writeText(input.value); btn.textContent='Copied'; }catch(e){ input.select(); window.prompt('Copy the link',input.value); }
+}
+async function sendInvites(emails,info){
+  var mine=(me.email||'').toLowerCase(), name='';
+  try{ var s=await getDoc(doc(db,'users',me.uid)); if(s.exists()) name=((s.data().firstName||'')+' '+(s.data().familyName||'')).trim(); }catch(e){}
+  var myId=await myProfileId().catch(function(){return '';}), list=emails.filter(function(x){return x!==mine&&x!==myId;}), open=[], want=JSON.stringify(info.keys);
+  (await getDocs(query(collection(db,INVITES),where('fromUid','==',me.uid)))).forEach(function(d){ var v=d.data(); if(v.status==='pending'&&JSON.stringify(v.keys)===want) open.push(v.toEmail||v.toId); });
+  for(var to of list) if(!open.includes(to)) await addDoc(collection(db,INVITES),{fromUid:me.uid,fromEmail:mine,fromName:name.slice(0,120),toEmail:to.includes('@')?to:'',toId:to.includes('@')?'':to,title:String(info.title||'Quiz').slice(0,80),subs:(info.subs||[]).slice(0,200),keys:info.keys,count:info.keys.length,status:'pending',at:serverTimestamp()});
+  return list.length;
+}
+async function sendFromPanel(box,item){
+  var input=box.querySelector('[data-qc-emails]'), msg=box.querySelector('[data-qc-msg]'), send=box.querySelector('[data-qc="send"]');
+  var p=parseEmails(input.value);
+  if(p.bad.length||!p.emails.length){ msg.textContent='Check the email or Profile ID.'; return; }
+  send.disabled=true; msg.textContent='Sending...';
+  try{ var n=await sendInvites(p.emails,item); msg.textContent=n?'Invitation sent. They will see it when they open the site.':'That is your own account.'; if(n) input.value=''; }
+  catch(e){ msg.textContent='Could not send the invitation. Please try again.'; }
+  send.disabled=false;
+}
+/* resume later: progress is saved to the account; the block clock is paused while away */
+function saveDraft(run){
+  if(!run||run.vip||!me||run.finishing) return Promise.resolve();
+  if(!run.draftRef) run.draftRef=doc(collection(db,'quizzes',me.uid,'drafts'));
+  var data={at:serverTimestamp(),title:run.title,subs:run.subs,mode:run.mode,count:run.qs.length,keys:run.qs.map(function(q){return q.k;}),picks:run.picks.slice(),marks:run.qs.map(function(q,i){return !!run.marks[i];}),i:run.i,leftMs:Math.max(0,Math.round(run.deadline-Date.now())),duration:run.duration};
+  return setDoc(run.draftRef,data).catch(function(){});
+}
+function dropDraft(run){ if(run&&run.draftRef) deleteDoc(run.draftRef).catch(function(){}); }
+function quizTitle(){ var d=new Date(); return 'Quiz '+d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'}); }
+function resumeDraft(d){
+  var qs=DATA&&blockFromKeys(d.keys,mcqPool());
+  if(!qs&&(!DATA||MCQ_TOTAL_LOAD==='pending')){ window.alert('The questions are still loading. Try again in a moment.'); return; }
+  if(!qs){ window.alert('Some questions in this quiz are no longer available.'); return; }
+  var left=Math.max(1000,d.leftMs);
+  QZ={qs:qs,i:d.i||0,picks:d.picks.slice(),marks:d.marks.slice(),timed:true,mode:d.mode,subs:d.subs,t0:Date.now()-(d.duration-left),duration:d.duration,deadline:Date.now()+left,timer:null,vip:null,title:d.title,draftRef:doc(db,'quizzes',me.uid,'drafts',d._id)};
+  runQuestion();
+}
+async function watchLink(){
+  var box=$('link-banner'), id=new URLSearchParams(location.search).get('quiz');
+  box.innerHTML='';
+  if(!id||!me||TIER!=='full'||!/^[\w-]{1,40}$/.test(id)) return;
+  function done(){ box.innerHTML=''; history.replaceState(null,'',location.pathname+location.hash); }
+  var l=null;
+  try{ var s=await getDoc(doc(db,LINKS,id)); if(s.exists()) l=s.data(); }catch(e){ return; }
+  var css='<style>'+QUIZ_CARD_CSS+'</style>';
+  box.innerHTML=css+(l?linkedHtml(l,esc):'<div class="qcx-inv"><div class="qcx-meta">This quiz link is no longer available.</div><div class="qcx-acts"><button type="button" class="qcx-btn" data-link-act="close">OK</button></div></div>');
+  box.onclick=function(e){
+    var btn=e.target.closest('[data-link-act]'); if(!btn) return;
+    if(btn.dataset.linkAct==='close'){ done(); return; }
+    var msg=box.querySelector('.amsg');
+    if(QZ){ msg.textContent='Finish or save your current quiz first.'; return; }
+    var qs=DATA&&blockFromKeys(l.keys,mcqPool());
+    if(!qs){ msg.textContent=(DATA&&MCQ_TOTAL_LOAD!=='pending')?'Some questions in this quiz are no longer available.':'Still loading. Try again in a moment.'; return; }
+    done(); startShared(l,qs);
+  };
+}
+var pidCache={};
+function showPid(id){ $('pid-tag').textContent=$('pid-tag2').textContent=id?'ID '+id:''; }
+async function myProfileId(){
+  var uid=me.uid;
+  if(pidCache[uid]) return pidCache[uid];
+  var ref=doc(db,'profileIds',uid), s=await getDoc(ref);
+  if(s.exists()) return (pidCache[uid]=s.data().id);
+  for(var n=0,last;n<5;n++){
+    var id=uid===ADMIN_UID?ADMIN_PID:newPid(), batch=writeBatch(db);
+    batch.set(ref,{id:id}); batch.set(doc(db,'pidOwners',id),{uid:uid});
+    try{ await batch.commit(); return (pidCache[uid]=id); }
+    catch(e){ last=e; var again=await getDoc(ref); if(again.exists()) return (pidCache[uid]=again.data().id); }
+  }
+  throw last;
+}
+/* invitations addressed to my email */
+var inviteUnsub=null;
+function watchInvites(){
+  if(inviteUnsub){ inviteUnsub(); inviteUnsub=null; }
+  var box=$('invite-banner'); if(box) box.innerHTML='';
+  showPid('');
+  if(!me||!me.email) return;
+  var owner=me.uid;
+  myProfileId().then(function(id){ if(me&&me.uid===owner) showPid(id); }).catch(function(){});
+  if(TIER!=='full'){ myProfileId().catch(function(){}); return; }
+  var found={}, stops=[], stopped=false;
+  inviteUnsub=function(){ stopped=true; stops.forEach(function(f){f();}); };
+  function paint(){
+    var list=Object.values(found).flat();
+    var box=$('invite-banner');
+    box.innerHTML=list.length?'<style>'+QUIZ_CARD_CSS+'</style>'+list.map(function(i){return inviteHtml(i,esc);}).join(''):'';
+    box.onclick=function(e){ var btn=e.target.closest('[data-inv-act]'); if(!btn) return; var el=btn.closest('[data-inv]'), inv=list.find(function(x){return x._id===el.dataset.inv;}); if(inv) answerInvite(el,inv,btn.dataset.invAct); };
+  }
+  function listen(field,value){
+    stops.push(onSnapshot(query(collection(db,INVITES),where(field,'==',value),where('status','==','pending')),function(snap){
+      var rows=[]; snap.forEach(function(d){ rows.push(Object.assign({},d.data(),{_id:d.id})); });
+      found[field]=rows; paint();
+    },function(){}));
+  }
+  listen('toEmail',me.email.toLowerCase());
+  var uid=me.uid;
+  myProfileId().then(function(id){ if(!stopped&&me&&me.uid===uid) listen('toId',id); }).catch(function(){});
+}
+async function answerInvite(el,inv,act){
+  var msg=el.querySelector('.amsg');
+  if(act==='accept'){
+    if(QZ){ msg.textContent='Finish or save your current quiz first.'; return; }
+    var qs=DATA&&blockFromKeys(inv.keys,mcqPool());
+    if(!qs){ msg.textContent=(DATA&&MCQ_TOTAL_LOAD!=='pending')?'Some questions in this quiz are no longer available.':'Still loading. Try again in a moment.'; return; }
+  }
+  el.querySelectorAll('button').forEach(function(b){b.disabled=true;});
+  try{ await updateDoc(doc(db,INVITES,inv._id),{status:act==='accept'?'accepted':'declined'}); }
+  catch(e){ msg.textContent='Could not answer. Please try again.'; el.querySelectorAll('button').forEach(function(b){b.disabled=false;}); return; }
+  if(act==='accept') startShared(inv,qs);
+}
+function startShared(inv,qs){
+  var duration=qs.length*90000;
+  $('itemview').style.display='block';
+  QZ={qs:qs,i:0,picks:Array(qs.length).fill(-1),marks:[],timed:true,mode:'all',subs:inv.subs,t0:Date.now(),duration:duration,deadline:Date.now()+duration,timer:null,vip:null,title:inv.title};
+  runQuestion();
 }
 function quizBuilder(vip){
 var root={children:new Map()}, seen=new Set(), inputs=[], branches=[];
@@ -4324,6 +4500,7 @@ h+='<label class="qzgrp" for="qz-n">Questions in the block</label><input class="
 h+='<div class="qzgrp">Questions</div><label class="cchk"><input type="radio" name="qz-mode" value="all" checked><span>All questions</span></label><label class="cchk"><input type="radio" name="qz-mode" value="unused"><span>Only questions not used in my previous quizzes</span></label>';
 h+='<div class="qzgrp" id="qz-time-label">Block time</div><p id="qz-duration" class="calcdesc"></p>';
 h+='<div class="hint" id="qz-avail" role="status" style="margin:10px 0 2px"></div>';
+if(!vip) h+='<label class="qzgrp" for="qz-partner">Invite partner (optional)</label><input class="in" id="qz-partner" type="text" autocomplete="off" autocapitalize="off" placeholder="Email or Profile ID, separated by commas">';
 h+='<button class="go" id="qz-start">Start the quiz</button><div class="amsg" id="qz-msg"></div></div>';
 $('ivtitle').textContent=vip?'Create a VIP quiz':'Create a quiz';
 $('ivbody').innerHTML=h;
@@ -4411,7 +4588,15 @@ if(vip){
   catch(e){if($('qz-n')===countField){inputs.forEach(el=>el.disabled=false);loading=false;upd();$('qz-msg').textContent='Could not verify the selected questions. Please try again.';}return;}
   if($('qz-n')!==countField||!vipQuizAllowed(vip.uid))return;
 }
-var started=Date.now(), duration=n*90000; QZ={qs:selected,i:0,picks:Array(n).fill(-1),marks:[],timed:true,mode:a.mode,subs:a.scopes,t0:started,duration:duration,deadline:started+duration,timer:null,vip:vip||null};
+var title=vip?'':quizTitle();
+if(!vip&&$('qz-partner').value.trim()){
+  var partners=parseEmails($('qz-partner').value);
+  if(partners.bad.length||!partners.emails.length){ $('qz-msg').textContent='Check the partner email or Profile ID.'; return; }
+  loading=true; $('qz-start').disabled=true;
+  try{ await sendInvites(partners.emails,{title:title,subs:a.scopes,keys:selected.map(function(q){return q.k;})}); }
+  catch(e){ loading=false; upd(); $('qz-msg').textContent='Could not send the invitation. Clear the invite box to start alone, or try again.'; return; }
+}
+var started=Date.now(), duration=n*90000; QZ={qs:selected,i:0,picks:Array(n).fill(-1),marks:[],timed:true,mode:a.mode,subs:a.scopes,t0:started,duration:duration,deadline:started+duration,timer:null,vip:vip||null,title:title};
 runQuestion();
 });
 }
@@ -4440,7 +4625,7 @@ var view=$('itemview');
 if(document.fullscreenEnabled && view.requestFullscreen){h=h.replace('</div><div class="eo-track"','<button type="button" id="qz-fullscreen" class="eo-fullscreen-ctl">Device full screen</button></div><div class="eo-track"');}
 if(q.image)h+='<img class="ph" data-media="'+esc(q.image)+'" alt="Figure for this question"><span class="loading">Loading figure...</span>';
 q.options.forEach(function(o,i){h+='<label class="qopt'+(i===p?' sel':'')+'"><input type="radio" name="qzopt" value="'+i+'"'+(i===p?' checked':'')+'><span><b>'+String.fromCharCode(65+i)+'.</b> '+esc(o)+'</span></label>';});
-h+='</fieldset><div class="eo-next-row">'+(run.i+1<n?'<button type="button" class="eo-primary" id="qz-next"'+(p<0?' disabled':'')+'>Next</button>':'')+'<button type="button" class="eo-secondary" id="qz-submit">Finish and submit</button></div><p class="eo-muted eo-step">The quiz submits automatically when block time runs out.</p><button type="button" class="qzdel" id="qz-quit">Quit without saving</button><dialog id="qz-confirm" aria-labelledby="qz-confirm-title"><h3 id="qz-confirm-title">Submit quiz?</h3><p>Your answers will be graded and the result saved to your quizzes. Any unanswered questions will stay unanswered.</p><div class="eo-next-row"><button type="button" class="eo-secondary" id="qz-cancel">Keep taking quiz</button><button type="button" class="eo-primary" id="qz-yes">Confirm</button></div></dialog></div></div>';
+h+='</fieldset><div class="eo-next-row">'+(run.i+1<n?'<button type="button" class="eo-primary" id="qz-next"'+(p<0?' disabled':'')+'>Next</button>':'')+'<button type="button" class="eo-secondary" id="qz-submit">Finish and submit</button></div><p class="eo-muted eo-step">The quiz submits automatically when block time runs out.</p>'+(run.vip?'':'<button type="button" class="eo-secondary" id="qz-later">Save and resume later</button> ')+'<button type="button" class="qzdel" id="qz-quit">Quit without saving</button><dialog id="qz-confirm" aria-labelledby="qz-confirm-title"><h3 id="qz-confirm-title">Submit quiz?</h3><p>Your answers will be graded and the result saved to your quizzes. Any unanswered questions will stay unanswered.</p><div class="eo-next-row"><button type="button" class="eo-secondary" id="qz-cancel">Keep taking quiz</button><button type="button" class="eo-primary" id="qz-yes">Confirm</button></div></dialog></div></div>';
 qzSetFocus(true);body.innerHTML=h;view.scrollTop=0;resolveMediaIn(body);if(!run.vip)mfMountTimed(body,q,run.i+1);
 qzPaintFullscreen();
 if($('qz-fullscreen')) $('qz-fullscreen').addEventListener('click',function(){
@@ -4452,13 +4637,15 @@ if(QZ!==run||run.finishing||!$('qz-clock')){clearInterval(run.timer);run.timer=n
 var left=Math.max(0,run.deadline-Date.now());$('qz-clock').textContent=eoFormat(Math.ceil(left/1000));$('qz-bar').style.width=Math.min(100,left/run.duration*100)+'%';if(left===0)finishQuiz();
 }
 function live(){if(QZ!==run||run.finishing)return false;if(Date.now()>=run.deadline){tick();return false;}return true;}
-body.querySelectorAll('[name="qzopt"]').forEach(function(r){r.addEventListener('change',function(){if(!live())return;run.picks[run.i]=+r.value; if($('qz-next'))$('qz-next').disabled=false;body.querySelectorAll('.qopt').forEach(function(x){x.classList.toggle('sel',x.contains(r));});var chip=body.querySelector('[aria-current=step]');chip.classList.add('answered');chip.setAttribute('aria-label','Question '+(run.i+1)+', answered'+(run.marks[run.i]?', marked':''));});});
+body.querySelectorAll('[name="qzopt"]').forEach(function(r){r.addEventListener('change',function(){if(!live())return;run.picks[run.i]=+r.value; saveDraft(run); if($('qz-next'))$('qz-next').disabled=false;body.querySelectorAll('.qopt').forEach(function(x){x.classList.toggle('sel',x.contains(r));});var chip=body.querySelector('[aria-current=step]');chip.classList.add('answered');chip.setAttribute('aria-label','Question '+(run.i+1)+', answered'+(run.marks[run.i]?', marked':''));});});
 body.querySelectorAll('[data-qzi]').forEach(function(b){b.addEventListener('click',function(){if(live()){run.i=+b.dataset.qzi;runQuestion();}});});
 if($('qz-next'))$('qz-next').addEventListener('click',function(){if(live()&&run.picks[run.i]>=0){run.i++;runQuestion();}});
 $('qz-mark').addEventListener('click',function(){if(live()){run.marks[run.i]=!run.marks[run.i];runQuestion();$('qz-mark')?.focus({preventScroll:true});}});
 var dialog=$('qz-confirm');$('qz-submit').addEventListener('click',function(){if(live()){dialog.showModal();$('qz-cancel').focus();}});
 $('qz-cancel').addEventListener('click',function(){dialog.close();});$('qz-yes').addEventListener('click',function(){if(live())finishQuiz();});
-$('qz-quit').addEventListener('click',function(){if(live()&&window.confirm('Quit this quiz? It will not be saved.')){if(run.timer)clearInterval(run.timer);QZ=null;qzSetFocus(false);if(run.vip)run.vip.home();else quizHome();}});
+if($('qz-later'))$('qz-later').addEventListener('click',async function(){if(!live())return;this.disabled=true;await saveDraft(run);if(run.timer)clearInterval(run.timer);QZ=null;qzSetFocus(false);quizHome();});
+saveDraft(run);
+$('qz-quit').addEventListener('click',function(){if(live()&&window.confirm('Quit this quiz? It will not be saved.')){if(run.timer)clearInterval(run.timer);dropDraft(run);QZ=null;qzSetFocus(false);if(run.vip)run.vip.home();else quizHome();}});
 body.querySelector('legend').focus({preventScroll:true});run.timer=setInterval(tick,150);tick();
 }
 async function finishQuiz(){
@@ -4467,7 +4654,7 @@ if(QZ.timer){ clearInterval(QZ.timer); QZ.timer=null; }
 var score=0; QZ.qs.forEach(function(q,i){ if(QZ.picks[i]===q.answer) score++; });
 var d=new Date();
 var vip=QZ.vip;if(vip&&!vipQuizAllowed(vip.uid)){closeItem();return;}
-var title=(vip?'VIP Quiz ':'Quiz ')+d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
+var title=(!vip&&QZ.title)||(vip?'VIP Quiz ':'Quiz ')+d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
 var rec={at:null, title:title, subs:QZ.subs, count:QZ.qs.length, timed:QZ.timed, mode:QZ.mode, score:score, total:QZ.qs.length, secs:Math.round((Date.now()-QZ.t0)/1000),
 keys:QZ.qs.map(function(q){return q.k;}), picks:QZ.picks,
 questions:QZ.qs.map(function(q){ return {k:q.k,s:q.stem,o:q.options,a:q.answer,w:q.why,x:q.wrong,t:q.teaching,m:q.more,im:q.image,src:q.src,sub:q.sub}; })};
@@ -4480,7 +4667,7 @@ var wr=Object.assign({},rec,{at:serverTimestamp()});
 if(vip){ delete wr.questions; wr.scope=VIP_QUIZ_SCOPE; }
 var ref=await addDoc(collection(db,'quizzes',quizOwner.uid,'runs'), wr);
 rec.at={toDate:function(){ return d; }}; rec._id=ref.id;
-if(!vip){QUIZZES=QUIZZES||[]; QUIZZES.unshift(rec);}
+if(!vip){QUIZZES=QUIZZES||[]; QUIZZES.unshift(rec); dropDraft(finishedRun);}
 }catch(e){ rec.at={toDate:function(){ return d; }}; err='The quiz finished but could not be saved ('+(e.code||e.message)+').'; }
 var r=rec; if(QZ!==finishedRun)return; QZ=null;
 if(me&&quizOwner&&me.uid===quizOwner.uid&&(!vip||vipQuizAllowed(vip.uid)))renderQuizResult(vip?{...r,questions:finishedRun.qs.map(quizReviewQuestion)}:r,err,vip);
@@ -4511,6 +4698,7 @@ else h+=moreLink(q.m);
 h+='</div></div>';
 });
 h+='<div style="margin:14px 0"><button class="go" id="qz-back2">Back to quizzes</button></div>';
+if(!vip&&r._id&&(r.keys||[]).length) h+='<style>'+QUIZ_CARD_CSS+'</style><div id="qz-share" style="margin:0 0 14px">'+invitePanel()+'</div>';
 if(r._id) h+='<button class="qzdel" id="qz-del">Delete this saved quiz</button>';
 h+='</div>';
 $('ivbody').innerHTML=h; $('itemview').scrollTop=0;
@@ -4521,12 +4709,13 @@ if(!vip&&mfAllowed())$('ivbody').querySelectorAll('.qcard').forEach((card,i)=>{
   mf.mount(tools,{stem:record.s,options:record.o},'Favorite question '+(i+1));
 });
 if(vip)$('ivback').onclick=goHome;
+if($('qz-share'))$('qz-share').addEventListener('click',function(e){ var btn=e.target.closest('[data-qc]'); if(!btn)return; var box=$('qz-share'); if(btn.dataset.qc==='send') sendFromPanel(box,r); if(btn.dataset.qc==='mklink') makeLink(box,r); if(btn.dataset.qc==='copylink') copyLink(box); });
 $('qz-back').addEventListener('click',goHome);
 $('qz-back2').addEventListener('click',goHome);
 var del=$('qz-del');
 if(del) del.addEventListener('click', async function(){
 if(!window.confirm('Delete this saved quiz? This cannot be undone.')) return;
-try{if(vip&&!vipQuizAllowed(vip.uid))return; await deleteDoc(doc(db,'quizzes',me.uid,'runs',r._id)); if(!vip)QUIZZES=(QUIZZES||[]).filter(function(x){ return x._id!==r._id; }); goHome(); }
+try{if(vip&&!vipQuizAllowed(vip.uid))return; await deleteDoc(doc(db,'quizzes',me.uid,'runs',r._id)); if(!vip)dropLinks(r.keys); if(!vip)QUIZZES=(QUIZZES||[]).filter(function(x){ return x._id!==r._id; }); goHome(); }
 catch(e){ window.alert('Could not delete: '+(e.code||e.message)); }
 });
 }
@@ -5403,7 +5592,7 @@ $('em').value = ''; $('pw').value = '';
 studyReset({ok:false,data:emptyStudyPolicy()});
 resetTopicIndex(); eoWatchControl(TIER==='full'?me?.uid:null);
 $('auth').style.display = 'none'; $('app').style.display = 'block';
-sec='all'; view='home'; term=''; sub=''; $('q').value=''; closeItem(); loadContent(); watchMessages();
+sec='all'; view='home'; term=''; sub=''; $('q').value=''; closeItem(); loadContent(); watchMessages(); watchInvites(); watchLink();
 }
 function showVerify(u, sent){
 $('em').value = ''; $('pw').value = '';
@@ -5506,7 +5695,7 @@ if(me?.uid!==u?.uid){
 me = u;
 MANAGE=false; paintEditMode(); $('admin').style.display='none';
 if(u && joining)return;
-if(!u){stopControl();RESTRICTED_BY_ADMIN=false;hideVerify();$('blockbox').style.display='none';watchMessages();if(window.__hideLoader)window.__hideLoader();$('auth').style.display='block';$('app').style.display='none';return;}
+if(!u){showPid('');if(inviteUnsub){inviteUnsub();inviteUnsub=null;}$('invite-banner').innerHTML='';$('link-banner').innerHTML='';stopControl();RESTRICTED_BY_ADMIN=false;hideVerify();$('blockbox').style.display='none';watchMessages();if(window.__hideLoader)window.__hideLoader();$('auth').style.display='block';$('app').style.display='none';return;}
 if(u.uid===ADMIN_UID){TIER='full';enterApp();return;}
 try{
 await u.reload();
