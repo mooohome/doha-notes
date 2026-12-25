@@ -4340,21 +4340,30 @@ async function copyLink(box){
   var input=box.querySelector('[data-qc-url]'), btn=box.querySelector('[data-qc="copylink"]');
   try{ await navigator.clipboard.writeText(input.value); btn.textContent='Copied'; }catch(e){ input.select(); window.prompt('Copy the link',input.value); }
 }
+/* invites go through the site's server check, which only answers whether each typed email or ID is registered */
+var INVITE_URL='https://doha-invite-check.hagaregez.workers.dev/invite';
 async function sendInvites(emails,info){
-  var mine=(me.email||'').toLowerCase(), name='';
-  try{ var s=await getDoc(doc(db,'users',me.uid)); if(s.exists()) name=((s.data().firstName||'')+' '+(s.data().familyName||'')).trim(); }catch(e){}
-  var myId=await myProfileId().catch(function(){return '';}), list=emails.filter(function(x){return x!==mine&&x!==myId;}), open=[], want=JSON.stringify(info.keys);
-  (await getDocs(query(collection(db,INVITES),where('fromUid','==',me.uid)))).forEach(function(d){ var v=d.data(); if(v.status==='pending'&&JSON.stringify(v.keys)===want) open.push(v.toEmail||v.toId); });
-  for(var to of list) if(!open.includes(to)) await addDoc(collection(db,INVITES),{fromUid:me.uid,fromEmail:mine,fromName:name.slice(0,120),toEmail:to.includes('@')?to:'',toId:to.includes('@')?'':to,title:String(info.title||'Quiz').slice(0,80),subs:(info.subs||[]).slice(0,200),keys:info.keys,count:info.keys.length,status:'pending',at:serverTimestamp()});
-  return list.length;
+  var h={'content-type':'application/json',authorization:'Bearer '+await auth.currentUser.getIdToken()};
+  if(siteAppCheck) try{ h['x-firebase-appcheck']=(await getAppCheckToken(siteAppCheck)).token; }catch(e){}
+  var r=await fetch(INVITE_URL,{method:'POST',headers:h,body:JSON.stringify({to:emails,title:String(info.title||'Quiz').slice(0,80),subs:(info.subs||[]).slice(0,200),keys:info.keys})});
+  var out=await r.json();
+  if(r.status===429) return {sent:0,missing:[],slow:true};
+  if(!r.ok||typeof out.sent!=='number') throw new Error('invite '+r.status);
+  return {sent:out.sent,missing:out.notRegistered||[],slow:false};
 }
+function missingText(list){ return 'Not registered (\u063a\u064a\u0631 \u0645\u0633\u062c\u0644): '+list.join(', ')+'. No invitation was sent.'; }
+var SLOW_TEXT='Too many invitations for now. Please try again later.';
 async function sendFromPanel(box,item){
   var input=box.querySelector('[data-qc-emails]'), msg=box.querySelector('[data-qc-msg]'), send=box.querySelector('[data-qc="send"]');
   var p=parseEmails(input.value);
   msg.style.color='';
   if(p.bad.length||!p.emails.length){ msg.textContent='Check the email or Profile ID.'; return; }
   send.disabled=true; msg.textContent='Sending...';
-  try{ var n=await sendInvites(p.emails,item); msg.textContent=n?'Invitation sent. They will see it when they open the site.':'That is your own account.'; if(n){ input.value=''; msg.style.color='#1d7a4f'; } }
+  try{ var res=await sendInvites(p.emails,item);
+    if(res.slow) msg.textContent=SLOW_TEXT;
+    else if(res.missing.length){ msg.textContent=missingText(res.missing); msg.style.color='#b3261e'; }
+    else if(res.sent){ msg.textContent='Invitation sent. They will see it when they open the site.'; input.value=''; msg.style.color='#1d7a4f'; }
+    else msg.textContent='That is your own account.'; }
   catch(e){ msg.textContent='Could not send the invitation. Please try again.'; }
   send.disabled=false;
 }
@@ -4594,7 +4603,8 @@ if(!vip&&$('qz-partner').value.trim()){
   var partners=parseEmails($('qz-partner').value);
   if(partners.bad.length||!partners.emails.length){ $('qz-msg').textContent='Check the partner email or Profile ID.'; return; }
   loading=true; $('qz-start').disabled=true;
-  try{ await sendInvites(partners.emails,{title:title,subs:a.scopes,keys:selected.map(function(q){return q.k;})}); }
+  try{ var res=await sendInvites(partners.emails,{title:title,subs:a.scopes,keys:selected.map(function(q){return q.k;})});
+    if(res.slow||res.missing.length){ loading=false; upd(); $('qz-msg').textContent=(res.slow?SLOW_TEXT:missingText(res.missing))+' Fix it, or clear the invite box to start alone.'; return; } }
   catch(e){ loading=false; upd(); $('qz-msg').textContent='Could not send the invitation. Clear the invite box to start alone, or try again.'; return; }
 }
 var started=Date.now(), duration=n*90000; QZ={qs:selected,i:0,picks:Array(n).fill(-1),marks:[],timed:true,mode:a.mode,subs:a.scopes,t0:started,duration:duration,deadline:started+duration,timer:null,vip:vip||null,title:title};
