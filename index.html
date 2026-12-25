@@ -630,6 +630,7 @@ import {LISTING_FIELD, cleanListing, listingOn, syncPrivateListing, lockedPrevie
 import {EPOCH, CRQ_GENERAL, PRIVATE_TOKEN, sectionEligible, customAudienceId, exactSection, planAudience} from './section-audience.js?v=1';
 import {STUDY_POLICY, STUDY_GUARD, emptyStudyPolicy, studySupported, studyGeneral, parseStudyPolicy, planStudyAccess, safeSummaryRows, safeAzBody, safeMcqFile} from './study-audience.js?v=1';
 import {CONTROLS, accessState, controlPatch, controlsRow, confirmHtml, deleteAskHtml, CONTROLS_CSS} from './user-controls.js?v=2';
+import {PRESENCE, presenceTracker, presenceText, PRESENCE_CSS} from './presence.js?v=1';
 import {INVITES, LINKS, ADMIN_PID, newPid, linkHtml, linkedHtml, parseEmails, blockFromKeys, cardHtml, invitePanel, inviteHtml, downloadHtml, numbersText, CSS as QUIZ_CARD_CSS} from './quiz-social.js?v=1';
 import {makeVIP,vipReviewHtml} from './vip.js?v=8';
 import {makeVipJournals,journalStore} from './vip-journals.js?v=6';
@@ -2329,8 +2330,37 @@ function paintUpdatedDate(){
   const day=[deployedDay,updatedDay(DATA?.updated)].sort().pop();
   $('u').textContent=day?'Updated '+day:'';
 }
+/* section addresses: /mcq, /journals ... */
+var ROUTE=null, ROUTE_SYNCED=false, HAD_USER=false;
+function routeFromPath(){ var x=location.pathname.replace(/^\/+|\/+$/g,''); try{x=decodeURIComponent(x)}catch(e){} return (!x||x==='index.html'||x.indexOf('/')>=0)?null:x.toLowerCase(); }
+(function(){ try{ var r=sessionStorage.getItem('route'); if(r){ sessionStorage.removeItem('route'); history.replaceState(null,'','/'+r+location.search+location.hash); } }catch(e){} ROUTE=routeFromPath(); })();
+function slugOf(t){ return String(t||'').normalize('NFKD').replace(/['\u2018\u2019]/g,'').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,'-').replace(/^-+|-+$/g,''); }
+function applyRoute(r){
+  if(r==='all'){ view='list'; sec='all'; sub=''; return true; }
+  if(r==='about'){ view='about'; sec='about'; sub=''; return true; }
+  var s=sectionMenuOrder(DATA.sections||[]).find(function(x){return slugOf(x.title)===r||String(x.id).toLowerCase()===r;});
+  if(!s) return false;
+  view='list'; sec=s.id; sub=''; return true;
+}
+function syncRoute(){
+  if(!me || term) return;
+  if(ROUTE){ if(!applyRoute(ROUTE)) return; ROUTE=null; }
+  var want='/';
+  if(view==='about') want='/about';
+  else if(view==='list'){ var s=(DATA.sections||[]).find(function(x){return x.id===sec;}); want=sec==='all'?'/all':(s?'/'+(slugOf(s.title)||encodeURIComponent(s.id)):'/'); }
+  if(location.pathname!==want) history[ROUTE_SYNCED?'pushState':'replaceState'](null,'',want+location.search+location.hash);
+  ROUTE_SYNCED=true;
+}
+document.addEventListener('click',function(){ if(ROUTE && DATA && me) ROUTE=null; },true);
+window.addEventListener('popstate',function(){
+  if(!me||!DATA) return;
+  closeItem(); term=''; $('q').value=''; var r=routeFromPath();
+  if(!r||!applyRoute(r)){ view='home'; sec='all'; sub=''; }
+  render(); window.scrollTo(0,0);
+});
 function render(){
 if(!DATA) return;
+syncRoute();
 try{ if(!window.__m1){ window.__m1=1; performance.mark('menu-shown'); } }catch(e){}
 if(window.__hideLoader)window.__hideLoader();
 $('t').textContent = DATA.title||"Doha's anesthesiology";
@@ -3460,7 +3490,7 @@ h+='<div class="ulist">';
 list.forEach(function(u){
 var nm=((u.firstName||'')+' '+(u.familyName||'')).trim()||'(no name)';
 var d=u.createdAt?new Date(u.createdAt).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'';
-h+='<div class="urow"><div class="uname">'+esc(nm)+'</div><div class="umail">'+esc(u.email||'')+'</div><div class="umail upid">ID '+esc(u.pid||'')+'</div><div class="udate">'+esc(d)+'</div>'+((u.uid&&u.uid!==ADMIN_UID)?controlsRow(u.uid,(u.control&&u.control.state)||'active',esc):'')+'</div>';
+h+='<div class="urow"><div class="uname">'+esc(nm)+'</div><div class="umail">'+esc(u.email||'')+'</div><div class="umail upid">ID '+esc(u.pid||'')+'</div><div class="udate">'+esc(d)+'</div>'+((u.uid&&u.uid!==ADMIN_UID)?'<div class="upres" data-pres="'+esc(u.uid)+'"></div>':'')+((u.uid&&u.uid!==ADMIN_UID)?controlsRow(u.uid,(u.control&&u.control.state)||'active',esc):'')+'</div>';
 });
 return h+'</div>';
 }
@@ -3477,7 +3507,7 @@ async function deleteAccount(uid){
   if(email) await wipe(query(collection(db,INVITES),where('toEmail','==',email)));
   if(pid) await wipe(query(collection(db,INVITES),where('toId','==',pid)));
   await wipe(query(collection(db,LINKS),where('fromUid','==',uid)));
-  for(var c of ['messages','profiles','members','regionAttestations']) await deleteDoc(doc(db,c,uid));
+  for(var c of ['messages','profiles','members','regionAttestations',PRESENCE]) await deleteDoc(doc(db,c,uid));
   var h={'content-type':'application/json',authorization:'Bearer '+await auth.currentUser.getIdToken()};
   if(siteAppCheck) try{ h['x-firebase-appcheck']=(await getAppCheckToken(siteAppCheck)).token; }catch(e){}
   var f=await fetch(FORGET_URL,{method:'POST',headers:h,body:JSON.stringify({uid:uid})});
@@ -3499,7 +3529,8 @@ var pids={}; if(r[2]) r[2].forEach(function(d){pids[d.id]=d.data().id});
 var ctl={}; if(r[1]) r[1].forEach(function(d){ctl[d.id]=d.data()});
 var list=[]; r[0].forEach(function(d){list.push(Object.assign({},d.data(),{uid:d.id,control:ctl[d.id],pid:r[2]?(pids[d.id]||(d.id===ADMIN_UID?ADMIN_PID:'not assigned yet')):'unavailable'}))});
 if(!r[1]) list.forEach(function(u){delete u.uid});
-$('ivbody').innerHTML='<style>'+CONTROLS_CSS+'</style>'+usersHtml(list);
+$('ivbody').innerHTML='<style>'+CONTROLS_CSS+PRESENCE_CSS+'</style>'+usersHtml(list);
+presencePaint();
 }).catch(function(){ $('ivbody').innerHTML='<div class="err">Could not load the profiles.</div>'; });
 }
 /* messages for the admin: one document per sender, read, reply and delete */
@@ -4367,7 +4398,7 @@ async function makeLink(box,item){
   try{
     var id=(await myLinks(item.keys))[0];
     if(!id) id=(await addDoc(collection(db,LINKS),{fromUid:me.uid,fromName:await myName(),title:String(item.title||'Quiz').slice(0,80),subs:(item.subs||[]).slice(0,200),keys:item.keys,count:item.keys.length,at:serverTimestamp()})).id;
-    box.querySelector('[data-qc-link]').innerHTML=linkHtml(location.origin+location.pathname+'?quiz='+id,esc);
+    box.querySelector('[data-qc-link]').innerHTML=linkHtml(location.origin+'/?quiz='+id,esc);
   }catch(e){ btn.disabled=false; msg.textContent='Could not create the link. Please try again.'; }
 }
 async function copyLink(box){
@@ -5568,7 +5599,7 @@ if(sv==='summary10'){term=''; $('q').value='';}
 sec = sv; sub=''; view = 'list'; render(); window.scrollTo(0,0);
 });
 $('q').addEventListener('input', function(e){ topicSelected=''; topicCurrentPage=1; term = e.target.value.trim(); if(term){ view = 'list'; if(!(DATA.sections||[]).some(function(s){return s.id===sec;})) sec='all'; } render(); });
-$('signout').addEventListener('click', function(){ inviteView++; $('inv-code').value=''; $('inv-list').replaceChildren(); $('inv-count').textContent=''; $('inv-msg').textContent=''; $('admin').style.display='none'; eoReset(); closeItem(); signOut(auth); });
+$('signout').addEventListener('click', function(){ inviteView++; $('inv-code').value=''; $('inv-list').replaceChildren(); $('inv-count').textContent=''; $('inv-msg').textContent=''; $('admin').style.display='none'; eoReset(); closeItem(); presenceStop().then(function(){ signOut(auth); }); });
 $('forgot').addEventListener('click', async function(){
 var msg=$('amsg'); var em=$('em').value.trim();
 if(!em){ msg.textContent='Enter your email above first, then tap Forgot password.'; return; }
@@ -5632,7 +5663,31 @@ catch(e){ msg.textContent = 'Wrong email or password.'; }
 }
 });
 var joining = false;
+var PRES=null, PRES_UID=null;
+function presenceStart(){
+  if(!me || me.uid===ADMIN_UID || PRES_UID===me.uid) return;
+  if(PRES) PRES.stop();
+  var uid=PRES_UID=me.uid;
+  PRES=presenceTracker(function(online){ return auth.currentUser&&auth.currentUser.uid===uid ? setDoc(doc(db,PRESENCE,uid),{online:online,lastSeen:serverTimestamp()}) : null; });
+  PRES.start();
+}
+function presenceStop(){ var p=PRES; PRES=null; PRES_UID=null; return p?Promise.race([p.stop(), new Promise(function(r){setTimeout(r,1500)})]):Promise.resolve(); }
+var presTimer=null;
+function presencePaint(){
+  clearInterval(presTimer);
+  var load=function(){
+    var cells=$('ivbody').querySelectorAll('[data-pres]');
+    if(!cells.length || $('itemview').style.display==='none'){ clearInterval(presTimer); return; }
+    if(document.visibilityState==='hidden') return;
+    getDocsFromServer(collection(db,PRESENCE)).then(function(q){
+      var m={}; q.forEach(function(d){m[d.id]=d.data()});
+      cells.forEach(function(c){ var t=presenceText(m[c.dataset.pres]); c.textContent=t.text; c.className='upres'+(t.live?' live':''); });
+    }).catch(function(){ cells.forEach(function(c){c.textContent='Status unavailable'}); });
+  };
+  load(); presTimer=setInterval(load,60000);
+}
 function enterApp(){
+presenceStart();
 $('em').value = ''; $('pw').value = '';
 studyReset({ok:false,data:emptyStudyPolicy()});
 resetTopicIndex(); eoWatchControl(TIER==='full'?me?.uid:null);
@@ -5706,7 +5761,7 @@ try{ var s=await getDocFromServer(doc(db,CONTROLS,u.uid)); return accessState(s.
 catch(e){ return {state:'active',ended:false}; }
 }
 async function clearSiteCache(){ try{ var d=await idb(); await new Promise(function(res){ var tx=d.transaction('kv','readwrite'); tx.objectStore('kv').clear(); tx.oncomplete=tx.onerror=res; }); }catch(e){} }
-async function leaveSite(text){ stopControl(); await clearSiteCache(); await signOut(auth); $('amsg').textContent=text; }
+async function leaveSite(text){ stopControl(); await presenceStop(); await clearSiteCache(); await signOut(auth); $('amsg').textContent=text; }
 function stopControl(){ if(controlUnsub){ controlUnsub(); controlUnsub=null; } }
 function showBlocked(){
 if(window.__hideLoader)window.__hideLoader();
@@ -5738,9 +5793,11 @@ if(me?.uid!==u?.uid){
   resetTopicIndex();
 }
 me = u;
+if(!u || (PRES_UID && PRES_UID!==u.uid)){PRES&&PRES.stop();PRES=null;PRES_UID=null;}
 MANAGE=false; paintEditMode(); $('admin').style.display='none';
 if(u && joining)return;
-if(!u){showPid('');if(inviteUnsub){inviteUnsub();inviteUnsub=null;}$('invite-banner').innerHTML='';$('link-banner').innerHTML='';stopControl();RESTRICTED_BY_ADMIN=false;hideVerify();$('blockbox').style.display='none';watchMessages();if(window.__hideLoader)window.__hideLoader();$('auth').style.display='block';$('app').style.display='none';return;}
+if(u) HAD_USER=true;
+if(!u){if(HAD_USER){HAD_USER=false;ROUTE=null;ROUTE_SYNCED=false;history.replaceState(null,'','/'+location.search);}showPid('');if(inviteUnsub){inviteUnsub();inviteUnsub=null;}$('invite-banner').innerHTML='';$('link-banner').innerHTML='';stopControl();RESTRICTED_BY_ADMIN=false;hideVerify();$('blockbox').style.display='none';watchMessages();if(window.__hideLoader)window.__hideLoader();$('auth').style.display='block';$('app').style.display='none';return;}
 if(u.uid===ADMIN_UID){TIER='full';enterApp();return;}
 try{
 await u.reload();
@@ -5761,7 +5818,7 @@ $('amsg').textContent='Could not check your access. Please sign in again.';
 var baseTag=null, lastCheck=0, toast=null, toastAt=0, cdTimer=null, snoozeUntil=0, armedAt=Date.now()+15000;
 function busy(){ return V.active() || !!QZ || !!(EO && (EO.phase==='question'||EO.phase==='results')); }
 function getTag(){
-  return fetch(location.pathname,{method:'HEAD',cache:'no-cache'}).then(function(r){
+  return fetch('/',{method:'HEAD',cache:'no-cache'}).then(function(r){
     if(!r.ok)return null;
     const modified=r.headers.get('last-modified');
     const timestamp=modified?Date.parse(modified):NaN;
