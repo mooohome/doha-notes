@@ -4351,9 +4351,10 @@ async function sendInvites(emails,info){
 async function sendFromPanel(box,item){
   var input=box.querySelector('[data-qc-emails]'), msg=box.querySelector('[data-qc-msg]'), send=box.querySelector('[data-qc="send"]');
   var p=parseEmails(input.value);
+  msg.style.color='';
   if(p.bad.length||!p.emails.length){ msg.textContent='Check the email or Profile ID.'; return; }
   send.disabled=true; msg.textContent='Sending...';
-  try{ var n=await sendInvites(p.emails,item); msg.textContent=n?'Invitation sent. They will see it when they open the site.':'That is your own account.'; if(n) input.value=''; }
+  try{ var n=await sendInvites(p.emails,item); msg.textContent=n?'Invitation sent. They will see it when they open the site.':'That is your own account.'; if(n){ input.value=''; msg.style.color='#1d7a4f'; } }
   catch(e){ msg.textContent='Could not send the invitation. Please try again.'; }
   send.disabled=false;
 }
