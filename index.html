@@ -629,7 +629,7 @@ import {makeCourses} from './live-courses.js?v=1';
 import {LISTING_FIELD, cleanListing, listingOn, syncPrivateListing, lockedPreviews} from './section-listing.js?v=1';
 import {EPOCH, CRQ_GENERAL, PRIVATE_TOKEN, sectionEligible, customAudienceId, exactSection, planAudience} from './section-audience.js?v=1';
 import {STUDY_POLICY, STUDY_GUARD, emptyStudyPolicy, studySupported, studyGeneral, parseStudyPolicy, planStudyAccess, safeSummaryRows, safeAzBody, safeMcqFile} from './study-audience.js?v=1';
-import {CONTROLS, accessState, controlPatch, controlsRow, confirmHtml, CONTROLS_CSS} from './user-controls.js?v=1';
+import {CONTROLS, accessState, controlPatch, controlsRow, confirmHtml, deleteAskHtml, CONTROLS_CSS} from './user-controls.js?v=2';
 import {INVITES, LINKS, ADMIN_PID, newPid, linkHtml, linkedHtml, parseEmails, blockFromKeys, cardHtml, invitePanel, inviteHtml, downloadHtml, numbersText, CSS as QUIZ_CARD_CSS} from './quiz-social.js?v=1';
 import {makeVIP,vipReviewHtml} from './vip.js?v=8';
 import {makeVipJournals,journalStore} from './vip-journals.js?v=6';
@@ -3464,6 +3464,31 @@ h+='<div class="urow"><div class="uname">'+esc(nm)+'</div><div class="umail">'+e
 });
 return h+'</div>';
 }
+/* full removal. The account is blocked first; the profile rows go last so a failed run can be retried */
+async function deleteAccount(uid){
+  if(uid===ADMIN_UID) throw new Error('admin');
+  await setDoc(doc(db,CONTROLS,uid),{state:'blocked',endedAt:serverTimestamp(),updated:serverTimestamp()},{merge:true});
+  var u=(await getDocFromServer(doc(db,'users',uid))), email=u.exists()?String(u.data().email||'').toLowerCase():'';
+  var p=(await getDocFromServer(doc(db,'profileIds',uid))), pid=p.exists()?p.data().id:'';
+  var wipe=async function(q){ var snap=await getDocsFromServer(q); for(var d of snap.docs||[]) await deleteDoc(d.ref); };
+  await wipe(collection(db,'quizzes',uid,'runs')); await wipe(collection(db,'quizzes',uid,'drafts'));
+  await wipe(collection(db,'messages',uid,'replies'));
+  await wipe(query(collection(db,INVITES),where('fromUid','==',uid)));
+  if(email) await wipe(query(collection(db,INVITES),where('toEmail','==',email)));
+  if(pid) await wipe(query(collection(db,INVITES),where('toId','==',pid)));
+  await wipe(query(collection(db,LINKS),where('fromUid','==',uid)));
+  for(var c of ['messages','profiles','members','regionAttestations']) await deleteDoc(doc(db,c,uid));
+  var h={'content-type':'application/json',authorization:'Bearer '+await auth.currentUser.getIdToken()};
+  if(siteAppCheck) try{ h['x-firebase-appcheck']=(await getAppCheckToken(siteAppCheck)).token; }catch(e){}
+  var f=await fetch(FORGET_URL,{method:'POST',headers:h,body:JSON.stringify({uid:uid})});
+  if(!f.ok) throw new Error('exam records '+f.status);
+  var r=await fetch(DELETE_URL,{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+await auth.currentUser.getIdToken()},body:JSON.stringify({uid:uid})});
+  if(!r.ok) throw new Error('login '+r.status);
+  if(pid) await deleteDoc(doc(db,'pidOwners',pid));
+  await deleteDoc(doc(db,'profileIds',uid)); await deleteDoc(doc(db,'users',uid));
+}
+var DELETE_URL='https://doha-invite-check.hagaregez.workers.dev/delete-login';
+var FORGET_URL='https://doha-live-test-backend.hagaregez.workers.dev/forget';
 function openUsers(){
 if(!me || me.uid!==ADMIN_UID) return;
 $('ivtitle').textContent='Registered profiles';
@@ -3611,11 +3636,20 @@ img.src=r.result;
 r.readAsDataURL(f);
 });
 $('ivbody').addEventListener('click', async function(e){
-var uc=e.target && e.target.closest && e.target.closest('[data-uc],[data-ucyes],[data-ucno]');
+var uc=e.target && e.target.closest && e.target.closest('[data-uc],[data-ucyes],[data-ucno],[data-udel]');
 if(uc){
 if(!me || me.uid!==ADMIN_UID) return;
 var row=uc.closest('.urow'), old=row.querySelector('.ucask');
 if(uc.dataset.ucno){ old.remove(); return; }
+if(uc.dataset.udel){
+  if(uc.dataset.uid===ADMIN_UID) return;
+  var step=+uc.dataset.udel, nm=row.querySelector('.uname').textContent, em=row.querySelector('.umail').textContent;
+  if(step<3){ if(old) old.remove(); row.insertAdjacentHTML('beforeend', deleteAskHtml(uc.dataset.uid, step, nm, em, esc)); return; }
+  old.querySelectorAll('button').forEach(function(b){b.disabled=true;}); old.querySelector('p').textContent='Deleting...';
+  try{ await deleteAccount(uc.dataset.uid); openUsers(); }
+  catch(de){ old.querySelectorAll('button').forEach(function(b){b.disabled=false;}); old.querySelector('p').textContent='Not finished. The account stays blocked. Tap again to retry.'; }
+  return;
+}
 if(uc.dataset.uc){ if(old) old.remove(); row.insertAdjacentHTML('beforeend', confirmHtml(uc.dataset.uid, uc.dataset.uc, row.querySelector('.uname').textContent, esc)); return; }
 if(uc.dataset.uid===ADMIN_UID) return;
 uc.disabled=true;
