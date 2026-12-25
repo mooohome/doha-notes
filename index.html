@@ -2566,9 +2566,9 @@ function loadPdfJs(){
 if(PDFJS_P) return PDFJS_P;
 PDFJS_P = new Promise(function(res,rej){
 var sc=document.createElement('script');
-sc.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/'+PDFJS_V+'/pdf.min.js';
+sc.src='pdf-'+PDFJS_V+'.min.js';
 sc.onload=function(){
-fetch('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/'+PDFJS_V+'/pdf.worker.min.js').then(function(r){return r.text()}).then(function(t){
+fetch('pdf.worker-'+PDFJS_V+'.min.js').then(function(r){if(!r.ok) throw new Error('pdf worker '+r.status); return r.text()}).then(function(t){
 window.pdfjsLib.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([t],{type:'text/javascript'}));
 res();
 }).catch(rej);
@@ -3675,7 +3675,7 @@ if(uc.dataset.ucno){ old.remove(); return; }
 if(uc.dataset.udel){
   if(uc.dataset.uid===ADMIN_UID) return;
   var step=+uc.dataset.udel, nm=row.querySelector('.uname').textContent, em=row.querySelector('.umail').textContent;
-  if(step<3){ if(old) old.remove(); row.insertAdjacentHTML('beforeend', deleteAskHtml(uc.dataset.uid, step, nm, em, esc)); return; }
+  if(step<2){ if(old) old.remove(); row.insertAdjacentHTML('beforeend', deleteAskHtml(uc.dataset.uid, step, nm, em, esc)); return; }
   old.querySelectorAll('button').forEach(function(b){b.disabled=true;}); old.querySelector('p').textContent='Deleting...';
   try{ await deleteAccount(uc.dataset.uid); openUsers(); }
   catch(de){ old.querySelectorAll('button').forEach(function(b){b.disabled=false;}); old.querySelector('p').textContent='Not finished. The account stays blocked. Tap again to retry.'; }
