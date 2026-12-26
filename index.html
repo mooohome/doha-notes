@@ -2596,7 +2596,7 @@ rows += '<button class="row subrow'+(hs1?' hid':'')+'" data-subtitle="'+esc(sn)+
 });
 }
 var inl=false; var xs = (subDef.xsubs||{})[sub];
-if(xs){ xs.forEach(function(sn){ var p = sub+' > '+sn; var hs2 = subHidden(s.id, p); if(hs2 && !adminMode()) return; rows += '<button class="row subrow'+(hs2?' hid':'')+'" data-subtitle2="'+esc(sn)+'">'+esc(sn)+(hs2?'<span class="hidtag">Hidden</span>':'')+'<span class="cnt">'+countPath(p)+' &rsaquo;</span>'+(adminMode()?mngRow('sub',s.id,p,hs2):'')+'</button>'; if(sub==='Clinical anesthesia > Clinical 2' && sn==='Cardiac Diseases'){ inl=true; items.forEach(function(it, idx){ if((it.sub||'')!==sub) return; n++; rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(vt(s,it))+'<span class="chev">&rsaquo;</span></button>'; }); } }); }
+if(xs){ xs.forEach(function(sn){ var p = sub+' > '+sn; var hs2 = subHidden(s.id, p); if(hs2 && !adminMode()) return; rows += '<button class="row subrow'+(hs2?' hid':'')+'" data-subtitle2="'+esc(sn)+'">'+esc(sn)+(hs2?'<span class="hidtag">Hidden</span>':'')+'<span class="cnt">'+countPath(p)+' &rsaquo;</span>'+(adminMode()?mngRow('sub',s.id,p,hs2):'')+'</button>'; if((sub==='Clinical anesthesia > Clinical 2'||sub==='Clinical anesthesia > Clinical anesthesia 2') && sn==='Cardiac Diseases'){ inl=true; items.forEach(function(it, idx){ if(canonSub(s.id,it.sub)!==sub) return; n++; rows += '<button class="row" data-sec="'+esc(s.id)+'" data-i="'+idx+'">'+esc(vt(s,it))+'<span class="chev">&rsaquo;</span></button>'; }); } }); }
 var n0 = n;
 items.forEach(function(it, idx){
 if(inl || canonSub(s.id,it.sub)!==sub) return;
