@@ -1,6 +1,5 @@
 // Authenticator-app (TOTP) second step for the admin account only.
 // Recovery if the phone is lost: the owner of the Firebase project's Google account removes the factor.
-import qrcode from './qr-generator.js';
 
 const APP_NAME = "Doha's anesthesiology";
 
@@ -64,7 +63,7 @@ export function makeAdminMfa({auth, fb}) {
         const session = await fb.multiFactor(user).getSession();
         const secret = await fb.TotpMultiFactorGenerator.generateSecret(session);
         pw.value = '';
-        showSecret(host, user, secret);
+        await showSecret(host, user, secret);
       } catch (e) {
         start.disabled = false;
         msg.textContent = (e?.code === 'auth/wrong-password' || e?.code === 'auth/invalid-credential') ? 'Current password is wrong.'
@@ -74,7 +73,8 @@ export function makeAdminMfa({auth, fb}) {
     });
   }
 
-  function showSecret(host, user, secret) {
+  async function showSecret(host, user, secret) {
+    const {default: qrcode} = await import('./qr-generator.js');
     const uri = secret.generateQrCodeUrl(user.email, APP_NAME);
     const qr = qrcode(0, 'M'); qr.addData(uri); qr.make();
     const image = el('img', {src: qr.createDataURL(5, 12), alt: 'QR code for your authenticator app', style: 'display:block;max-width:100%;border-radius:8px'});
