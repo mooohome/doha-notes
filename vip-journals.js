@@ -7,7 +7,17 @@ const groupCountText = JOURNAL_COUNT.toLocaleString('en-US');
 const totalCountText = (JOURNAL_COUNT * JOURNAL_LABELS.length).toLocaleString('en-US');
 const STUDY_BLOCK_SIZE = 50;
 const COMBINED_LABEL = 'Miscellaneous 4';
-const blockName = index => `Block ${Math.floor(index/STUDY_BLOCK_SIZE)+1}`;
+// Miscellaneous 4: the owner asked for Block 4 to hold 53 (151-203), with no short Block 5.
+const COMBINED_ENDS = [50, 100, 150, 203];
+function blockEnd(name, block) {
+  if (name !== COMBINED_LABEL) return (block+1)*STUDY_BLOCK_SIZE;
+  return COMBINED_ENDS[block] ?? COMBINED_ENDS[COMBINED_ENDS.length-1] + (block-COMBINED_ENDS.length+1)*STUDY_BLOCK_SIZE;
+}
+function blockBounds(group, block) {
+  return [block ? Math.min(blockEnd(group.name, block-1), group.count) : 0, Math.min(blockEnd(group.name, block), group.count)];
+}
+function blockCount(group) { let n=0; while (n===0 ? group.count>0 : blockEnd(group.name, n-1)<group.count) n++; return n; }
+const blockName = (index, name) => { let b=0; while (index>=blockEnd(name, b)) b++; return `Block ${b+1}`; };
 const PAGE_MAX = 40, PAGE_BYTES = 480000, FILE_MAX = 32 * 1024 * 1024;
 const bytes = new TextEncoder();
 const idOk = s => typeof s === 'string' && /^PMC[1-9]\d{0,15}$/.test(s);
@@ -199,7 +209,7 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem,legacyInven
     const root = open(group.name,'<section class="vjr-block-screen"></section>');
     if (!root) return;
     $('ivback').onclick=null;
-    const count = Math.ceil(group.count/STUDY_BLOCK_SIZE);
+    const count = blockCount(group);
     const heading = document.createElement('div');
     heading.className='vjr-block-heading';
     const left = document.createElement('div');
@@ -210,14 +220,15 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem,legacyInven
     paragraph(root,'vjr-block-caption','Tap a block to open its questions.');
     const grid = document.createElement('div'); grid.className='vjr-block-grid'; root.append(grid);
     for (let block=0;block<count;block++) {
-      const start=block*STUDY_BLOCK_SIZE, end=Math.min(start+STUDY_BLOCK_SIZE,group.count);
+      const [start, end] = blockBounds(group, block);
       const card=button(grid,`Block ${block+1}`,'vjr-block-card',()=>browse(group,block));
       const text=document.createElement('strong'); text.textContent=card.textContent;
       const span=document.createElement('span'); span.textContent=range(start,end);
       card.replaceChildren(text,span);
       if (end-start<STUDY_BLOCK_SIZE) card.classList.add('vjr-last-block');
     }
-    const last = group.count%STUDY_BLOCK_SIZE;
+    const [lastStart, lastEnd] = blockBounds(group, Math.max(count-1, 0));
+    const last = lastEnd-lastStart === STUDY_BLOCK_SIZE ? 0 : lastEnd-lastStart;
     paragraph(root,'vjr-block-note',last ? `${STUDY_BLOCK_SIZE} questions per block · ${last} in the final block` : `${STUDY_BLOCK_SIZE} questions per block`);
     if (selected==null) position(title);
     else grid.children[selected]?.focus();
@@ -236,7 +247,7 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem,legacyInven
     return (await Promise.all(reads)).flat();
   }
   async function browse(group, block, selected) {
-    const start=block*STUDY_BLOCK_SIZE, end=Math.min(start+STUDY_BLOCK_SIZE,group.count);
+    const [start, end] = blockBounds(group, block);
     const root = open(group.name,'<section class="vjr-block-screen"><p role="status">Loading questions…</p></section>');
     if (!root) return;
     const backToBlocks=()=>browseBlocks(group,block);
@@ -257,7 +268,7 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem,legacyInven
       if (!live(root)) return;
       root.classList.add('vjr-block-screen');
       root.replaceChildren();
-      paragraph(root,'vjr-block-kicker',`Block ${block+1} of ${Math.ceil(group.count/STUDY_BLOCK_SIZE)}`);
+      paragraph(root,'vjr-block-kicker',`Block ${block+1} of ${blockCount(group)}`);
       const info=document.createElement('h2'); info.textContent=`Questions ${range(start,end)}`; root.append(info);
       paragraph(root,'vjr-block-caption','Choose a question to start.');
       const grid=document.createElement('div'); grid.className='vjr-question-grid'; root.append(grid);
@@ -455,7 +466,7 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem,legacyInven
             const number=index+1, key=`journal:${manifest.release}:${g.slot}:${number}`;
             const hash=archive?.scores[g.slot-1].slice(index*64,number*64);
             const progressKey=hash?`journal-score:${g.slot}:${number}:${hash}`:key;
-            const q={k:key,progressKey,sub:`${g.name} > ${blockName(index)}`};
+            const q={k:key,progressKey,sub:`${g.name} > ${blockName(index, g.name)}`};
             inventory.push(q);byKey.set(key,{q,manifest,slot:g.slot,page:i+1,at:k});
           }
         });
@@ -463,7 +474,7 @@ export function makeVipJournals({$,isAdmin,adminMode,store,closeItem,legacyInven
       const x={inventory,byKey};layouts.set(manifest.release,x);return x;
     }
     const activeLayout=m?layout(m,activeArchive):null;
-    const legacy=legacyInventory().map((q,index)=>({...q,sub:`${COMBINED_LABEL} > ${blockName(index)}`}));
+    const legacy=legacyInventory().map((q,index)=>({...q,sub:`${COMBINED_LABEL} > ${blockName(index, COMBINED_LABEL)}`}));
     const legacyKeys=new Map(legacy.map(q=>[q.k,q]));
     const inventory=[...(activeLayout?.inventory||[]),...legacy];
     async function locate(key){
