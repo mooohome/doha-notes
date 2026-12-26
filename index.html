@@ -1768,7 +1768,7 @@ async function eoFetchRoundBank(session){
 function eoBuilderRows(kind){
  if(kind==='exam')return eoRotation(EO_PRIVATE_POOL||[]).map(q=>({...q,sub:q.sub||'Uncategorized'}));
  if(kind!=='regular'||MCQ_TOTAL_LOAD!=='ready')return [];
- return eoRotation(mcqPool().filter(q=>!q.image&&!subHidden('mcq',q.sub)).map(q=>({...q,sub:canonSub('mcq',q.sub)||'Uncategorized'})));
+ return eoRotation(mcqPool().filter(q=>!q.noExam&&!q.image&&!subHidden('mcq',q.sub)).map(q=>({...q,sub:canonSub('mcq',q.sub)||'Uncategorized'})));
 }
 function eoBuilderPayload(rows, count, start){
  if(!Number.isInteger(count)||count<1||count>39||rows.length<count*2)throw Error('Choose more questions or a smaller block. Two rounds of questions are required to avoid an immediate repeat.');
@@ -2017,7 +2017,7 @@ async function eoProvisionSnapshot(){
 if(!me||me.uid!==ADMIN_UID||!privateSectionsReady||!EO_BANK_READY||EO_PRIVATE_POOL)return;
 var button=$('eo-snapshot'), status=$('eo-snapshot-status');button.disabled=true;status.textContent='Preparing a shared set from the protected MCQ bank...';
 try{
-var candidates=mcqPool().filter(function(q){return !q.image&&!subHidden('mcq',q.sub);}).map(function(q){return Object.assign({},q,{sub:eoQuotaGroup(canonSub('mcq',q.sub||''))});});
+var candidates=mcqPool().filter(function(q){return !q.noExam&&!q.image&&!subHidden('mcq',q.sub);}).map(function(q){return Object.assign({},q,{sub:eoQuotaGroup(canonSub('mcq',q.sub||''))});});
 var pool=[],baseline=eoQuotaDraw(candidates,20,eoDayRandom(0));
 if(baseline.length!==20) throw Error('The bank lacks the minimum questions for one or more exam subsections.');
 var used=new Set(baseline.map(function(q){return q.stem.trim().replace(/\s+/g,' ').toLowerCase();}));
@@ -4410,10 +4410,10 @@ var sub=it.sub||'';
 if(it.quizset){
 var f=it.quizset._file||it.title;
 it.quizset.questions.forEach(function(q,qi){
-pool.push({k:f+'#'+qi, stem:q.stem||'', options:q.options||[], answer:q.answer|0, why:q.why||'', wrong:q.wrong||{}, teaching:q.teaching||'', more:q.more||'', image:q.image||'', sub:sub, src:it.title, examLast:!!(q.examLast||it.examLast)});
+pool.push({k:f+'#'+qi, stem:q.stem||'', options:q.options||[], answer:q.answer|0, why:q.why||'', wrong:q.wrong||{}, teaching:q.teaching||'', more:q.more||'', image:q.image||'', sub:sub, src:it.title, examLast:!!(q.examLast||it.examLast), noExam:!!(q.noExam||it.noExam)});
 });
 } else if(it.options&&it.options.length){
-pool.push({k:'it:'+it.title, stem:it.body?(it.title+'\n'+it.body):it.title, options:it.options, answer:+it.answer||0, why:it.explanation||'', wrong:{}, teaching:it.teaching||'', more:it.more||'', image:'', sub:sub, src:it.title, examLast:!!it.examLast});
+pool.push({k:'it:'+it.title, stem:it.body?(it.title+'\n'+it.body):it.title, options:it.options, answer:+it.answer||0, why:it.explanation||'', wrong:{}, teaching:it.teaching||'', more:it.more||'', image:'', sub:sub, src:it.title, examLast:!!it.examLast, noExam:!!it.noExam});
 }
 });
 return pool;
