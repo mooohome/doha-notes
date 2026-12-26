@@ -905,10 +905,12 @@ return fetch(f,{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).
 })).then(function(res){ buildStatic(res,true); if(TIER==='full') {EO_BUILDER_STUDY_REV=ver&&!studyUnconfirmed?ver:0; MCQ_TOTAL_LOAD=files.some(function(f,i){return f.indexOf('mcq-')===0&&(!res[i]||!Array.isArray(res[i].questions)||res[i].section==='picquiz');})?'partial':'ready'; } });
 });
 }
+function qimgHtml(key){ return key?'<div style="margin:8px 0"><img class="ph" data-media="'+esc(key)+'" alt="Echocardiography image"><div class="loading">Loading image...</div></div>':''; }
+function qcreditHtml(cap,credit){ if(!credit) return ''; return '<div class="qsource" style="font-size:12px;overflow-wrap:anywhere">'+(cap?esc(cap)+'. Example image from a published case, not this patient. ':'')+esc(credit).replace(/https:\/\/[^\s)]*[^\s).]/g,function(u){return '<a href="'+u+'" target="_blank" rel="noopener noreferrer">'+u+'</a>';})+'</div>'; }
 function quizset(it){
 var d=it.quizset, h='<div class="qset"><p class="qintro">'+esc(d.intro||'')+'</p>';
 d.questions.forEach(function(q,qi){
-h+='<div class="qcard" data-q="'+qi+'"><div class="qnum">Question '+(qi+1)+' of '+d.questions.length+'</div><p class="qstem">'+esc(q.stem)+'</p>'+(q.image?'<img class="ph" data-media="'+esc(q.image)+'" alt="Figure for this question"><div class="loading">Loading figure...</div>':'');
+h+='<div class="qcard" data-q="'+qi+'"><div class="qnum">Question '+(qi+1)+' of '+d.questions.length+'</div><p class="qstem">'+esc(q.stem)+'</p>'+(q.image?'<img class="ph" data-media="'+esc(q.image)+'" alt="Figure for this question"><div class="loading">Loading figure...</div>':'')+qimgHtml(q.stemImage);
 q.options.forEach(function(o,i){h+='<label class="qopt" data-i="'+i+'"><input type="radio" name="q'+qi+'" value="'+i+'"><span><b>'+L[i]+'.</b> '+esc(o)+'</span></label>'});
 h+='<button class="qsub" disabled>Submit</button><div class="qres"></div></div>';
 });
@@ -987,8 +989,9 @@ q.options.forEach(function(o,i){
 var t=i===a?q.why:(q.wrong[String(i)]||'');
 h+='<div class="qex'+(i===a?' ok':'')+'"><b>'+L[i]+(i===a?' (correct answer)':'')+'.</b> '+(i===a?'':'')+esc(t)+'</div>';
 });
-h+=quizTeachingHtml(q.teaching,q.stem)+moreLink(q.more);
+h+=quizTeachingHtml(q.teaching,q.stem)+moreLink(q.more)+qimgHtml(q.answerImage)+qcreditHtml(q.imageCaption,q.imageCredit);
 var res=card.querySelector('.qres'); res.innerHTML=h; res.style.display='block';
+if(q.answerImage) resolveMediaIn(res);
 [].forEach.call(card.querySelectorAll('.qopt'),function(o){var i=+o.getAttribute('data-i');o.classList.remove('ok','no','sel');if(i===a)o.classList.add('ok');else if(i===pick)o.classList.add('no');o.querySelector('input').disabled=true});
 e.target.closest('.qsub').disabled=true; e.target.closest('.qsub').textContent='Submitted';
 } else if(e.target.closest('.qopt')){
@@ -4410,7 +4413,7 @@ var sub=it.sub||'';
 if(it.quizset){
 var f=it.quizset._file||it.title;
 it.quizset.questions.forEach(function(q,qi){
-pool.push({k:f+'#'+qi, stem:q.stem||'', options:q.options||[], answer:q.answer|0, why:q.why||'', wrong:q.wrong||{}, teaching:q.teaching||'', more:q.more||'', image:q.image||'', sub:sub, src:it.title, examLast:!!(q.examLast||it.examLast), noExam:!!(q.noExam||it.noExam)});
+pool.push({k:f+'#'+qi, stem:q.stem||'', options:q.options||[], answer:q.answer|0, why:q.why||'', wrong:q.wrong||{}, teaching:q.teaching||'', more:q.more||'', image:q.image||'', stemImage:q.stemImage||'', answerImage:q.answerImage||'', imageCaption:q.imageCaption||'', imageCredit:q.imageCredit||'', sub:sub, src:it.title, examLast:!!(q.examLast||it.examLast), noExam:!!(q.noExam||it.noExam)});
 });
 } else if(it.options&&it.options.length){
 pool.push({k:'it:'+it.title, stem:it.body?(it.title+'\n'+it.body):it.title, options:it.options, answer:+it.answer||0, why:it.explanation||'', wrong:{}, teaching:it.teaching||'', more:it.more||'', image:'', sub:sub, src:it.title, examLast:!!it.examLast, noExam:!!it.noExam});
@@ -4793,6 +4796,7 @@ var h='<div id="qz-run"><div class="eo-card"><div class="eo-topline"><span>QUEST
 var view=$('itemview');
 if(document.fullscreenEnabled && view.requestFullscreen){h=h.replace('</div><div class="eo-track"','<button type="button" id="qz-fullscreen" class="eo-fullscreen-ctl">Device full screen</button></div><div class="eo-track"');}
 if(q.image)h+='<img class="ph" data-media="'+esc(q.image)+'" alt="Figure for this question"><span class="loading">Loading figure...</span>';
+h+=qimgHtml(q.stemImage);
 q.options.forEach(function(o,i){h+='<label class="qopt'+(i===p?' sel':'')+'"><input type="radio" name="qzopt" value="'+i+'"'+(i===p?' checked':'')+'><span><b>'+String.fromCharCode(65+i)+'.</b> '+esc(o)+'</span></label>';});
 h+='</fieldset><div class="eo-next-row">'+(run.i+1<n?'<button type="button" class="eo-primary" id="qz-next"'+(p<0?' disabled':'')+'>Next</button>':'')+'<button type="button" class="eo-secondary" id="qz-submit">Finish and submit</button></div><p class="eo-muted eo-step">The quiz submits automatically when block time runs out.</p>'+(run.vip?'':'<button type="button" class="eo-secondary" id="qz-later">Save and resume later</button> ')+'<button type="button" class="qzdel" id="qz-quit">Quit without saving</button><dialog id="qz-confirm" aria-labelledby="qz-confirm-title"><h3 id="qz-confirm-title">Submit quiz?</h3><p>Your answers will be graded and the result saved to your quizzes. Any unanswered questions will stay unanswered.</p><div class="eo-next-row"><button type="button" class="eo-secondary" id="qz-cancel">Keep taking quiz</button><button type="button" class="eo-primary" id="qz-yes">Confirm</button></div></dialog></div></div>';
 qzSetFocus(true);body.innerHTML=h;view.scrollTop=0;resolveMediaIn(body);if(!run.vip)mfMountTimed(body,q,run.i+1);
@@ -4826,7 +4830,7 @@ var vip=QZ.vip;if(vip&&!vipQuizAllowed(vip.uid)){closeItem();return;}
 var title=(!vip&&QZ.title)||(vip?'VIP Quiz ':'Quiz ')+d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
 var rec={at:null, title:title, subs:QZ.subs, count:QZ.qs.length, timed:QZ.timed, mode:QZ.mode, score:score, total:QZ.qs.length, secs:Math.round((Date.now()-QZ.t0)/1000),
 keys:QZ.qs.map(function(q){return q.k;}), picks:QZ.picks,
-questions:QZ.qs.map(function(q){ return {k:q.k,s:q.stem,o:q.options,a:q.answer,w:q.why,x:q.wrong,t:q.teaching,m:q.more,im:q.image,src:q.src,sub:q.sub}; })};
+questions:QZ.qs.map(function(q){ return {k:q.k,s:q.stem,o:q.options,a:q.answer,w:q.why,x:q.wrong,t:q.teaching,m:q.more,im:q.image,si:q.stemImage||'',ai:q.answerImage||'',cap:q.imageCaption||'',cr:q.imageCredit||'',src:q.src,sub:q.sub}; })};
 var err='';
 if($('qz-confirm')?.open)$('qz-confirm').close();
 qzSetFocus(false);$('ivbody').innerHTML='<p role="status">Grading quiz...</p>';
@@ -4852,7 +4856,7 @@ h+='<div style="margin:0 0 14px"><button class="go" id="qz-back">Back to quizzes
 (r.questions||[]).forEach(function(q,qi){
 var pick=(r.picks||[])[qi]; if(pick===undefined) pick=-1;
 var a=q.a;
-h+='<div class="qcard"><div class="qnum">Question '+(qi+1)+' of '+r.total+(vip?' · '+esc(q.sub):'')+'</div><p class="qstem">'+esc(q.s)+'</p>'+(q.im?'<img class="ph" data-media="'+esc(q.im)+'" alt="Figure for this question"><div class="loading">Loading figure...</div>':'');
+h+='<div class="qcard"><div class="qnum">Question '+(qi+1)+' of '+r.total+(vip?' · '+esc(q.sub):'')+'</div><p class="qstem">'+esc(q.s)+'</p>'+(q.im?'<img class="ph" data-media="'+esc(q.im)+'" alt="Figure for this question"><div class="loading">Loading figure...</div>':'')+qimgHtml(q.si);
 q.o.forEach(function(o,i){
 var cls='qopt'; if(i===a) cls+=' ok'; else if(i===pick) cls+=' no';
 h+='<label class="'+cls+'"><input type="radio" disabled'+(i===pick?' checked':'')+'><span><b>'+L[i]+'.</b> '+esc(o)+'</span></label>';
@@ -4864,6 +4868,7 @@ else q.o.forEach(function(o,i){ var t=i===a?q.w:((q.x||{})[String(i)]||''); if(t
 h+=quizTeachingHtml(q.t,q.s);
 if(vip&&q.source&&/^https:\/\//i.test(q.sourceUrl||''))h+='<div class="qsource">Source: <a href="'+esc(q.sourceUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(q.source)+'</a></div>';
 else h+=moreLink(q.m);
+h+=qimgHtml(q.ai)+qcreditHtml(q.cap,q.cr);
 h+='</div></div>';
 });
 h+='<div style="margin:14px 0"><button class="go" id="qz-back2">Back to quizzes</button></div>';
