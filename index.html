@@ -634,9 +634,10 @@ import {PRESENCE, presenceTracker, presenceText, PRESENCE_CSS} from './presence.
 import {INVITES, LINKS, ADMIN_PID, newPid, linkHtml, linkedHtml, parseEmails, blockFromKeys, cardHtml, invitePanel, inviteHtml, downloadHtml, numbersText, CSS as QUIZ_CARD_CSS} from './quiz-social.js?v=1';
 import {makeVIP,vipReviewHtml} from './vip.js?v=8';
 import {makeVipJournals,journalStore} from './vip-journals.js?v=7';
+import {makeAdminMfa} from './admin-mfa.js?v=1';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { initializeAppCheck, getToken as getAppCheckToken, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js';
-import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, sendPasswordResetEmail, reauthenticateWithCredential, updatePassword, EmailAuthProvider, sendEmailVerification } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, sendPasswordResetEmail, reauthenticateWithCredential, updatePassword, EmailAuthProvider, sendEmailVerification, multiFactor, getMultiFactorResolver, TotpMultiFactorGenerator } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
 import { getFirestore, doc, getDoc, getDocFromServer, setDoc, collection, getDocs, getDocsFromServer, where, writeBatch, addDoc, updateDoc, deleteDoc, query, orderBy, Bytes, serverTimestamp, onSnapshot, runTransaction, arrayUnion, arrayRemove } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
 
 import { getStorage, ref as sref, uploadBytes, getDownloadURL } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-storage.js';
@@ -649,6 +650,7 @@ try {
   siteAppCheck=initializeAppCheck(app, {provider: new ReCaptchaEnterpriseProvider('6LdHj0MuAAAAACh-cRigFbJ7cR0dZiQ4zDyKuXlJ'), isTokenAutoRefreshEnabled: true});
 } catch (e) { console.warn('App Check could not initialize.'); }
 var auth = getAuth(app), db = getFirestore(app), storage = getStorage(app);
+var MFA = makeAdminMfa({auth, fb:{multiFactor, getMultiFactorResolver, TotpMultiFactorGenerator, reauthenticateWithCredential, EmailAuthProvider}});
 var $ = function(i){return document.getElementById(i)};
 var AZ_DELETED_LETTERS=new Set();
 var STATIC = {}, DATA = null, sec = 'all', term = '', me = null, view = 'home', TIER = null, sub = '';
@@ -3634,8 +3636,10 @@ $('ivbody').innerHTML='<div style="padding:16px">'+
 '<label class="plab">Repeat new password</label><input class="in" id="pc-new2" type="password" autocomplete="new-password">'+
 '<button class="go" id="pc-go">Change password</button>'+
 '<div class="amsg" id="pc-msg"></div>'+
+'<div id="mfa-setup"></div>'+
 '</div>';
 $('itemview').style.display='block'; $('itemview').scrollTop=0;
+if(me.uid===ADMIN_UID) MFA.mountSetup($('mfa-setup'));
 myProfileId().then(function(id){ var el=$('ppid'); if(!el)return; el.textContent=id; $('ppid-copy').onclick=function(){ var b=this; navigator.clipboard.writeText(id).then(function(){b.textContent='Copied';},function(){window.prompt('Your Profile ID',id);}); }; }).catch(function(){ var el=$('ppid'); if(el) el.textContent='Not available. Please try again.'; });
 getDoc(doc(db,'users',me.uid)).then(function(s){ if(s.exists()){ var d=s.data(), nm=((d.firstName||'')+' '+(d.familyName||'')).trim(); if(nm) $('pname').textContent=nm; $('pn-fn').value=d.firstName||''; $('pn-ln').value=d.familyName||''; } }).catch(function(){});
 getDoc(doc(db,'profiles',me.uid)).then(function(s){ if(s.exists() && s.data().photo){ var im=$('pphoto'); im.src=s.data().photo; im.style.display='block'; $('pphoto-none').style.display='none'; } }).catch(function(){});
@@ -3771,7 +3775,8 @@ if(!cur){ msg.textContent='Enter your current password.'; return; }
 if(!/^(?=.*[A-Z]).{8,}$/.test(nw)){ msg.textContent='New password must be at least 8 characters with at least one capital letter.'; return; }
 if(nw!==nw2){ msg.textContent='The new passwords do not match.'; return; }
 try{
-await reauthenticateWithCredential(me, EmailAuthProvider.credential(me.email, cur));
+try{ await reauthenticateWithCredential(me, EmailAuthProvider.credential(me.email, cur)); }
+catch(re){ if(re.code!=='auth/multi-factor-auth-required') throw re; await MFA.askCode(re, $('pc-go')); }
 await updatePassword(me, nw);
 $('pc-cur').value=''; $('pc-new').value=''; $('pc-new2').value='';
 msg.textContent='Password changed.';
@@ -5659,7 +5664,10 @@ e.code==='auth/invalid-email' ? 'That email address is not valid.' : ('Error: ' 
 }finally{ $('go').disabled=false; }
 } else {
 try{ await signInWithEmailAndPassword(auth, em, pw); }
-catch(e){ msg.textContent = 'Wrong email or password.'; }
+catch(e){
+if(e.code!=='auth/multi-factor-auth-required'){ msg.textContent = 'Wrong email or password.'; return; }
+try{ await MFA.askCode(e, $('go')); }catch(me2){ msg.textContent = 'That took too long. Enter your password again.'; }
+}
 }
 });
 var joining = false;
