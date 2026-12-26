@@ -1259,7 +1259,7 @@ function mfCurrentExamQuestion(q, now=Date.now()){
   if(hour<EO_CONTROL.resumeSession||(EO_CONTROL.paused&&EO_CONTROL.pauseFrom&&hour>=EO_CONTROL.pauseFrom))return false;
   // If a new client cannot yet check the live roster, do not reveal saved answers during the active window.
   const source=eoSourceAt(EO_CONTROL,hour);
-  const bank=source?EO_CONFIGURED_BANKS.get(source.id):mfRoundBank;
+  const bank=source?EO_CONFIGURED_BANKS.get(source.id):(hour>=EO_FULL_FIRST&&eoFullNow())||mfRoundBank;
   if(!EO_BANK_READY||!bank)return true;
   const live = eoHourlyDraw(bank,eoCountAt(EO_CONTROL,hour),hour);
   if(!live.length)return true;
@@ -1646,8 +1646,71 @@ if(eligible.length!==pool.length||byKey.size!==rotation.order.length||pool.lengt
 return {rotation:rotation,byKey:byKey};
 }catch(e){return null;}
 }
+// Default exam from the whole study bank (from Dec 25 2026, 9 PM Chicago). Every block of 10 has
+// exactly 1 Pain medicine question and 9 from the other subsections. The other subsections form one
+// fixed sequence: when one is used up its slots go to the rest (never to Pain), so none of them
+// comes back until all of them have been used. Order depends only on question IDs.
+var EO_FULL_FIRST=Date.UTC(2026,11,26,3), EO_FULL_CACHE=null;
+var EO_FULL_QUOTAS=Object.freeze({'Physiology':1,'Anatomy':1,'Pharmacology':1,'Monitoring':1,'Physics and Equipment in Anesthesia':1,'Clinical anesthesia':3,'Critical care':1,'Pain medicine':1});
+function eoHash(s){var h=2166136261;for(var i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);return h>>>0;}
+function eoFullBank(rows){
+ var groups={},seen=new Set(),all=Object.keys(EO_FULL_QUOTAS),names=all.filter(function(g){return g!=='Pain medicine';});
+ all.forEach(function(g){groups[g]=[];});
+ eoOrderBank(rows).forEach(function(q){
+  var g=eoQuotaGroup(q.sub),k=eoStemKey(q);
+  if(!groups[g]||seen.has(k))return; seen.add(k); groups[g].push({q:q,h:eoHash(String(q.k))});
+ });
+ var left=0,credit={},used={},sequence=[];
+ for(var g of all){
+  if(groups[g].length<EO_FULL_QUOTAS[g]*4)return null;
+  groups[g]=groups[g].sort(function(a,b){return a.h-b.h||(a.q.k<b.q.k?-1:1);}).map(function(x){return x.q;});
+ }
+ for(var g of names){left+=groups[g].length; credit[g]=0; used[g]=0;}
+ function open(g){return used[g]<groups[g].length;}
+ function take(g){sequence.push(groups[g][used[g]++]);credit[g]-=1;left--;}
+ while(left>0){
+  var live=names.filter(open),weight=live.reduce(function(t,g){return t+EO_FULL_QUOTAS[g];},0),size=Math.min(9,left),end=sequence.length+size;
+  live.forEach(function(g){credit[g]+=9*EO_FULL_QUOTAS[g]/weight;});
+  live.forEach(function(g){while(credit[g]>=1-1e-9&&open(g)&&sequence.length<end)take(g);});
+  while(sequence.length<end){
+   var best=null;
+   for(var x of names)if(open(x)&&(best===null||credit[x]>credit[best]+1e-9))best=x;
+   take(best);
+  }
+ }
+ // Fill the last block from mid-sequence so every round stays a whole number of blocks.
+ var total=sequence.length;
+ for(var i=Math.floor(total/2);sequence.length%9;i++)sequence.push(sequence[i]);
+ return {full:sequence,pain:groups['Pain medicine'],total:total,rotation:{size:20,start:EO_FULL_FIRST},byKey:new Map()};
+}
+function eoFullNow(){
+ if(MCQ_TOTAL_LOAD!=='ready'||!DATA)return null;
+ var c=EO_FULL_CACHE;
+ if(!c||c.stock!==STATIC.mcq||c.data!==DATA)c=EO_FULL_CACHE={stock:STATIC.mcq,data:DATA,bank:eoFullBank(eoBuilderRows('regular'))};
+ return c.bank;
+}
+async function eoFullWait(until){
+ while(MCQ_TOTAL_LOAD==='pending'&&Date.now()<until)await new Promise(function(r){setTimeout(r,200);});
+ return eoFullNow();
+}
+function eoFullDraw(bank,count,session){
+ var hour=EO_SCHEDULE.intervalMs,c=eoCadenceAt(EO_CONTROL,session),from=Math.max(c.start,EO_FULL_FIRST);
+ var n=Math.floor((from-EO_FULL_FIRST)/hour)+Math.floor((session-from)/(c.hours*hour));
+ if(!Number.isSafeInteger(n)||n<0||count>20)return [];
+ var first=[],second=[],list=bank.full,pain=bank.pain;
+ [first,second].forEach(function(out,b){
+  var at=(n*2+b)*9;
+  for(var j=0;j<9;j++)out.push(list[(at+j)%list.length]);
+  out.push(pain[(n*2+b)%pain.length]);
+ });
+ var v=eoHash('round'+session);
+ function random(){v=(Math.imul(1664525,v)+1013904223)>>>0;return v/4294967296;}
+ function mix(a){for(var i=a.length-1;i>0;i--){var k=Math.floor(random()*(i+1)),t=a[k];a[k]=a[i];a[i]=t;}return a;}
+ return mix(first).concat(mix(second)).slice(0,count);
+}
 function eoHourlyDraw(bank,count,session){
 if(!bank||!Number.isInteger(count)||count<1||count>bank.rotation.size)return [];
+if(bank.full)return eoFullDraw(bank,count,session);
 if(bank.mix)return eoDrawMix(bank,count,session);
 var cadence=eoCadenceAt(EO_CONTROL,session);
 if(!eoSourceAt(EO_CONTROL,session)&&(cadence.start!==EO_SCHEDULE.first||cadence.hours!==1)){
@@ -1672,6 +1735,7 @@ async function eoFetchRoundBank(session){
  var source=eoSourceAt(EO_CONTROL,session);
  if(source?.protected)return null;
  if(!source){
+  if(session>=EO_FULL_FIRST){var full=await eoFullWait(session+3500);if(full)return full;}
   var stock=await getDocFromServer(doc(db,'site',PRIVATE_SECTIONS_DOC));
   return stock.exists()?eoReadScheduledBank(stock.data()):null;
  }
