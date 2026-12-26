@@ -5917,7 +5917,7 @@ $('amsg').textContent='Could not check your access. Please sign in again.';
 /* Site update prompt */
 (function(){
 var baseTag=null, lastCheck=0, toast=null, toastAt=0, cdTimer=null, snoozeUntil=0, armedAt=Date.now()+15000;
-function busy(){ return V.active() || !!QZ || !!(EO && (EO.phase==='question'||EO.phase==='results')); }
+function busy(){ return V.active() || !!QZ || !!(EO && (EO.phase==='lobby'||EO.phase==='question'||EO.phase==='results')); }
 function getTag(){
   return fetch('/',{method:'HEAD',cache:'no-cache'}).then(function(r){
     if(!r.ok)return null;
@@ -5927,7 +5927,7 @@ function getTag(){
       const day=updatedDay(new Date(timestamp));
       if(day>deployedDay){deployedDay=day;paintUpdatedDate();}
     }
-    return r.headers.get('etag');
+    return Number.isFinite(timestamp)?timestamp:null;
   }).catch(function(){return null;});
 }
 function hideToast(){ if(cdTimer){clearInterval(cdTimer);cdTimer=null;} if(toast){toast.remove();toast=null;} }
@@ -5951,7 +5951,8 @@ var now=Date.now(); if(!force && now-lastCheck<60000) return; lastCheck=now;
 getTag().then(function(tag){
 if(!tag) return;
 if(!baseTag){ baseTag=tag; return; }
-if(tag!==baseTag && now>=snoozeUntil && Date.now()>=armedAt) showToast();
+/* GitHub Pages servers can stamp the same deploy a few seconds apart */
+if(tag>baseTag+60000 && now>=snoozeUntil && Date.now()>=armedAt) showToast();
 });
 }
 if(/[?&]preview_update=1/.test(location.search)){ setTimeout(showToast,800); }
