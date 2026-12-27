@@ -2580,6 +2580,12 @@ window.addEventListener('popstate',function(){
   if(!r||!applyRoute(r)){ view='home'; sec='all'; sub=''; }
   render(); window.scrollTo(0,0);
 });
+/* Relax holds one card: open it straight from the section, with no list row in between */
+function relaxDirect(s){
+  if(!s||s.title!=='Relax'||adminMode()) return false;
+  var items=allItems(s);
+  return items.length===1&&items[0].title==='A quiet minute'&&!subHidden(s.id,items[0].sub);
+}
 function render(){
 if(!DATA) return;
 syncRoute();
@@ -2607,6 +2613,19 @@ $('nav').style.top=document.querySelector('header').offsetHeight+'px';
 if(TIER==='free'&&view==='list'&&studyReadable(sec)&&STUDY_LOAD[sec]!=='ready'){
  const current=sec,s=studyLibrarySection(sec); if(s){studyFreeRows(current);$('main').innerHTML='<h2>'+esc(s.title)+'</h2><p role="status" class="empty">'+(STUDY_LOAD[current]==='error'?'Could not load this section. Refresh to try again.':'Loading this section…')+'</p>';return;}
 }
+var rx=me&&view==='list'&&!t&&(DATA.sections||[]).find(function(x){return x.id===sec&&relaxDirect(x)&&listedForMember(x);});
+var rxOpen=$('ivbody').dataset.relax==='1';
+if(rx){
+ if(!rxOpen){
+  openItem(rx.id,0);
+  if($('itemview').style.display==='block'){
+   $('ivbody').dataset.relax='1'; $('ivtitle').textContent=rx.title;
+   $('ivback').onclick=function(){ closeItem(); view='home'; sec='all'; sub=''; render(); window.scrollTo(0,0); };
+   rxOpen=true;
+  }
+ }
+ if(rxOpen){ $('main').innerHTML=''; return; }
+} else if(rxOpen) closeItem();
 if(topicIndexHere()){ $('main').replaceChildren(); renderTopicIndex(); return; }
 if(view==='about' && !t){ $('main').innerHTML='<section class="info-panel" aria-labelledby="about-heading"><h2 id="about-heading" hidden>About</h2><p><span class="about-wordmark" aria-hidden="true">Doha’s</span>Doha’s anesthesiology is a free, non-profit educational project for anesthesia, critical care, and pain medicine. It is made for everyone interested in these fields: residents, fellows, specialists, consultants and anyone eager to learn. You are welcome to use and share the content, with credit to this website.</p><p class="info-note">Third-party material, including Library books, remains subject to its own copyright and license terms.</p>'+(me&&me.uid!==ADMIN_UID?'<p>If you have any queries, please <button type="button" id="ct-open" class="about-contact">contact the admin</button></p>':'')+'</section>'; renderTopicIndex(); return; }
 if(view==='home' && !t){
@@ -2748,6 +2767,7 @@ return;
 var rows='';
 allItems(s).forEach(function(it, idx){
 if(t && !itemMatches(it, t)) return;
+if(relaxDirect(s)){ n++; rows+='<button class="row" data-s="'+esc(s.id)+'">'+esc(s.title)+'<span class="chev">&rsaquo;</span></button>'; return; }
 if(!adminMode() && subHidden(s.id, it.sub)) return;
 n++;
 var credit=libraryBookCredit(s,it);
@@ -4014,6 +4034,7 @@ err.code==='auth/too-many-requests' ? 'Too many tries. Wait a minute and try aga
 }
 });
 function closeItem(){
+if($('ivbody').dataset.relax==='1'){delete $('ivbody').dataset.relax;$('ivback').onclick=null;}
 if($('ivbody').dataset.courses==='1'){COURSES.cancel();delete $('ivbody').dataset.courses;}
 if($('ivbody').dataset.liveTest==='1'){LVT.cancel();delete $('ivbody').dataset.liveTest;}
 clearInterval(mfClock);
@@ -5816,6 +5837,7 @@ if(s10r){ sub = s10r.getAttribute('data-s10sub'); render(); window.scrollTo(0,0)
 var sr = e.target.closest('.subrow');
 if(sr){ var sd = subsOf(sec); if(sd){ sub = sr.getAttribute('data-subtitle2') ? sub+' > '+sr.getAttribute('data-subtitle2') : sr.getAttribute('data-subx') ? sr.getAttribute('data-subx') : sr.getAttribute('data-sub') ? sd.title : sd.title+' > '+sr.getAttribute('data-subtitle'); render(); window.scrollTo(0,0); } return; }
 var r = e.target.closest('.row'); if(!r) return;
+if(r.hasAttribute('data-s')){ sec=r.getAttribute('data-s'); sub=''; term=''; $('q').value=''; view='list'; render(); window.scrollTo(0,0); return; }
 var secId = r.getAttribute('data-sec'), idx = +r.getAttribute('data-i');
 var s = (DATA.sections||[]).find(function(x){return x.id===secId});
 var it = s && !(TIER==='free'&&(s.listingPreview||isRestrictedSection(s.id))) && allItems(s)[idx];
