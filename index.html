@@ -88,6 +88,7 @@ h2{font-size:15px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em
 .vid iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 audio.v{width:100%;margin:8px 0}
 video.v{width:100%;border-radius:10px;margin:8px 0;background:#000}
+video.loopclip{display:block;width:280px;max-width:100%;height:auto;aspect-ratio:280/404;margin:12px auto;border-radius:10px}
 .opt{display:block;width:100%;text-align:start;margin:6px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;color:var(--ink)}
 .opt.ok{background:#dff5e8;border-color:#2e9e5b}
 .opt.no{background:#fde4e4;border-color:#d04a4a}
@@ -676,6 +677,7 @@ function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;
 function inline(s){
 s=esc(s);
 s=s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g,function(m,alt,src){
+if(/^https:\/\/doha-anesthesia\.com\/[\w-]+\.mp4$/.test(src)) return '<video class="loopclip" autoplay muted loop playsinline preload="auto" aria-label="'+alt+'" src="'+src+'"></video>';
 var f=/^([\w-]+)\.(png|jpe?g)$/i.exec(src);
 if(f) return '<img class="ph" data-media="img-'+f[1]+'" alt="'+alt+'"><span class="loading">Loading image...</span>';
 return '<img class="ph" alt="'+alt+'" src="'+src+'">';
@@ -3635,7 +3637,7 @@ $('itemview').style.display = 'block';
 $('itemview').scrollTop = 0;
 if(s.id==='mcq')mfMountRegular($('ivbody'),it);
 if(Object.hasOwn(SF,s.id))sfMountItem(SF[s.id],$('ivbody'),it);
-resolveMediaIn($('ivbody'));
+resolveMediaIn($('ivbody')); [].forEach.call($('ivbody').querySelectorAll('video.loopclip'),function(v){v.muted=true;var go=function(){var p=v.play();if(p)p.catch(function(){});};v.onclick=go;go();});
 $('ivbody').style.maxWidth = it.pdf ? '980px' : '';
 if(it.pdf){ var pv=document.createElement('div'); pv.className='pdfv'; $('ivbody').appendChild(pv); pdfView(it,pv); }
 if(s.id==='az'){
