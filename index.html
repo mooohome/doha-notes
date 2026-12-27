@@ -90,7 +90,6 @@ audio.v{width:100%;margin:8px 0}
 video.v{width:100%;border-radius:10px;margin:8px 0;background:#000}
 video.loopclip{display:block;width:400px;max-width:100%;height:auto;aspect-ratio:280/404;margin:12px auto;border-radius:10px}
 #ivbody img.ph[src$="/relax-hero.svg"]{width:130px;margin:8px auto;border:0}
-#ivbody a[href$="/relax.html"]{display:block;text-align:center;font-size:34px;font-weight:700;padding:14px 0}
 .opt{display:block;width:100%;text-align:start;margin:6px 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;font:inherit;color:var(--ink)}
 .opt.ok{background:#dff5e8;border-color:#2e9e5b}
 .opt.no{background:#fde4e4;border-color:#d04a4a}
@@ -684,6 +683,7 @@ var f=/^([\w-]+)\.(png|jpe?g)$/i.exec(src);
 if(f) return '<img class="ph" data-media="img-'+f[1]+'" alt="'+alt+'"><span class="loading">Loading image...</span>';
 return '<img class="ph" alt="'+alt+'" src="'+src+'">';
 });
+s=s.replace(/\[Open link\]\(https:\/\/doha-anesthesia\.com\/relax\.html\)/g,'<span class="yt-education-link" style="display:block"><span class="yt-education-point" style="display:block" aria-hidden="true">👇</span><a href="https://doha-anesthesia.com/relax.html" target="_blank" rel="noopener">Open link</a></span>');
 s=s.replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g,'<a href="$2" target="_blank" rel="noopener">$1</a>');
 s=s.replace(/\*\*([^*]+)\*\*/g,'<strong>$1</strong>');
 return s;
