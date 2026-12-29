@@ -642,6 +642,7 @@ import {makeFavorites,favoriteQuestionId,questionStemKey,FAVORITES_PROFILE_KEY} 
 import {createAz} from "./az-see.js?v=topic-index-1";
 import {topicsFromParts as azTopicsFromParts,topicText as azTopicText,changeTopic as changeAzTopic} from "./az-entry-edit.js?v=1";
 import {mountTopicLetters,drawTopicResults} from "./topic-index.js?v=1";
+import {makeExamCount} from './exam-count.js?v=1';
 import {makeVipExamClient,randomSubset,vipCandidate} from './online-vip.js?v=1';
 import {makeLiveTest,planLiveTileRemoval} from './live-test.js?v=multi-exam-1';
 import {makeCourses} from './live-courses.js?v=1';
@@ -670,6 +671,7 @@ try {
 } catch (e) { console.warn('App Check could not initialize.'); }
 // Email and password only: no popup/redirect helper, which made the first screen wait for Google's sign-in iframe.
 var auth = initializeAuth(app, {persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence]}), db = getFirestore(app), storage = getStorage(app);
+const examCount=makeExamCount({db,user:()=>me,isAdmin:()=>!!me&&me.uid===ADMIN_UID,lastRound:ms=>eoLastFor(ms,EO_CONTROL),from:1798561871013});
 var MFA = makeAdminMfa({auth, fb:{multiFactor, getMultiFactorResolver, TotpMultiFactorGenerator, reauthenticateWithCredential, EmailAuthProvider}});
 var $ = function(i){return document.getElementById(i)};
 var AZ_DELETED_LETTERS=new Set();
@@ -2231,7 +2233,7 @@ if(ms===0&&upcoming?.protected&&now-EO.deadline<EO_SCHEDULE.wakeToleranceMs&&eoR
  eoVipApi('start',{session,id:upcoming.id,count:asked}).then(out=>{
   if(EO!==lobby||auth.currentUser?.uid!==uid||TIER!=='full'||!EO_CONTROL_READY||eoRoundStopped(session)||EO_CONTROL.deleted||eoSourceAt(EO_CONTROL,session)?.id!==upcoming.id)return;
   if(!Array.isArray(out.questions)||out.questions.length!==asked||!(out.remainingMs>0))throw Error('Invalid exam');
-  EO_STARTED_SESSION=session;lobby.vip=upcoming.id;lobby.phase='question';
+  EO_STARTED_SESSION=session;lobby.vip=upcoming.id;lobby.phase='question';examCount.enter(session);
   lobby.blockDeadline=Math.min(session+lobby.count*EO_CONFIG.questionSeconds*1000,Date.now()+out.remainingMs);
   lobby.qs=out.questions.map(({stem,options})=>({stem,options}));eoMount(root);
  }).catch(()=>{if(EO===lobby&&lobby.phase==='lobby'){EO.phase='empty';eoMount(root);}});
@@ -2252,7 +2254,7 @@ if(EO.count && eoRoundCanStart(EO_CONTROL,EO.deadline) && EO_STARTED_SESSION!==E
 if(EO.roundBankRead==='pending')return;
 EO.qs=eoHourlyDraw(EO.roundBank,EO.count,EO.deadline);
 if(EO.qs.length!==EO.count){EO.phase='empty';eoMount(root);return;}
-EO_STARTED_SESSION=EO.deadline; EO.phase='question'; EO.blockDeadline=EO.deadline+EO.count*EO_CONFIG.questionSeconds*1000; eoMount(root);return;
+EO_STARTED_SESSION=EO.deadline; examCount.enter(EO.deadline); EO.phase='question'; EO.blockDeadline=EO.deadline+EO.count*EO_CONFIG.questionSeconds*1000; eoMount(root);return;
 }
 EO.deadline=eoNextSession(now);var source=eoSourceAt(EO_CONTROL,EO.deadline);EO.count=source&&!source.special?source.count:EO_CONFIG.defaultBlock;EO.fixed=!!source&&!source.special;EO.chosen=false;EO.roundBank=null;EO.roundBankRead=null;eoMount(root);return;
 }
@@ -2791,7 +2793,7 @@ if($('mf-entry-count')||$('mf-list')){mf.start();mfPaintEntry();if($('mf-list'))
 if($('sf-list')){SF[$('sf-list').dataset.sfSec].fav.start();void sfPaintList();}
 mountPodcastSetup($('podcast-setup'));
 VJ.mount();
-if(eoHere){eoMount($('eo-run'));if($('eo-snapshot')) $('eo-snapshot').addEventListener('click',eoProvisionSnapshot);}
+if(eoHere){eoMount($('eo-run'));if(EO_CONTROL_READY)examCount.mount($('eo-run'));if($('eo-snapshot')) $('eo-snapshot').addEventListener('click',eoProvisionSnapshot);}
 if(summaryByCategory&&sec==='summary10'&&!sub&&!term&&topicCanBrowse()) $('main').insertAdjacentHTML('afterbegin','<div><button type="button" class="qz-filter-btn" id="summary-browse-letters">Browse A–Z</button></div>');
 var _pk = sec+'|'+sub+'|'+term; if(_pk!==PAGE_KEY){ PAGE_KEY=_pk; PAGE_LIMIT=80; } paginateRows();
 renderTopicIndex();
