@@ -2602,12 +2602,13 @@ document.title = DATA.title||document.title;
 paintUpdatedDate();
 var nav = '<button data-s="home" class="'+(view==='home'?'on':'')+'">Home</button>';
 nav += '<button data-s="all" class="'+(view==='list'&&sec==='all'?'on':'')+'">All</button>';
-sectionMenuOrder(DATA.sections||[]).forEach(function(s){nav += '<button data-s="'+esc(s.id)+'" class="'+(view==='list'&&sec===s.id?'on':'')+'">'+esc(s.title)+'</button>'});
+sectionMenuOrder(DATA.sections||[]).forEach(function(s){if(s.id!=='tutorial') nav += '<button data-s="'+esc(s.id)+'" class="'+(view==='list'&&sec===s.id?'on':'')+'">'+esc(s.title)+'</button>'});
 if(me) nav += '<button id="profbtn">Profile</button>';
 if(me && me.uid === ADMIN_UID) nav += '<button id="addbtn">+ Add</button>';
 if(me && me.uid === ADMIN_UID) nav += '<button id="usersbtn">Users</button>';
 if(me) nav += '<button id="msgsbtn">Messages<span class="badge" id="msgsbadge" style="display:none"></span></button>';
 if(me && me.uid!==ADMIN_UID) nav += '<button type="button" id="ct-nav"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H5l1.7-3.2a7.5 7.5 0 1 1 13.3-4.3Z"/><path d="M9 11.5h7m-7 3h4"/></svg>Contact admin</button>';
+if((DATA.sections||[]).some(function(x){return x.id==='tutorial'})) nav += '<button data-s="tutorial" class="'+(view==='list'&&sec==='tutorial'?'on':'')+'">Tutorial</button>';
 nav += '<button data-s="about" class="'+(view==='about'?'on':'')+'">About</button>';
 $('nav').innerHTML = nav;
 paintBadges();
@@ -2656,6 +2657,10 @@ if(eoHere && s.id===sec){ n++; html+=eoShell(); return; }
 if(s.id===LVT_ID&&lvtEnabledForView()){
  if(sec===LVT_ID&&!t&&!lvtTileHidden(s)){n++;html+='<h2>'+esc(s.title)+'</h2><div class="eo-card"><button type="button" class="eo-primary lt-entry" data-lvt="member">View Live Tests</button>'+(adminMode()?lvtControls(s):'')+'</div>';}
  return;
+}
+if(s.id==='tutorial'&&sec===s.id&&!t){
+ const video=allItems(s).find(function(it){return it.url;});
+ if(video){ n++; html+='<h2>'+esc(s.title)+'</h2><div class="yt-education-link" style="margin-top:clamp(22px,6vh,56px)"><div class="yt-education-point" aria-hidden="true">👇</div><a target="_blank" rel="noopener noreferrer" href="'+esc(video.url)+'">Watch Now</a></div>'; return; }
 }
 if(s.id==='journals'&&sec===s.id&&!t){
  var jnAll=allItems(s).filter(function(it){return adminMode()||!subHidden(s.id,it.sub);}), jnG=JOURNAL_GROUPS.find(function(g){return g[1]===sub;});
@@ -3606,6 +3611,7 @@ if(x.hidden) HID_SECS[x.id]=1;
 DATA.sections.push({id:x.id,title:x.title,items:x.items||[]});
 }); }
 }
+if(!(DATA.sections||[]).some(function(x){return x.id==='tutorial'})) DATA.sections.push({id:'tutorial',title:'Tutorial',items:[{title:'Website tutorial',url:'https://youtu.be/FSL9Yf5inK8',body:'[Watch on YouTube](https://youtu.be/FSL9Yf5inK8)'}]});
 (DATA.sections||[]).forEach(function(x,i){ if(HID_SECS[x.id]) HID_POS[x.id]=i; });
 HID_STASH=(DATA.sections||[]).filter(function(x){ return HID_SECS[x.id]; }); DATA.sections=(DATA.sections||[]).filter(function(x){ return !HID_SECS[x.id]; });
 topicUid=loadingUid;
