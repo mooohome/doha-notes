@@ -400,7 +400,7 @@ score({id:'cha2ds2-vasc', title:'CHA2DS2-VASc score for thromboembolic risk in n
 add({id:'osm-gap', title:'Serum Osmolal Gap', cat:'Critical care', desc:'Difference between measured and calculated osmolality, for toxic alcohol screening.',
   fields:[{k:'osm',label:'Measured osmolality',t:'n',unit:'mOsm/kg'},{k:'na',label:'Sodium',t:'n',unit:'mmol/L'},{k:'g',label:'Glucose',t:'n',unit:'mg/dL'},{k:'bun',label:'BUN',t:'n',unit:'mg/dL'},{k:'et',label:'Ethanol (optional)',t:'n',unit:'mg/dL'}],
   calc:function(v){ if(!ok(v.osm,v.na,v.g,v.bun)) return null; var c=2*v.na+v.g/18+v.bun/2.8+(ok(v.et)?v.et/3.7:0), gap=v.osm-c;
-    return {main:'Osmolal gap: '+r0(gap)+' mOsm/kg', lines:['Calculated osmolality: '+r0(c)+' mOsm/kg',gap>10?'Raised (above 10): consider methanol, ethylene glycol, isopropanol, propylene glycol, or ketoacidosis and lactic acidosis.':'Within the usual range (up to about 10).'], note:'A normal gap does not exclude a late presentation of toxic alcohol poisoning.'}; }});
+    return {main:'Osmolal gap: '+r0(gap)+' mOsm/kg', lines:['Calculated osmolality: '+r0(c)+' mOsm/kg',gap>10?'Raised (above 10): consider methanol, ethylene glycol, isopropanol, propylene glycol, or ketoacidosis and lactic acidosis.':'Within the usual range (up to about 10).','Note: the ethanol term is ethanol (mg/dL) / 3.7, the clinically measured factor (Purssell 2001), not the theoretical 4.6.'], note:'A normal gap does not exclude a late presentation of toxic alcohol poisoning.'}; }});
 
 add({id:'delta', title:'Delta Ratio (delta gap)', cat:'Critical care', desc:'Checks for a mixed acid-base disorder in a high anion gap acidosis.',
   fields:[{k:'ag',label:'Anion gap',t:'n',unit:'mmol/L'},{k:'hc',label:'Bicarbonate',t:'n',unit:'mmol/L'}],
@@ -745,8 +745,8 @@ add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:
     /* osmolal gap */
     if(ok(v.osm)){
       if(ok(v.na,v.glu,v.bun)){
-        var et=ok(v.etoh), oc=2*v.na+v.glu/18+v.bun/2.8+(et?v.etoh/4.6:0), og=v.osm-oc;
-        card('Osmolal gap: '+r0(og)+' mOsm/kg'+(og>10?' (raised)':' (usual)'),og>10?'red':'green',['Formula: calculated osmolality = 2 x Na + glucose / 18 + BUN / 2.8'+(et?' + ethanol / 4.6':'')+'. Osmolal gap = measured - calculated.','Your values: 2 x '+v.na+' + '+v.glu+' / 18 + '+v.bun+' / 2.8'+(et?' + '+v.etoh+' / 4.6':'')+' = '+r0(oc)+'. Gap = '+v.osm+' - '+r0(oc)+' = '+r0(og)+'.','Gap usually 10 mOsm/kg or less (depends on the laboratory). '+(et?'Ethanol is included in the calculated value.':'Account for ethanol if present: enter the ethanol level.')]);
+        var et=ok(v.etoh), oc=2*v.na+v.glu/18+v.bun/2.8+(et?v.etoh/3.7:0), og=v.osm-oc;
+        card('Osmolal gap: '+r0(og)+' mOsm/kg'+(og>10?' (raised)':' (usual)'),og>10?'red':'green',['Formula: calculated osmolality = 2 x Na + glucose / 18 + BUN / 2.8'+(et?' + ethanol / 3.7':'')+'. Osmolal gap = measured - calculated.','Your values: 2 x '+v.na+' + '+v.glu+' / 18 + '+v.bun+' / 2.8'+(et?' + '+v.etoh+' / 3.7':'')+' = '+r0(oc)+'. Gap = '+v.osm+' - '+r0(oc)+' = '+r0(og)+'.','Gap usually 10 mOsm/kg or less (depends on the laboratory). '+(et?'Ethanol is included in the calculated value.':'Account for ethanol if present: enter the ethanol level.'),'Note: the ethanol term is ethanol (mg/dL) / 3.7, the clinically measured factor (Purssell 2001), not the theoretical 4.6.']);
       } else card('Osmolal gap: add sodium, glucose and BUN','grey',['The osmolal gap needs the measured osmolality together with sodium, glucose and BUN.']);
     }
     /* compensation */
