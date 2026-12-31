@@ -3755,11 +3755,12 @@ function usersHtml(list){
 list.sort(function(x,y){return (y.createdAt||0)-(x.createdAt||0)});
 var h='<div class="ucount"><b>'+list.length+'</b> registered '+(list.length===1?'profile':'profiles')+'</div>';
 if(!list.length) return h;
+h+='<input class="in" id="usearch" type="search" placeholder="Search by name, ID or email" aria-label="Search by name, ID or email" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin:0 0 6px"><div class="umail" id="usearchn" aria-live="polite" style="margin:0 0 8px;min-height:20px"></div>';
 h+='<div class="ulist">';
 list.forEach(function(u){
 var nm=((u.firstName||'')+' '+(u.familyName||'')).trim()||'(no name)';
 var d=u.createdAt?new Date(u.createdAt).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'';
-h+='<div class="urow"><div class="uname">'+esc(nm)+'</div><div class="umail">'+esc(u.email||'')+'</div><div class="umail upid">ID '+esc(u.pid||'')+'</div><div class="udate">'+esc(d)+'</div>'+((u.uid&&u.uid!==ADMIN_UID)?'<div class="upres" data-pres="'+esc(u.uid)+'"></div>':'')+((u.uid&&u.uid!==ADMIN_UID)?controlsRow(u.uid,(u.control&&u.control.state)||'active',esc):'')+'</div>';
+h+='<div class="urow" data-q="'+esc([(u.firstName||'')+' '+(u.familyName||''),u.pid||'',u.email||''].join('|').toLowerCase())+'"><div class="uname">'+esc(nm)+'</div><div class="umail">'+esc(u.email||'')+'</div><div class="umail upid">ID '+esc(u.pid||'')+'</div><div class="udate">'+esc(d)+'</div>'+((u.uid&&u.uid!==ADMIN_UID)?'<div class="upres" data-pres="'+esc(u.uid)+'"></div>':'')+((u.uid&&u.uid!==ADMIN_UID)?controlsRow(u.uid,(u.control&&u.control.state)||'active',esc):'')+'</div>';
 });
 return h+'</div>';
 }
@@ -3788,6 +3789,18 @@ async function deleteAccount(uid){
 }
 var DELETE_URL='https://doha-invite-check.hagaregez.workers.dev/delete-login';
 var FORGET_URL='https://doha-live-test-backend.hagaregez.workers.dev/forget';
+/* admin search over the loaded list: any part of the name, ID or email */
+function bindUserSearch(){
+var box=$('usearch'); if(!box) return;
+box.addEventListener('input',function(){
+var q=box.value.trim().replace(/\s+/g,' ').toLowerCase(), n=0;
+$('ivbody').querySelectorAll('.urow').forEach(function(row){
+var hit=!q||(row.getAttribute('data-q')||'').split('|').some(function(x){ return x.replace(/\s+/g,' ').indexOf(q)>=0; });
+row.style.display=hit?'':'none'; if(hit) n++;
+});
+$('usearchn').textContent=!q?'':(n?n+(n===1?' match':' matches'):'No matches');
+});
+}
 function openUsers(){
 if(!me || me.uid!==ADMIN_UID) return;
 $('ivtitle').textContent='Registered profiles';
@@ -3799,6 +3812,7 @@ var ctl={}; if(r[1]) r[1].forEach(function(d){ctl[d.id]=d.data()});
 var list=[]; r[0].forEach(function(d){list.push(Object.assign({},d.data(),{uid:d.id,control:ctl[d.id],pid:r[2]?(pids[d.id]||(d.id===ADMIN_UID?ADMIN_PID:'not assigned yet')):'unavailable'}))});
 if(!r[1]) list.forEach(function(u){delete u.uid});
 $('ivbody').innerHTML='<style>'+CONTROLS_CSS+PRESENCE_CSS+'</style>'+usersHtml(list);
+bindUserSearch();
 presencePaint();
 }).catch(function(){ $('ivbody').innerHTML='<div class="err">Could not load the profiles.</div>'; });
 }
