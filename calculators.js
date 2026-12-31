@@ -216,7 +216,7 @@ add({id:'ag', title:'Anion Gap (with albumin correction)', cat:'Critical care', 
   fields:[{k:'na',label:'Sodium',t:'n',unit:'mmol/L'},{k:'cl',label:'Chloride',t:'n',unit:'mmol/L'},{k:'hc',label:'Bicarbonate',t:'n',unit:'mmol/L'},{k:'alb',label:'Albumin (optional)',t:'n',unit:'g/dL'}],
   calc:function(v){ if(!ok(v.na,v.cl,v.hc)) return null; var g=v.na-v.cl-v.hc, lines=[];
     if(ok(v.alb)) lines.push('Albumin-corrected anion gap: '+r1(g+2.5*(4-v.alb))+' mmol/L');
-    lines.push('Typical anion gap: 12 ± 4 mmol/L. Use the laboratory-specific reference interval.');
+    lines.push('Normal anion gap: 8 to 16 mEq/L (12 ± 4) without potassium, or 16 ± 4 mEq/L if potassium is included. Use the laboratory-specific reference interval.');
     return {main:'Anion gap: '+r1(g)+' mmol/L', lines:lines, note:'Low albumin lowers the gap and can hide a high-gap acidosis, so use the corrected value.'}; }});
 
 add({id:'corr-na', title:'Corrected Sodium (hyperglycemia)', cat:'Critical care', desc:'Sodium corrected for a high blood glucose.',
@@ -727,8 +727,8 @@ add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:
       ag=v.na-v.cl-h; agc=ag;
       var dd=['Formula: anion gap = Na - (Cl + HCO3).','Your values: '+v.na+' - ('+v.cl+' + '+r1(h)+') = '+r1(ag)+'.'];
       if(ok(v.alb)){ agc=ag+2.5*(4-v.alb); dd.push('Albumin correction: gap + 2.5 x (4.0 - albumin) = '+r1(ag)+' + 2.5 x (4.0 - '+v.alb+') = '+r1(agc)+'. Low albumin hides a raised gap.'); } else dd.push('Add albumin for the corrected gap. A low albumin lowers the gap and can hide a high-gap acidosis.');
-      dd.push('Typical: 12 ± 4 mmol/L (without potassium). Use the laboratory-specific reference interval.');
-      if(ok(v.k)) dd.push('Gap including potassium: '+r1(ag+v.k)+' (potassium raises the reference range; use the laboratory-specific one).');
+      dd.push('Normal anion gap: 8 to 16 mEq/L (12 ± 4) without potassium, or 16 ± 4 mEq/L if potassium is included. Use the laboratory-specific reference interval.');
+      if(ok(v.k)) dd.push('Gap including potassium: '+r1(ag+v.k)+' (normal 16 ± 4 mEq/L with potassium).');
       var hg=agc>16;
       dd.push('Meaning: '+(hg?'raised gap means unmeasured anions (a high anion gap metabolic acidosis exists regardless of the pH).':'gap is normal.'));
       if(hg) dd.push('Likely causes: lactic acidosis, ketoacidosis (diabetic, alcoholic, starvation), kidney failure, toxic alcohols (methanol, ethylene glycol), salicylates, iron, isoniazid.');
