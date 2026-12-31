@@ -420,79 +420,222 @@ add({id:'hemo', title:'Oxygen Delivery and Hemodynamics', cat:'Critical care', d
     if(ok(v.map,v.cvp)) lines.push('SVR: '+r0(80*(v.map-v.cvp)/v.co)+' dyn.s/cm5 (normal about 800 to 1200)');
     return {main:'Arterial O2 content: '+r1(cao2)+' mL/dL', lines:lines, note:'CaO2 = 1.34 x Hb x SaO2 + 0.003 x PaO2.'}; }});
 
-/* Hemodynamic Calculations: CO, CI, SV, EF, MAP, PP, SVR, SVRI, PVR, PVRI */
+/* Hemodynamic Calculations: one entry with all hemodynamic monitoring indices, in groups */
+(function(){
+var SRC={
+ ed:['Edwards','https://assets-us-01.kc-usercontent.com/6239a81e-8f0f-0040-a1df-b4932a10f6ae/3147e913-4c5d-47cd-abcc-939e8ed2bbd4/pp--us-2312_v2.0_normal_hemodynamic_parameters_and_lab_values_exp_4-1-2026-1.pdf'],
+ li:['LiDCO','https://www.lidco.com/education/normal-hemodynamic-parameters/'],
+ pi:['Getinge PiCCO','https://www.getinge.com/dam/hospital/documents/english/picco_decision_tree-46004-en.pdf'],
+ lim:['Limits of PPV/SVV (Critical Care review)','https://pmc.ncbi.nlm.nih.gov/articles/PMC5359814/'],
+ fr:['Fluid responsiveness tests (review)','https://pmc.ncbi.nlm.nih.gov/articles/PMC6186547/'],
+ pvi:['PVI study','https://pmc.ncbi.nlm.nih.gov/articles/PMC5709016/'],
+ hf:['Invasive hemodynamics in heart failure (review)','https://pmc.ncbi.nlm.nih.gov/articles/PMC12230824/'],
+ cs:['SCAI journal, cardiogenic shock','https://www.jscai.org/article/S2772-9303(24)01373-5/fulltext'],
+ esc:['ESC/ERS 2022','https://academic.oup.com/eurheartj/article/43/38/3618/6673929'],
+ ef:['ASE/EACVI (LV ejection fraction)','https://www.asecho.org/wp-content/uploads/2018/08/WFTF-Chamber-Quantification-Summary-Doc-Final-July-18.pdf'],
+ rv:['ASE 2025 right heart','https://www.asecho.org/wp-content/uploads/2025/03/PIIS0894731725000379.pdf'],
+ dd:['ASE diastolic function','https://asecho.org/wp-content/uploads/2025/07/Left-Ventricular-Diastolic-Function.pdf'],
+ vti:['LVOT VTI (review)','https://pmc.ncbi.nlm.nih.gov/articles/PMC9885988/'],
+ odm:['Deltex esophageal Doppler guide','https://www.deltex-academy.com/wp-content/uploads/2024/11/9052-5476-Iss-1.01-Using-the-TrueVue-monitor-in-the-OR.pdf'],
+ co2:['CO2 gap (review)','https://pmc.ncbi.nlm.nih.gov/articles/PMC4733455/'],
+ lac:['Lactate and ScvO2 (review)','https://pmc.ncbi.nlm.nih.gov/articles/PMC4239778/'],
+ sv:['SvO2 (clinical review)','https://pmc.ncbi.nlm.nih.gov/articles/PMC3334733/'],
+ si:['Shock index (review)','https://pmc.ncbi.nlm.nih.gov/articles/PMC6360014/'],
+ pp:['StatPearls, pulse pressure','https://www.ncbi.nlm.nih.gov/books/NBK482408/']
+};
+function f(k,label,unit){ return [k,label,unit||'']; }
+/* row: [id, name, unit, value(x), low, high, normal text, formula, needs, source, extra(val,x)] */
+function R(id,name,unit,val,lo,hi,range,formula,need,src,extra){ return {id:id,name:name,unit:unit,val:val,lo:lo,hi:hi,range:range,formula:formula,need:need,src:src,extra:extra}; }
+function has(){ for(var i=0;i<arguments.length;i++){ var a=arguments[i]; if(a===null||a===undefined||!isFinite(a)) return false; } return true; }
+function div(a,b){ return has(a,b)&&b>0?a/b:null; }
+function mul(){ var p=1; for(var i=0;i<arguments.length;i++){ if(!has(arguments[i])) return null; p*=arguments[i]; } return p; }
+function sub(a,b){ return has(a,b)?a-b:null; }
+function var_(mx,mn){ return has(mx,mn)&&mx>=mn&&mx+mn>0?(mx-mn)/((mx+mn)/2)*100:null; }
+function rise(a,b){ return has(a,b)&&a>0?(b-a)/a*100:null; }
+function derive(v){
+  var x={}; for(var k in v) x[k]=v[k];
+  function g(k){ return has(x[k])?x[k]:null; }
+  x.svE=has(x.edv,x.esv)&&x.edv>x.esv?x.edv-x.esv:null;
+  x.COv=has(x.co)?x.co:div(mul(g('hr'),x.svE),1000);
+  x.SV=x.svE!==null?x.svE:div(mul(g('co'),1000),g('hr'));
+  x.BSA=has(x.bsa)?x.bsa:(has(x.ht,x.wt)&&x.ht>0&&x.wt>0?Math.sqrt(x.ht*x.wt/3600):null);
+  x.CI=div(x.COv,x.BSA); x.SVIv=div(x.SV,x.BSA);
+  x.MAPv=has(x.map)?x.map:(has(x.sbp,x.dbp)&&x.sbp>x.dbp?(x.sbp+2*x.dbp)/3:(has(x.svrin,x.COv,x.cvp)?x.COv*x.svrin/80+x.cvp:null));
+  x.MPAP=has(x.mpap)?x.mpap:(has(x.pasp,x.padp)&&x.pasp>=x.padp?(x.pasp+2*x.padp)/3:null);
+  x.mg=has(x.MAPv,x.cvp)&&x.MAPv>x.cvp?x.MAPv-x.cvp:null;
+  x.pg=has(x.MPAP,x.paop)&&x.MPAP>x.paop?x.MPAP-x.paop:null;
+  var S=has(x.sao2)?x.sao2/100:null, Sv=has(x.svo2)?x.svo2/100:null, Hb=g('hb');
+  x.CaO2=has(Hb,S)?1.34*Hb*S+0.003*(has(x.pao2)?x.pao2:0):null;
+  x.CvO2=has(Hb,Sv)?1.34*Hb*Sv+0.003*(has(x.pvo2)?x.pvo2:0):null;
+  x.avd=sub(x.CaO2,x.CvO2);
+  x.lvotSV=has(x.lvotd,x.vti)?Math.PI*Math.pow(x.lvotd/2,2)*x.vti:null;
+  x.SVV=var_(g('svmax'),g('svmin')); if(x.SVV===null&&has(x.svv)) x.SVV=x.svv;
+  x.PPV=var_(g('ppmax'),g('ppmin')); if(x.PPV===null&&has(x.ppv)) x.PPV=x.ppv;
+  return x;
+}
+var DYN='dyn·s·cm⁻⁵', DYNI='dyn·s·cm⁻⁵·m²';
+function fluid(t){ return function(v){ return v<10?'response unlikely':v<=t?'grey zone':'likely responder'; }; }
+function above(t){ return function(v){ return v>t?'likely responder':'response unlikely'; }; }
+var G=[
+{t:'1. Cardiac output and pressures (CO, CI, SV, MAP)', in:[f('hr','Heart rate','bpm'),f('co','Cardiac output (or leave empty)','L/min'),f('edv','EDV','mL'),f('esv','ESV','mL'),f('sbp','Systolic BP','mmHg'),f('dbp','Diastolic BP','mmHg'),f('map','MAP from monitor','mmHg'),f('ht','Height','cm'),f('wt','Weight','kg'),f('bsa','BSA (instead of height, weight)','m²')],
+ rows:[
+ R('CI','Cardiac index','L/min/m²',function(x){return x.CI;},2.5,4,'2.5 to 4.0','CO / BSA','CO (or HR, EDV, ESV) and height, weight','ed'),
+ R('CO','Cardiac output','L/min',function(x){return x.COv;},4,8,'4 to 8','HR x SV / 1000','CO, or HR, EDV, ESV','ed'),
+ R('SV','Stroke volume','mL',function(x){return x.SV;},60,100,'60 to 100','CO x 1000 / HR, or EDV - ESV','EDV, ESV or CO, HR','ed'),
+ R('SVI','Stroke volume index','mL/m²',function(x){return x.SVIv;},33,47,'33 to 47','SV / BSA','SV and BSA','ed'),
+ R('EF','Left ventricular ejection fraction','%',function(x){return x.svE!==null?x.svE/x.edv*100:null;},52,74,'men 52 to 72, women 54 to 74','(EDV - ESV) / EDV x 100','EDV, ESV','ef'),
+ R('MAP','Mean arterial pressure','mmHg',function(x){return x.MAPv;},70,105,'70 to 105','(SBP + 2 x DBP) / 3. Also CO x SVR / 80 + CVP','SBP, DBP','ed'),
+ R('SBP','Systolic pressure','mmHg',function(x){return has(x.sbp)?x.sbp:null;},90,140,'90 to 140','Measured','SBP','ed'),
+ R('DBP','Diastolic pressure','mmHg',function(x){return has(x.dbp)?x.dbp:null;},60,90,'60 to 90','Measured','DBP','ed'),
+ R('PP','Pulse pressure','mmHg',function(x){return has(x.sbp,x.dbp)&&x.sbp>x.dbp?x.sbp-x.dbp:null;},null,null,'about 40. Narrow: below 25% of SBP. Wide: above 100','SBP - DBP','SBP, DBP','pp'),
+ R('SI','Shock index','',function(x){return div(x.hr,x.sbp);},0.5,0.7,'0.5 to 0.7','HR / SBP','HR, SBP','si'),
+ R('CPO','Cardiac power output','W',function(x){return div(mul(x.MAPv,x.COv),451);},0.6,null,'about 1.0 or more when healthy. Below 0.6 is a marker of cardiogenic shock','MAP x CO / 451','MAP, CO','cs'),
+ R('CPI','Cardiac power index','W/m²',function(x){return mul(x.MAPv,x.CI,0.0022);},0.5,0.7,'0.5 to 0.7','MAP x CI x 0.0022','MAP, CI','ed')
+]},
+{t:'2. Filling pressures, resistance, ventricle work', in:[f('cvp','CVP / RAP','mmHg'),f('pasp','PA systolic','mmHg'),f('padp','PA diastolic','mmHg'),f('mpap','Mean PAP (or leave empty)','mmHg'),f('paop','PAOP (wedge)','mmHg'),f('rvsys','RV systolic','mmHg'),f('rvdia','RV diastolic','mmHg'),f('lap','LAP','mmHg'),f('svrin','SVR (only to work out MAP)',DYN),f('rvef','RV ejection fraction','%')],
+ rows:[
+ R('CVP','Central venous / right atrial pressure','mmHg',function(x){return has(x.cvp)?x.cvp:null;},2,6,'2 to 6','Measured','CVP','ed'),
+ R('RVSP','RV systolic pressure','mmHg',function(x){return has(x.rvsys)?x.rvsys:null;},15,25,'15 to 25','Measured','RV systolic','ed'),
+ R('RVDP','RV diastolic pressure','mmHg',function(x){return has(x.rvdia)?x.rvdia:null;},0,8,'0 to 8','Measured','RV diastolic','ed'),
+ R('PASP','PA systolic pressure','mmHg',function(x){return has(x.pasp)?x.pasp:null;},15,25,'15 to 25','Measured','PA systolic','ed'),
+ R('PADP','PA diastolic pressure','mmHg',function(x){return has(x.padp)?x.padp:null;},8,15,'8 to 15','Measured','PA diastolic','ed'),
+ R('mPAP','Mean pulmonary artery pressure','mmHg',function(x){return x.MPAP;},10,20,'10 to 20. Above 20 meets the ESC/ERS pulmonary hypertension cut-off','(PASP + 2 x PADP) / 3','mPAP, or PA systolic and diastolic','ed'),
+ R('PAOP','Wedge pressure','mmHg',function(x){return has(x.paop)?x.paop:null;},6,12,'6 to 12','Measured','PAOP','ed'),
+ R('LAP','Left atrial pressure','mmHg',function(x){return has(x.lap)?x.lap:null;},6,12,'6 to 12','Measured','LAP','ed'),
+ R('SVR','Systemic vascular resistance',DYN,function(x){return div(mul(80,x.mg),x.COv);},800,1200,'800 to 1200','(MAP - CVP) / CO x 80','MAP, CVP, CO','ed'),
+ R('SVRI','Systemic vascular resistance index',DYNI,function(x){return div(mul(80,x.mg),x.CI);},1970,2390,'1970 to 2390','(MAP - CVP) / CI x 80','MAP, CVP, CI','ed'),
+ R('PVR','Pulmonary vascular resistance',DYN,function(x){return div(mul(80,x.pg),x.COv);},100,160,'100 to 250 (Edwards), but above 160 (2 Wood units, resting right heart catheter) is raised by ESC/ERS 2022','(mPAP - PAOP) / CO x 80','mPAP, PAOP, CO','esc',function(v){return (v/80).toFixed(1)+' Wood units';}),
+ R('PVRI','Pulmonary vascular resistance index',DYNI,function(x){return div(mul(80,x.pg),x.CI);},255,285,'255 to 285','(mPAP - PAOP) / CI x 80','mPAP, PAOP, CI','ed'),
+ R('TPG','Transpulmonary gradient','mmHg',function(x){return sub(x.MPAP,x.paop);},null,12,'below 12','mPAP - PAOP','mPAP, PAOP','hf'),
+ R('DPG','Diastolic pulmonary gradient','mmHg',function(x){return sub(x.padp,x.paop);},null,7,'below 7','PADP - PAOP','PA diastolic, PAOP','hf'),
+ R('CVP/PAOP','Right to left filling pressure ratio','',function(x){return div(x.cvp,x.paop);},null,0.86,'up to 0.86 (above suggests a failing RV in infarct shock)','CVP / PAOP','CVP, PAOP','hf'),
+ R('PAPi','PA pulsatility index','',function(x){return has(x.pasp,x.padp)?div(x.pasp-x.padp,x.cvp):null;},0.9,null,'below 0.9 suggests RV failure in infarct shock (cut-off differs in other settings)','(PASP - PADP) / CVP','PA systolic, diastolic, CVP','hf'),
+ R('CPP','Coronary perfusion pressure','mmHg',function(x){return sub(x.dbp,x.paop);},60,80,'60 to 80','Diastolic BP - PAOP','DBP, PAOP','ed'),
+ R('LVSWI','LV stroke work index','g·m/m²',function(x){return has(x.SVIv,x.MAPv,x.paop)?x.SVIv*(x.MAPv-x.paop)*0.0136:null;},50,62,'50 to 62','SVI x (MAP - PAOP) x 0.0136','SVI, MAP, PAOP','ed'),
+ R('RVSWI','RV stroke work index','g·m/m²',function(x){return has(x.SVIv,x.MPAP,x.cvp)?x.SVIv*(x.MPAP-x.cvp)*0.0136:null;},5,10,'5 to 10','SVI x (mPAP - CVP) x 0.0136','SVI, mPAP, CVP','ed'),
+ R('RVEF','RV ejection fraction','%',function(x){return has(x.rvef)?x.rvef:null;},40,60,'40 to 60','SV / RVEDV x 100','RV ejection fraction','ed'),
+ R('RVEDV','RV end-diastolic volume','mL',function(x){return div(mul(x.SV,100),x.rvef);},100,160,'100 to 160','SV / RVEF','SV, RVEF','ed'),
+ R('RVEDVI','RV end-diastolic volume index','mL/m²',function(x){return div(div(mul(x.SV,100),x.rvef),x.BSA);},59,94,'59 to 94','RVEDV / BSA','SV, RVEF, BSA','ed'),
+ R('RVESV','RV end-systolic volume','mL',function(x){var e=div(mul(x.SV,100),x.rvef);return sub(e,x.SV);},50,100,'50 to 100','RVEDV - SV','SV, RVEF','ed')
+]},
+{t:'3. Fluid responsiveness (SVV, PPV, PLR)', note:'SVV, PPV, SPV, PVI and vein variation are reliable only with: fully controlled ventilation with no spontaneous breaths, tidal volume 8 mL/kg predicted body weight or more, regular rhythm, closed chest, no raised intra-abdominal pressure, reasonable lung compliance, and HR/RR ratio above 3.6. RV failure can also mislead.',
+ in:[f('svmax','SV max','mL'),f('svmin','SV min','mL'),f('svv','or SVV from monitor','%'),f('ppmax','Pulse pressure max','mmHg'),f('ppmin','Pulse pressure min','mmHg'),f('ppv','or PPV from monitor','%'),f('spmax','Systolic pressure max','mmHg'),f('spmin','Systolic pressure min','mmHg'),f('pvi','PVI from pulse oximeter','%'),f('ivcmax','IVC max diameter','cm'),f('ivcmin','IVC min diameter','cm'),f('svcmax','SVC max diameter','cm'),f('svcmin','SVC min diameter','cm'),f('ijmax','Internal jugular max','cm'),f('ijmin','Internal jugular min','cm'),f('plr0','CO or SV before leg raise'),f('plr1','CO or SV during leg raise'),f('eeo0','CO before expiratory hold'),f('eeo1','CO during 15 s hold'),f('mfc0','SV before 100 mL bolus'),f('mfc1','SV after 100 mL bolus')],
+ rows:[
+ R('SVV','Stroke volume variation','%',function(x){return x.SVV;},null,13,'below 10 unlikely to respond, above 13 to 15 likely','(SVmax - SVmin) / SVmean x 100','SV max and min, or SVV','li',fluid(13)),
+ R('PPV','Pulse pressure variation','%',function(x){return x.PPV;},null,13,'below 10 unlikely to respond, above 13 likely','(PPmax - PPmin) / PPmean x 100','PP max and min, or PPV','li',fluid(13)),
+ R('SPV','Systolic pressure variation','mmHg',function(x){return sub(x.spmax,x.spmin);},null,null,'no single agreed cut-off. Follow the trend; PPV is preferred','SPmax - SPmin','systolic max and min','lim'),
+ R('PVI','Pleth variability index','%',function(x){return has(x.pvi)?x.pvi:null;},null,14,'above 14 suggests fluid responsiveness','From the pulse oximeter','PVI','pvi',above(14)),
+ R('IVC','Inferior vena cava distensibility','%',function(x){return var_(x.ivcmax,x.ivcmin);},null,12,'above 12 suggests response (controlled ventilation)','(Dmax - Dmin) / Dmean x 100','IVC max and min','fr',above(12)),
+ R('SVC','Superior vena cava collapsibility','%',function(x){return has(x.svcmax,x.svcmin)&&x.svcmax>0?(x.svcmax-x.svcmin)/x.svcmax*100:null;},null,36,'above 36 suggests response (needs TEE)','(Dmax - Dmin) / Dmax x 100','SVC max and min','fr',above(36)),
+ R('IJV','Internal jugular vein variation','%',function(x){return rise(x.ijmin,x.ijmax);},null,18,'above 18 suggests response','(Dmax - Dmin) / Dmin x 100','jugular max and min','fr',above(18)),
+ R('PLR','Passive leg raising: rise in CO or SV','%',function(x){return rise(x.plr0,x.plr1);},null,10,'10 or more suggests response. Measure flow, not just blood pressure. Avoid with head injury or intra-abdominal hypertension','(during - before) / before x 100','before and during values','fr',above(9.99)),
+ R('EEOT','End-expiratory occlusion test','%',function(x){return rise(x.eeo0,x.eeo1);},null,5,'5 or more suggests response (ventilated patient who can tolerate a 15 s hold)','(during - before) / before x 100','CO before and during hold','fr',above(4.99)),
+ R('MFC','Mini fluid challenge (100 mL)','%',function(x){return rise(x.mfc0,x.mfc1);},null,6,'6 or more suggests response. Needs a very precise CO method','(after - before) / before x 100','SV before and after','fr',above(5.99))
+]},
+{t:'4. Oxygen delivery and perfusion (DO2, VO2, SvO2)', in:[f('hb','Hemoglobin','g/dL'),f('sao2','SaO2','%'),f('pao2','PaO2','mmHg'),f('svo2','SvO2 (mixed venous)','%'),f('pvo2','PvO2','mmHg'),f('scvo2','ScvO2 (central venous)','%'),f('sto2','Cerebral StO2','%'),f('paco2','Arterial PCO2','mmHg'),f('pvco2','Venous PCO2','mmHg'),f('lact','Lactate','mmol/L')],
+ rows:[
+ R('CaO2','Arterial O2 content','mL/dL',function(x){return x.CaO2;},17,20,'17 to 20','1.34 x Hb x SaO2 + 0.003 x PaO2','Hb, SaO2','ed'),
+ R('CvO2','Venous O2 content','mL/dL',function(x){return x.CvO2;},12,15,'12 to 15','1.34 x Hb x SvO2 + 0.003 x PvO2','Hb, SvO2','ed'),
+ R('a-vO2','Arteriovenous O2 difference','mL/dL',function(x){return x.avd;},4,6,'4 to 6','CaO2 - CvO2','CaO2, CvO2','ed'),
+ R('DO2','Oxygen delivery','mL/min',function(x){return mul(x.CaO2,x.COv,10);},950,1150,'950 to 1150','CaO2 x CO x 10','CaO2, CO','ed'),
+ R('DO2I','Oxygen delivery index','mL/min/m²',function(x){return mul(x.CaO2,x.CI,10);},500,600,'500 to 600','CaO2 x CI x 10','CaO2, CI','ed'),
+ R('VO2','Oxygen consumption','mL/min',function(x){return mul(x.avd,x.COv,10);},200,250,'200 to 250','(CaO2 - CvO2) x CO x 10','a-v difference, CO','ed'),
+ R('VO2I','Oxygen consumption index','mL/min/m²',function(x){return mul(x.avd,x.CI,10);},120,160,'120 to 160','(CaO2 - CvO2) x CI x 10','a-v difference, CI','ed'),
+ R('O2ER','Oxygen extraction ratio','%',function(x){return div(mul(x.avd,100),x.CaO2);},22,30,'22 to 30','(CaO2 - CvO2) / CaO2 x 100','CaO2, CvO2','ed'),
+ R('O2EI','Oxygen extraction index','%',function(x){return has(x.sao2,x.svo2)&&x.sao2>0?(x.sao2-x.svo2)/x.sao2*100:null;},20,25,'20 to 25','(SaO2 - SvO2) / SaO2 x 100','SaO2, SvO2','ed'),
+ R('SvO2','Mixed venous saturation','%',function(x){return has(x.svo2)?x.svo2:null;},65,75,'65 to 75 (some references allow 60 to 80)','Pulmonary artery sample','SvO2','sv'),
+ R('ScvO2','Central venous saturation','%',function(x){return has(x.scvo2)?x.scvo2:null;},70,80,'70 to 80. High can mean poor oxygen use','Central line sample','ScvO2','pi'),
+ R('StO2','Cerebral tissue saturation','%',function(x){return has(x.sto2)?x.sto2:null;},60,80,'60 to 80. Trend from baseline matters','NIRS monitor','StO2','ed'),
+ R('CO2 gap','Venous to arterial PCO2 difference','mmHg',function(x){return sub(x.pvco2,x.paco2);},null,6,'6 or less','PvCO2 - PaCO2','both PCO2 values','co2'),
+ R('Lactate','Blood lactate','mmol/L',function(x){return has(x.lact)?x.lact:null;},null,2,'2 or less','Measured','lactate','lac')
+]},
+{t:'5. PiCCO, Doppler and echo', note:'Echo cut-offs are for transthoracic exams. PiCCO values depend on a good thermodilution calibration.',
+ in:[f('gedi','GEDVI','mL/m²'),f('itbi','ITBVI','mL/m²'),f('elwi','EVLWI','mL/kg'),f('pvpi','PVPI'),f('cfi','CFI','1/min'),f('gef','GEF','%'),f('dpdt','dP/dt','mmHg/s'),f('hpi','HPI (0 to 100)'),f('ftc','Doppler FTc','ms'),f('pv','Doppler peak velocity','cm/s'),f('lvotd','LVOT diameter','cm'),f('vti','LVOT VTI','cm'),f('tapse','TAPSE','cm'),f('rvs','RV S′','cm/s'),f('fac','RV fractional area change','%'),f('ee','E/e′ (average)')],
+ rows:[
+ R('GEDVI','Global end-diastolic volume index','mL/m²',function(x){return has(x.gedi)?x.gedi:null;},680,800,'680 to 800','Transpulmonary thermodilution','GEDVI','pi'),
+ R('ITBVI','Intrathoracic blood volume index','mL/m²',function(x){return has(x.itbi)?x.itbi:null;},850,1000,'850 to 1000','Transpulmonary thermodilution','ITBVI','pi'),
+ R('EVLWI','Extravascular lung water index','mL/kg',function(x){return has(x.elwi)?x.elwi:null;},3,7,'3 to 7','Transpulmonary thermodilution','EVLWI','pi'),
+ R('PVPI','Pulmonary vascular permeability index','',function(x){return has(x.pvpi)?x.pvpi:null;},1,3,'1 to 3','EVLW / pulmonary blood volume','PVPI','pi'),
+ R('CFI','Cardiac function index','1/min',function(x){return has(x.cfi)?x.cfi:null;},4.5,6.5,'4.5 to 6.5','CI / GEDVI','CFI','pi'),
+ R('GEF','Global ejection fraction','%',function(x){return has(x.gef)?x.gef:null;},25,35,'25 to 35','4 x SV / GEDV','GEF','pi'),
+ R('dP/dt','Arterial pressure upslope','mmHg/s',function(x){return has(x.dpdt)?x.dpdt:null;},null,null,'follow the trend','Arterial waveform','dP/dt','pi'),
+ R('Eadyn','Dynamic arterial elastance','',function(x){return div(x.PPV,x.SVV);},null,null,'follow the trend, with MAP response to fluid in mind','PPV / SVV','PPV and SVV (group 3)','ed'),
+ R('HPI','Hypotension Prediction Index','',function(x){return has(x.hpi)?x.hpi:null;},null,85,'alarm above 85 (Edwards monitor)','Proprietary','HPI','ed'),
+ R('FTc','Corrected flow time','ms',function(x){return has(x.ftc)?x.ftc:null;},330,360,'330 to 360. Also changes with afterload, so not preload alone','Esophageal Doppler','FTc','odm'),
+ R('PV','Aortic peak velocity','cm/s',function(x){return has(x.pv)?x.pv:null;},null,null,'by age: 20 y 90 to 120, 40 y 80 to 110, 60 y 60 to 90, 70 y 50 to 80, 80 y 40 to 70','Esophageal Doppler','peak velocity','odm'),
+ R('SV (echo)','Stroke volume by LVOT','mL',function(x){return x.lvotSV;},60,100,'60 to 100','3.14 x (LVOT diameter / 2)² x VTI','LVOT diameter, VTI','ed'),
+ R('CO (echo)','Cardiac output by LVOT','L/min',function(x){return div(mul(x.lvotSV,x.hr),1000);},4,8,'4 to 8','Echo SV x HR / 1000','LVOT values and HR','ed'),
+ R('VTI','LVOT velocity time integral','cm',function(x){return has(x.vti)?x.vti:null;},18,22,'18 to 22 (read with heart rate)','Pulsed wave Doppler','VTI','vti'),
+ R('TAPSE','Tricuspid annular excursion','cm',function(x){return has(x.tapse)?x.tapse:null;},1.71,null,'above 1.7','M-mode','TAPSE','rv'),
+ R('RV S′','RV tissue Doppler velocity','cm/s',function(x){return has(x.rvs)?x.rvs:null;},9.51,null,'above 9.5','Tissue Doppler','S′','rv'),
+ R('RV FAC','RV fractional area change','%',function(x){return has(x.fac)?x.fac:null;},35.01,null,'above 35','(diastolic area - systolic area) / diastolic area','FAC','rv'),
+ R('E/e′','Estimate of LV filling pressure','',function(x){return has(x.ee)?x.ee:null;},null,14,'below 8 usually normal, above 14 raised, 8 to 14 unclear','E / e′','E/e′','dd',function(v){return v<8?'usually normal':v>14?'raised':'indeterminate';})
+]}
+];
+function fmt(v,u){ var a=Math.abs(v); return String(a>=100?Math.round(v):a>=10?Math.round(v*10)/10:Math.round(v*100)/100); }
+function label(r,noUnit){
+  var numeric=/^(men |below [\d.]+$|above [\d.]+$|[\d.]+ to [\d.]+($| \())/.test(r.range);
+  return (numeric?'Normal: ':'Guide: ')+r.range+(!noUnit&&r.unit&&numeric&&r.range.indexOf('men ')!==0?' '+r.unit:'');
+}
+function status(r,v,x){
+  if(r.id==='EF') return v<52?['low','amber']:v<54?['low for women','amber']:v<=72?['normal','green']:v<=74?['high for men','amber']:['high','amber'];
+  if(r.id==='PP') return v<0.25*x.sbp?['narrow','amber']:v>100?['wide','amber']:['','grey'];
+  if(r.id==='SVV'||r.id==='PPV') return [r.extra(v),v<10?'green':'amber'];
+  if(r.id==='PVI'||r.id==='IVC'||r.id==='SVC'||r.id==='IJV'||r.id==='PLR'||r.id==='EEOT'||r.id==='MFC'){ var t=r.extra(v); return [t,t==='likely responder'?'amber':'green']; }
+  if(r.id==='E/e′') return [r.extra(v),v<8?'green':'amber'];
+  if(r.id==='CPO') return v<0.6?['low','red']:v<1?['below healthy level','amber']:['normal','green'];
+  if(r.lo===null&&r.hi===null) return ['','grey'];
+  var s=(r.lo!==null&&v<r.lo)?['low','amber']:(r.hi!==null&&v>r.hi)?['high','amber']:['normal','green'];
+  if(r.id==='PAPi') return v<0.9?['below cut-off','amber']:['above cut-off','green'];
+  if(r.id==='TPG'||r.id==='DPG'){ s=v<r.hi?['normal','green']:['high','amber']; }
+  if(r.id==='PVR') s=v>160?['raised, '+r.extra(v),v>250?'red':'amber']:v<100?['low','amber']:['normal, '+r.extra(v),'green'];
+  return s;
+}
+var CSS='.hd details.hg{border:1px solid #cfdde5;border-radius:14px;margin:12px 0;background:#fff;overflow:hidden}.hd summary{cursor:pointer;list-style:none}.hd summary::-webkit-details-marker{display:none}.hd .hg>summary{padding:14px;font-weight:700;background:#0f2a3d;color:#fff}.hd .hb{padding:10px}.hd .hin{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.hd .hin label{font-size:12px;line-height:1.3;color:#5b6b78;display:flex;flex-direction:column;justify-content:flex-end}.hd .hin input{width:100%;margin:3px 0 0;padding:9px;font-size:16px;border:1px solid #cfdde5;border-radius:10px;background:#fff;color:#12202b}.hd .hr{border-radius:10px;margin:6px 0;background:#eef1f5;color:#111}.hd .hr>summary{display:flex;justify-content:space-between;gap:8px;padding:9px 12px}.hd .hr b{font-size:15px}.hd .hr small{display:block;font-size:12px;color:#44525e;line-height:1.35}.hd .hv{text-align:right;font-weight:700;max-width:46%}.hd .hr.green{background:#cdeec6}.hd .hr.amber{background:#ffe0a3}.hd .hr.red{background:#ffb3b3}.hd .hd2{padding:0 12px 10px;font-size:13px;line-height:1.45}.hd .hwarn{background:#fff6da;border:1px solid #f0d58a;border-radius:10px;padding:10px;font-size:13px;margin-bottom:10px;color:#3a2f05}';
+function html(){
+  var h='<style>'+CSS+'</style><div class="hd"><p class="calcdesc">All hemodynamic monitoring numbers in one place. Open a group, type what you have, and read the results under it. Tap a result for its formula and source.</p><input class="in hfind" type="search" placeholder="Find: CI, SVV, DO2, wedge..." aria-label="Find an index">';
+  G.forEach(function(g,i){
+    h+='<details class="hg"'+(i===0?' open':'')+'><summary>'+esc(g.t)+'</summary><div class="hb">'+(g.note?'<div class="hwarn">'+esc(g.note)+'</div>':'')+'<div class="hin">';
+    g.in.forEach(function(a){ h+='<label>'+esc(a[1])+(a[2]?' ('+esc(a[2])+')':'')+'<input type="number" inputmode="decimal" step="any" data-k="'+a[0]+'"></label>'; });
+    h+='</div>';
+    g.rows.forEach(function(r,j){
+      h+='<details class="hr" data-r="'+i+'-'+j+'"><summary><span><b>'+esc(r.id)+'</b><small>'+esc(r.name)+'</small><small class="hn"></small></span><span class="hv">–</span></summary><div class="hd2"><p>Formula: '+esc(r.formula)+'</p><p>'+esc(label(r))+'</p><p>Source: <a href="'+esc(SRC[r.src][1])+'" target="_blank" rel="noopener">'+esc(SRC[r.src][0])+'</a></p></div></details>';
+    });
+    h+='</div></details>';
+  });
+  var seen=Object.keys(SRC).map(function(k){ return '<a href="'+esc(SRC[k][1])+'" target="_blank" rel="noopener">'+esc(SRC[k][0])+'</a>'; }).join(' · ');
+  return h+'<p class="cwarn">Sources: '+seen+'</p><p class="cwarn">For education and quick reference. Normal ranges differ between references and monitors. Check the result against your own judgment and local protocols.</p></div>';
+}
+function bind(box){
+  function run(){
+    var v={}, bad=false;
+    [].forEach.call(box.querySelectorAll('input[data-k]'),function(el){ var n=el.value===''?NaN:parseFloat(el.value); if(isFinite(n)&&n<0) n=NaN; if(isFinite(n)) v[el.getAttribute('data-k')]=n; });
+    var x=derive(v);
+    G.forEach(function(g,i){ g.rows.forEach(function(r,j){
+      var row=box.querySelector('[data-r="'+i+'-'+j+'"]'), val=r.val(x), out=row.querySelector('.hv'), note=row.querySelector('.hn');
+      var cls='hr';
+      if(val===null||!isFinite(val)){ out.textContent='–'; note.textContent=label(r)+'. Needs '+r.need+'.'; }
+      else { var s=status(r,val,x); out.textContent=fmt(val)+(r.unit?' '+r.unit:'')+(s[0]?' · '+s[0]:''); note.textContent=label(r,true); if(s[1]!=='grey') cls+=' '+s[1]; }
+      row.className=cls;
+    }); });
+  }
+  function find(q){
+    q=q.trim().toLowerCase();
+    [].forEach.call(box.querySelectorAll('details.hg'),function(g,i){
+      var any=false;
+      [].forEach.call(g.querySelectorAll('details.hr'),function(row){ var b=row.querySelector('b').textContent.toLowerCase(), n=row.querySelector('small').textContent.toLowerCase(); var hit=!q||b.indexOf(q)>-1||n.indexOf(q)>-1; row.hidden=!hit; if(hit) any=true; });
+      g.hidden=!any; var inp=g.querySelector('.hin'), w=g.querySelector('.hwarn');
+      inp.style.display=q?'none':''; if(w) w.style.display=q?'none':'';
+      g.open=q?any:i===0;
+    });
+  }
+  box.addEventListener('input',function(e){ if(e.target.classList.contains('hfind')) find(e.target.value); else run(); });
+  run();
+}
 add({id:'hemodynamic-calcs', title:'Hemodynamic Calculations', cat:'Critical care',
-  desc:'Cardiac output and index, stroke volume, ejection fraction, MAP, pulse pressure, systemic and pulmonary vascular resistance. Fill in what you have.',
-  fields:[
-    {k:'hr',label:'Heart rate (HR)',t:'n',unit:'bpm'},
-    {k:'co',label:'Cardiac output (leave empty to use HR x SV)',t:'n',unit:'L/min'},
-    {k:'edv',label:'End-diastolic volume (EDV)',t:'n',unit:'mL'},
-    {k:'esv',label:'End-systolic volume (ESV)',t:'n',unit:'mL'},
-    {k:'sbp',label:'Systolic BP (SBP)',t:'n',unit:'mmHg'},
-    {k:'dbp',label:'Diastolic BP (DBP)',t:'n',unit:'mmHg'},
-    {k:'map',label:'MAP from monitor (optional)',t:'n',unit:'mmHg'},
-    {k:'cvp',label:'Central venous pressure (CVP)',t:'n',unit:'mmHg'},
-    {k:'mpap',label:'Mean pulmonary artery pressure (mPAP)',t:'n',unit:'mmHg'},
-    {k:'paop',label:'Pulmonary artery occlusion (wedge) pressure (PAOP)',t:'n',unit:'mmHg'},
-    {k:'ht',label:'Height (for BSA)',t:'n',unit:'cm'},
-    {k:'wt',label:'Weight (for BSA)',t:'n',unit:'kg'},
-    {k:'bsa',label:'BSA (optional, instead of height and weight)',t:'n',unit:'m2'},
-    {k:'svrin',label:'SVR (only to work out MAP when no blood pressure is entered)',t:'n',unit:'dyn·s·cm⁻⁵'}
-  ],
-  sources:[
-    ['Edwards, normal hemodynamic parameters','https://assets-us-01.kc-usercontent.com/6239a81e-8f0f-0040-a1df-b4932a10f6ae/3147e913-4c5d-47cd-abcc-939e8ed2bbd4/pp--us-2312_v2.0_normal_hemodynamic_parameters_and_lab_values_exp_4-1-2026-1.pdf'],
-    ['ASE/EACVI chamber quantification (ejection fraction)','https://www.asecho.org/wp-content/uploads/2018/08/WFTF-Chamber-Quantification-Summary-Doc-Final-July-18.pdf'],
-    ['ESC/ERS 2022 pulmonary hypertension guideline (PVR)','https://academic.oup.com/eurheartj/article/43/38/3618/6673929'],
-    ['StatPearls, pulse pressure','https://www.ncbi.nlm.nih.gov/books/NBK482408/']
-  ],
-  calc:function(v){
-    var has=function(x){return ok(x);}, pos=function(x){return ok(x)&&x>0;};
-    var bad=[];
-    [['hr','Heart rate'],['co','Cardiac output'],['edv','EDV'],['sbp','Systolic BP'],['dbp','Diastolic BP'],['map','MAP'],['ht','Height'],['wt','Weight'],['bsa','BSA'],['svrin','SVR']].forEach(function(f){ if(v['$bad'+f[0]]||(has(v[f[0]])&&v[f[0]]<=0)) bad.push(f[1]+' must be above 0.'); });
-    [['esv','ESV'],['cvp','CVP'],['mpap','mPAP'],['paop','PAOP']].forEach(function(f){ if(v['$bad'+f[0]]||(has(v[f[0]])&&v[f[0]]<0&&f[0]==='esv')) bad.push('Check '+f[1]+'.'); });
-    if(has(v.edv)&&has(v.esv)&&v.esv>=v.edv) bad.push('ESV must be lower than EDV.');
-    if(has(v.sbp)&&has(v.dbp)&&v.dbp>=v.sbp) bad.push('Diastolic BP must be lower than systolic BP.');
-    if(bad.length) return {main:'',cards:[{title:'Check your entries',tone:'red',details:bad}]};
-    var cards=[];
-    function card(name,val,unit,lo,hi,range,details,need){
-      if(val===null){ cards.push({title:name+': needs '+need,tone:'grey',details:details.concat(['Normal: '+range+'.'])}); return; }
-      var shown=unit==='L/min'||unit==='L/min/m2'?r1(val):r0(val);
-      var st=val<lo?'low':val>hi?'high':'normal';
-      cards.push({title:name+': '+shown+' '+unit+' ('+st+')',tone:st==='normal'?'green':'amber',details:details.concat(['Normal: '+range+'.'])});
-    }
-    var svEcho=has(v.edv)&&has(v.esv)?v.edv-v.esv:null;
-    var co=has(v.co)?v.co:(svEcho!==null&&has(v.hr)?v.hr*svEcho/1000:null);
-    var sv=svEcho!==null?svEcho:(has(v.co)&&has(v.hr)?v.co*1000/v.hr:null);
-    var bsa=has(v.bsa)?v.bsa:(has(v.ht)&&has(v.wt)?Math.sqrt(v.ht*v.wt/3600):null);
-    var ci=co!==null&&bsa!==null?co/bsa:null;
-    var cvp=has(v.cvp)?v.cvp:null, map=null, from='';
-    if(has(v.map)){ map=v.map; from='Value from the monitor.'; }
-    else if(has(v.sbp)&&has(v.dbp)){ map=(v.sbp+2*v.dbp)/3; from='Worked out from your blood pressure.'; }
-    else if(has(v.svrin)&&co!==null&&cvp!==null){ map=co*v.svrin/80+cvp; from='Worked out from CO, SVR and CVP.'; }
-
-    card('Cardiac output (CO)',co,'L/min',4,8,'4 to 8 L/min',['Formula: CO = HR x SV / 1000 (SV in mL, CO in L/min).'].concat(has(v.co)?['Value entered.']:[]),'CO, or HR with EDV and ESV');
-    card('Cardiac index (CI)',ci,'L/min/m2',2.5,4,'2.5 to 4.0 L/min/m2',['Formula: CI = CO / BSA.'].concat(bsa!==null?['BSA used: '+r2(bsa)+' m2'+(has(v.bsa)?'.':' (Mosteller).')]:[]),'CO and BSA (or height and weight)');
-    card('Stroke volume (SV)',sv,'mL/beat',60,100,'60 to 100 mL/beat',['Formula: SV = CO x 1000 / HR, or EDV - ESV.'].concat(sv!==null?[svEcho!==null?'Worked out from EDV - ESV.':'Worked out from CO and HR.']:[]),'EDV and ESV, or CO and HR');
-    var efD=['Formula: EF = (EDV - ESV) / EDV x 100.','Left ventricle by echo: 52 to 72% in men, 54 to 74% in women.'];
-    if(svEcho===null) cards.push({title:'Ejection fraction (EF): needs EDV and ESV',tone:'grey',details:efD});
-    else { var ef=svEcho/v.edv*100, e=r0(ef); cards.push({title:'Ejection fraction (EF): '+e+'% ('+(e<52?'low':e<54?'low for women, normal for men':e<=72?'normal':e<=74?'high for men, normal for women':'high')+')',tone:e>=54&&e<=72?'green':'amber',details:efD}); }
-    card('Mean arterial pressure (MAP)',map,'mmHg',70,105,'70 to 105 mmHg',['Formula: MAP = (SBP + 2 x DBP) / 3.','Also: MAP = CO x SVR / 80 + CVP.'].concat(from?[from]:[]),'SBP and DBP');
-    var ppD=['Formula: PP = SBP - DBP.','Normal: about 40 mmHg. Narrow: below 25% of SBP. Wide: above 100 mmHg.'];
-    if(!(has(v.sbp)&&has(v.dbp))) cards.push({title:'Pulse pressure (PP): needs SBP and DBP',tone:'grey',details:ppD});
-    else { var pp=v.sbp-v.dbp, ps=pp<0.25*v.sbp?'narrow':pp>100?'wide':''; cards.push({title:'Pulse pressure (PP): '+r0(pp)+' mmHg'+(ps?' ('+ps+')':''),tone:ps?'amber':'green',details:ppD}); }
-    var sOk=map!==null&&cvp!==null&&map>cvp;
-    var entered=!has(v.map)&&!(has(v.sbp)&&has(v.dbp))&&has(v.svrin);
-    var svr=sOk&&co!==null?80*(map-cvp)/co:null;
-    card('Systemic vascular resistance (SVR)',svr,'dyn·s·cm⁻⁵',800,1200,'800 to 1200 dyn·s·cm⁻⁵',['Formula: SVR = (MAP - CVP) / CO x 80.'].concat(entered&&svr!==null?['This is the SVR you entered.']:[]),'MAP (above CVP), CVP and CO');
-    card('Systemic vascular resistance index (SVRI)',sOk&&ci!==null?80*(map-cvp)/ci:null,'dyn·s·cm⁻⁵·m²',1970,2390,'1970 to 2390 dyn·s·cm⁻⁵·m²',['Formula: SVRI = (MAP - CVP) / CI x 80.'],'MAP (above CVP), CVP and CI');
-    var pOk=has(v.mpap)&&has(v.paop)&&v.mpap>v.paop;
-    var pn='Important: the 2022 ESC/ERS guideline treats PVR above 2 Wood units (about 160 dyn·s·cm⁻⁵), measured at rest by right heart catheter, as raised. A value inside 160 to 250 can still be abnormal.';
-    var pvr=pOk&&co!==null?80*(v.mpap-v.paop)/co:null, pD=['Formula: PVR = (mPAP - PAOP) / CO x 80.',pn];
-    if(pvr!==null&&pvr>160) cards.push({title:'Pulmonary vascular resistance (PVR): '+r0(pvr)+' dyn·s·cm⁻⁵ (raised, '+r1(pvr/80)+' Wood units)',tone:pvr>250?'red':'amber',details:pD.concat(['Normal (Edwards): 100 to 250 dyn·s·cm⁻⁵.'])});
-    else card('Pulmonary vascular resistance (PVR)',pvr,'dyn·s·cm⁻⁵',100,250,'100 to 250 dyn·s·cm⁻⁵ (Edwards)',pD,'mPAP (above PAOP), PAOP and CO');
-    card('Pulmonary vascular resistance index (PVRI)',pOk&&ci!==null?80*(v.mpap-v.paop)/ci:null,'dyn·s·cm⁻⁵·m²',255,285,'255 to 285 dyn·s·cm⁻⁵·m²',['Formula: PVRI = (mPAP - PAOP) / CI x 80.'],'mPAP (above PAOP), PAOP and CI');
-    return {main:'',cards:cards,note:'Tap a row to see its formula and normal range.'};
-  }});
+  desc:'All hemodynamic monitoring indices: cardiac output and index, stroke volume variation, pulse pressure variation, pressures, resistances, oxygen delivery, PiCCO, Doppler and echo.',
+  fields:[], custom:{html:html, bind:bind, groups:G, derive:derive}, calc:function(){ return null; }});
+})();
 
 add({id:'infusion', title:'Infusion Rate (mcg/kg/min to mL/h)', cat:'Critical care', desc:'Converts a weight-based drug dose into a pump rate.',
   fields:[{k:'dose',label:'Ordered dose',t:'n',unit:'mcg/kg/min'},{k:'wt',label:'Weight',t:'n',unit:'kg'},{k:'mg',label:'Drug in the bag or syringe',t:'n',unit:'mg'},{k:'vol',label:'Total volume',t:'n',unit:'mL'}],
@@ -904,8 +1047,8 @@ add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:
     var CvO2=null;
     if(ok(v.hb)&&ok(v.svo2)){
       CvO2=1.34*v.hb*(v.svo2/100)*fav+(ok(v.pvo2)?0.0031*v.pvo2:0);
-      var cvt=v.svo2<60?['low','red']:v.svo2<=80?['normal','green']:['high','amber'];
-      card('Mixed venous saturation '+r1(v.svo2)+'%, CvO2 '+r1(CvO2)+' mL/dL: '+cvt[0],cvt[1],['Formula: CvO2 = 1.34 x Hb x SvO2 x (1 - COHb - MetHb) + 0.0031 x PvO2'+(ok(v.pvo2)?'.':' (PvO2 not entered, dissolved part left out).'),'Normal: SvO2 about 65 to 75% (up to 80%), CvO2 about 12 to 15 mL/dL.','Meaning: '+(v.svo2<60?'low venous saturation means tissues are extracting a lot of oxygen. Delivery is low for demand (low cardiac output, anemia, hypoxemia, high oxygen consumption).':v.svo2<=80?'tissue oxygen extraction is in the usual range.':'a high value can mean low extraction (sepsis, shunting, cyanide, hypothermia) or a wedged sample.'),'Use a true mixed venous sample from the pulmonary artery. A central venous (ScvO2) sample is only an approximation.']);
+      var cvt=v.svo2<60?['low','red']:v.svo2<65?['low','amber']:v.svo2<=75?['normal','green']:['high','amber'];
+      card('Mixed venous saturation '+r1(v.svo2)+'%, CvO2 '+r1(CvO2)+' mL/dL: '+cvt[0],cvt[1],['Formula: CvO2 = 1.34 x Hb x SvO2 x (1 - COHb - MetHb) + 0.0031 x PvO2'+(ok(v.pvo2)?'.':' (PvO2 not entered, dissolved part left out).'),'Normal: SvO2 about 65 to 75% (some references allow 60 to 80%), CvO2 about 12 to 15 mL/dL. Source for SvO2: clinical review, https://pmc.ncbi.nlm.nih.gov/articles/PMC3334733/','Meaning: '+(v.svo2<65?'low venous saturation means tissues are extracting a lot of oxygen. Delivery is low for demand (low cardiac output, anemia, hypoxemia, high oxygen consumption).':v.svo2<=75?'tissue oxygen extraction is in the usual range.':'a high value can mean low extraction (sepsis, shunting, cyanide, hypothermia) or a wedged sample.'),'Use a true mixed venous sample from the pulmonary artery. A central venous (ScvO2) sample is only an approximation.']);
       if(CaO2!==null){
         var avd=CaO2-CvO2, er=avd/CaO2*100;
         card('Oxygen extraction ratio: '+r0(er)+'% (a-v difference '+r1(avd)+' mL/dL)',er>40?'red':er>=22&&er<=30?'green':er>30?'amber':'amber',['Formula: O2ER = (CaO2 - CvO2) / CaO2. a-v difference = CaO2 - CvO2.','Your values: ('+r1(CaO2)+' - '+r1(CvO2)+') / '+r1(CaO2)+' = '+r2(avd/CaO2)+'.','Normal: O2ER 22 to 30%. a-v difference 4 to 6 mL/dL.','Meaning: '+(er>30?'tissues are taking more of the oxygen supplied, so delivery is falling short of demand. Above about 40% anaerobic metabolism becomes likely.':er<22?'low extraction. Think sepsis, impaired tissue use, shunt or a sampling issue.':'extraction is normal.')]);
@@ -1188,6 +1331,7 @@ function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&am
 function get(id){ for(var i=0;i<C.length;i++) if(C[i].id===id) return C[i]; return null; }
 function html(id){
   var c = get(id); if(!c) return '';
+  if(c.custom) return '<div class="calc" data-calc="'+esc(id)+'">'+c.custom.html()+'</div>';
   var h = '<div class="calc" data-calc="'+esc(id)+'"><p class="calcdesc">'+esc(c.desc)+'</p>';
   if(c.top) h += '<div class="cnote">'+esc(c.top)+'</div>';
   if(id==='abg') h += '<button type="button" class="go abgpick">Read from a report photo</button><input type="file" accept="image/*" class="abgfile" style="display:none"><div class="abgphoto" aria-live="polite"></div>';
@@ -1204,6 +1348,7 @@ function html(id){
 }
 function bind(root){
   var box = root.querySelector('.calc'); if(!box) return; var c = get(box.getAttribute('data-calc'));
+  if(c && c.custom){ c.custom.bind(box); return; }
   function run(){
     var v = {};
     [].forEach.call(box.querySelectorAll('[data-k]'), function(el){
