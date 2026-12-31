@@ -413,11 +413,86 @@ add({id:'fwd', title:'Free Water Deficit', cat:'Critical care', desc:'Water need
     return {main:'Free water deficit: '+r1(d)+' L', lines:['Total body water: '+r1(tbw)+' L','Formula: TBW x (sodium / 140 - 1)'], note:'Correct sodium by no more than 10 to 12 mmol/L in 24 hours (chronic hypernatremia) to limit brain edema. Add ongoing losses and maintenance.'}; }});
 
 add({id:'hemo', title:'Oxygen Delivery and Hemodynamics', cat:'Critical care', desc:'Arterial oxygen content, oxygen delivery, cardiac index and systemic vascular resistance.',
+  sources:[['Edwards, normal hemodynamic parameters (DO2 950 to 1150 mL/min)','https://assets-us-01.kc-usercontent.com/6239a81e-8f0f-0040-a1df-b4932a10f6ae/3147e913-4c5d-47cd-abcc-939e8ed2bbd4/pp--us-2312_v2.0_normal_hemodynamic_parameters_and_lab_values_exp_4-1-2026-1.pdf']],
   fields:[{k:'hb',label:'Hemoglobin',t:'n',unit:'g/dL'},{k:'sa',label:'SaO2',t:'n',unit:'%'},{k:'pa',label:'PaO2',t:'n',unit:'mmHg'},{k:'co',label:'Cardiac output',t:'n',unit:'L/min'},{k:'bsa',label:'BSA (optional)',t:'n',unit:'m2'},{k:'map',label:'MAP (optional)',t:'n',unit:'mmHg'},{k:'cvp',label:'CVP (optional)',t:'n',unit:'mmHg'}],
-  calc:function(v){ if(!ok(v.hb,v.sa,v.pa,v.co)) return null; var cao2=1.34*v.hb*v.sa/100+0.003*v.pa, lines=['Oxygen delivery (DO2): '+r0(v.co*cao2*10)+' mL/min (normal about 900 to 1100)'];
+  calc:function(v){ if(!ok(v.hb,v.sa,v.pa,v.co)) return null; var cao2=1.34*v.hb*v.sa/100+0.003*v.pa, lines=['Oxygen delivery (DO2): '+r0(v.co*cao2*10)+' mL/min (normal about 950 to 1150)'];
     if(ok(v.bsa)&&v.bsa>0) lines.push('Cardiac index: '+r1(v.co/v.bsa)+' L/min/m2 (normal 2.5 to 4.0); DO2 index: '+r0(v.co*cao2*10/v.bsa)+' mL/min/m2');
     if(ok(v.map,v.cvp)) lines.push('SVR: '+r0(80*(v.map-v.cvp)/v.co)+' dyn.s/cm5 (normal about 800 to 1200)');
     return {main:'Arterial O2 content: '+r1(cao2)+' mL/dL', lines:lines, note:'CaO2 = 1.34 x Hb x SaO2 + 0.003 x PaO2.'}; }});
+
+/* Hemodynamic Calculations: CO, CI, SV, EF, MAP, PP, SVR, SVRI, PVR, PVRI */
+add({id:'hemodynamic-calcs', title:'Hemodynamic Calculations', cat:'Critical care',
+  desc:'Cardiac output and index, stroke volume, ejection fraction, MAP, pulse pressure, systemic and pulmonary vascular resistance. Fill in what you have.',
+  fields:[
+    {k:'hr',label:'Heart rate (HR)',t:'n',unit:'bpm'},
+    {k:'co',label:'Cardiac output (leave empty to use HR x SV)',t:'n',unit:'L/min'},
+    {k:'edv',label:'End-diastolic volume (EDV)',t:'n',unit:'mL'},
+    {k:'esv',label:'End-systolic volume (ESV)',t:'n',unit:'mL'},
+    {k:'sbp',label:'Systolic BP (SBP)',t:'n',unit:'mmHg'},
+    {k:'dbp',label:'Diastolic BP (DBP)',t:'n',unit:'mmHg'},
+    {k:'map',label:'MAP from monitor (optional)',t:'n',unit:'mmHg'},
+    {k:'cvp',label:'Central venous pressure (CVP)',t:'n',unit:'mmHg'},
+    {k:'mpap',label:'Mean pulmonary artery pressure (mPAP)',t:'n',unit:'mmHg'},
+    {k:'paop',label:'Pulmonary artery occlusion (wedge) pressure (PAOP)',t:'n',unit:'mmHg'},
+    {k:'ht',label:'Height (for BSA)',t:'n',unit:'cm'},
+    {k:'wt',label:'Weight (for BSA)',t:'n',unit:'kg'},
+    {k:'bsa',label:'BSA (optional, instead of height and weight)',t:'n',unit:'m2'},
+    {k:'svrin',label:'SVR (only to work out MAP when no blood pressure is entered)',t:'n',unit:'dyn·s·cm⁻⁵'}
+  ],
+  sources:[
+    ['Edwards, normal hemodynamic parameters','https://assets-us-01.kc-usercontent.com/6239a81e-8f0f-0040-a1df-b4932a10f6ae/3147e913-4c5d-47cd-abcc-939e8ed2bbd4/pp--us-2312_v2.0_normal_hemodynamic_parameters_and_lab_values_exp_4-1-2026-1.pdf'],
+    ['ASE/EACVI chamber quantification (ejection fraction)','https://www.asecho.org/wp-content/uploads/2018/08/WFTF-Chamber-Quantification-Summary-Doc-Final-July-18.pdf'],
+    ['ESC/ERS 2022 pulmonary hypertension guideline (PVR)','https://academic.oup.com/eurheartj/article/43/38/3618/6673929'],
+    ['StatPearls, pulse pressure','https://www.ncbi.nlm.nih.gov/books/NBK482408/']
+  ],
+  calc:function(v){
+    var has=function(x){return ok(x);}, pos=function(x){return ok(x)&&x>0;};
+    var bad=[];
+    [['hr','Heart rate'],['co','Cardiac output'],['edv','EDV'],['sbp','Systolic BP'],['dbp','Diastolic BP'],['map','MAP'],['ht','Height'],['wt','Weight'],['bsa','BSA'],['svrin','SVR']].forEach(function(f){ if(v['$bad'+f[0]]||(has(v[f[0]])&&v[f[0]]<=0)) bad.push(f[1]+' must be above 0.'); });
+    [['esv','ESV'],['cvp','CVP'],['mpap','mPAP'],['paop','PAOP']].forEach(function(f){ if(v['$bad'+f[0]]||(has(v[f[0]])&&v[f[0]]<0&&f[0]==='esv')) bad.push('Check '+f[1]+'.'); });
+    if(has(v.edv)&&has(v.esv)&&v.esv>=v.edv) bad.push('ESV must be lower than EDV.');
+    if(has(v.sbp)&&has(v.dbp)&&v.dbp>=v.sbp) bad.push('Diastolic BP must be lower than systolic BP.');
+    if(bad.length) return {main:'',cards:[{title:'Check your entries',tone:'red',details:bad}]};
+    var cards=[];
+    function card(name,val,unit,lo,hi,range,details,need){
+      if(val===null){ cards.push({title:name+': needs '+need,tone:'grey',details:details.concat(['Normal: '+range+'.'])}); return; }
+      var shown=unit==='L/min'||unit==='L/min/m2'?r1(val):r0(val);
+      var st=val<lo?'low':val>hi?'high':'normal';
+      cards.push({title:name+': '+shown+' '+unit+' ('+st+')',tone:st==='normal'?'green':'amber',details:details.concat(['Normal: '+range+'.'])});
+    }
+    var svEcho=has(v.edv)&&has(v.esv)?v.edv-v.esv:null;
+    var co=has(v.co)?v.co:(svEcho!==null&&has(v.hr)?v.hr*svEcho/1000:null);
+    var sv=svEcho!==null?svEcho:(has(v.co)&&has(v.hr)?v.co*1000/v.hr:null);
+    var bsa=has(v.bsa)?v.bsa:(has(v.ht)&&has(v.wt)?Math.sqrt(v.ht*v.wt/3600):null);
+    var ci=co!==null&&bsa!==null?co/bsa:null;
+    var cvp=has(v.cvp)?v.cvp:null, map=null, from='';
+    if(has(v.map)){ map=v.map; from='Value from the monitor.'; }
+    else if(has(v.sbp)&&has(v.dbp)){ map=(v.sbp+2*v.dbp)/3; from='Worked out from your blood pressure.'; }
+    else if(has(v.svrin)&&co!==null&&cvp!==null){ map=co*v.svrin/80+cvp; from='Worked out from CO, SVR and CVP.'; }
+
+    card('Cardiac output (CO)',co,'L/min',4,8,'4 to 8 L/min',['Formula: CO = HR x SV / 1000 (SV in mL, CO in L/min).'].concat(has(v.co)?['Value entered.']:[]),'CO, or HR with EDV and ESV');
+    card('Cardiac index (CI)',ci,'L/min/m2',2.5,4,'2.5 to 4.0 L/min/m2',['Formula: CI = CO / BSA.'].concat(bsa!==null?['BSA used: '+r2(bsa)+' m2'+(has(v.bsa)?'.':' (Mosteller).')]:[]),'CO and BSA (or height and weight)');
+    card('Stroke volume (SV)',sv,'mL/beat',60,100,'60 to 100 mL/beat',['Formula: SV = CO x 1000 / HR, or EDV - ESV.'].concat(sv!==null?[svEcho!==null?'Worked out from EDV - ESV.':'Worked out from CO and HR.']:[]),'EDV and ESV, or CO and HR');
+    var efD=['Formula: EF = (EDV - ESV) / EDV x 100.','Left ventricle by echo: 52 to 72% in men, 54 to 74% in women.'];
+    if(svEcho===null) cards.push({title:'Ejection fraction (EF): needs EDV and ESV',tone:'grey',details:efD});
+    else { var ef=svEcho/v.edv*100, e=r0(ef); cards.push({title:'Ejection fraction (EF): '+e+'% ('+(e<52?'low':e<54?'low for women, normal for men':e<=72?'normal':e<=74?'high for men, normal for women':'high')+')',tone:e>=54&&e<=72?'green':'amber',details:efD}); }
+    card('Mean arterial pressure (MAP)',map,'mmHg',70,105,'70 to 105 mmHg',['Formula: MAP = (SBP + 2 x DBP) / 3.','Also: MAP = CO x SVR / 80 + CVP.'].concat(from?[from]:[]),'SBP and DBP');
+    var ppD=['Formula: PP = SBP - DBP.','Normal: about 40 mmHg. Narrow: below 25% of SBP. Wide: above 100 mmHg.'];
+    if(!(has(v.sbp)&&has(v.dbp))) cards.push({title:'Pulse pressure (PP): needs SBP and DBP',tone:'grey',details:ppD});
+    else { var pp=v.sbp-v.dbp, ps=pp<0.25*v.sbp?'narrow':pp>100?'wide':''; cards.push({title:'Pulse pressure (PP): '+r0(pp)+' mmHg'+(ps?' ('+ps+')':''),tone:ps?'amber':'green',details:ppD}); }
+    var sOk=map!==null&&cvp!==null&&map>cvp;
+    var entered=!has(v.map)&&!(has(v.sbp)&&has(v.dbp))&&has(v.svrin);
+    var svr=sOk&&co!==null?80*(map-cvp)/co:null;
+    card('Systemic vascular resistance (SVR)',svr,'dyn·s·cm⁻⁵',800,1200,'800 to 1200 dyn·s·cm⁻⁵',['Formula: SVR = (MAP - CVP) / CO x 80.'].concat(entered&&svr!==null?['This is the SVR you entered.']:[]),'MAP (above CVP), CVP and CO');
+    card('Systemic vascular resistance index (SVRI)',sOk&&ci!==null?80*(map-cvp)/ci:null,'dyn·s·cm⁻⁵·m²',1970,2390,'1970 to 2390 dyn·s·cm⁻⁵·m²',['Formula: SVRI = (MAP - CVP) / CI x 80.'],'MAP (above CVP), CVP and CI');
+    var pOk=has(v.mpap)&&has(v.paop)&&v.mpap>v.paop;
+    var pn='Important: the 2022 ESC/ERS guideline treats PVR above 2 Wood units (about 160 dyn·s·cm⁻⁵), measured at rest by right heart catheter, as raised. A value inside 160 to 250 can still be abnormal.';
+    var pvr=pOk&&co!==null?80*(v.mpap-v.paop)/co:null, pD=['Formula: PVR = (mPAP - PAOP) / CO x 80.',pn];
+    if(pvr!==null&&pvr>160) cards.push({title:'Pulmonary vascular resistance (PVR): '+r0(pvr)+' dyn·s·cm⁻⁵ (raised, '+r1(pvr/80)+' Wood units)',tone:pvr>250?'red':'amber',details:pD.concat(['Normal (Edwards): 100 to 250 dyn·s·cm⁻⁵.'])});
+    else card('Pulmonary vascular resistance (PVR)',pvr,'dyn·s·cm⁻⁵',100,250,'100 to 250 dyn·s·cm⁻⁵ (Edwards)',pD,'mPAP (above PAOP), PAOP and CO');
+    card('Pulmonary vascular resistance index (PVRI)',pOk&&ci!==null?80*(v.mpap-v.paop)/ci:null,'dyn·s·cm⁻⁵·m²',255,285,'255 to 285 dyn·s·cm⁻⁵·m²',['Formula: PVRI = (mPAP - PAOP) / CI x 80.'],'mPAP (above PAOP), PAOP and CI');
+    return {main:'',cards:cards,note:'Tap a row to see its formula and normal range.'};
+  }});
 
 add({id:'infusion', title:'Infusion Rate (mcg/kg/min to mL/h)', cat:'Critical care', desc:'Converts a weight-based drug dose into a pump rate.',
   fields:[{k:'dose',label:'Ordered dose',t:'n',unit:'mcg/kg/min'},{k:'wt',label:'Weight',t:'n',unit:'kg'},{k:'mg',label:'Drug in the bag or syringe',t:'n',unit:'mg'},{k:'vol',label:'Total volume',t:'n',unit:'mL'}],
