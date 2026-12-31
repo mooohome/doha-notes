@@ -1182,7 +1182,7 @@ add({id:'met-capacity', title:'MET, estimated cardiac functional capacity', cat:
 
 /* build the public interface */
 var order = {'Anesthesia':0,'Critical care':1,'Pain':2,'Emergency medicine':3};
-C.sort(function(a,b){ return Number(b.fav||0)-Number(a.fav||0) || (order[a.cat]-order[b.cat]); });
+C.sort(function(a,b){ return a.title.localeCompare(b.title,'en',{sensitivity:'base',numeric:true}); }); /* A to Z (M, Dec 31) */
 
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]}); }
 function get(id){ for(var i=0;i<C.length;i++) if(C[i].id===id) return C[i]; return null; }
