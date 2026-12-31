@@ -1345,6 +1345,171 @@ add({id:'met-capacity', title:'MET, estimated cardiac functional capacity', cat:
 
 /* build the public interface */
 var order = {'Anesthesia':0,'Critical care':1,'Pain':2,'Emergency medicine':3};
+/* Airway Assessment: every bedside airway tool under one title, with a Find box. */
+(function(){
+var SRC={
+ sp:['StatPearls, difficult airway','https://www.ncbi.nlm.nih.gov/books/NBK470224/'],
+ bja:['BJA Education 2017, airway assessment','https://www.bjaed.org/article/S2058-5349(17)30135-X/fulltext'],
+ mn:['LEMON, MOANS, RODS, SHORT (review)','https://pmc.ncbi.nlm.nih.gov/articles/PMC10635845/'],
+ han:['Han mask ventilation scale','https://www.e-safe-anaesthesia.org/sessions/03_01/d/ELFH_Session/522/tab_677.html'],
+ co:['Cochrane review of bedside tests','https://pmc.ncbi.nlm.nih.gov/articles/PMC6404686/'],
+ sav:['Savva 1994, sternomental distance','https://www.bjanaesthesia.org/article/S0007-0912(17)44621-6/fulltext'],
+ rh:['Height to thyromental ratio study','https://pmc.ncbi.nlm.nih.gov/articles/PMC9528921/'],
+ nc:['Gonzalez 2008, neck circumference','https://doi.org/10.1213/ane.0b013e3181679659'],
+ tab:['Bedside test thresholds (table)','https://accessanesthesiology.mhmedical.com/content.aspx?bookid=572&sectionid=42543584'],
+ wil:['Wilson 1988','http://academic.oup.com/bja/article-pdf/61/2/211/809600/61-2-211.pdf'],
+ wil2:['Wilson score cut-off (review)','https://pmc.ncbi.nlm.nih.gov/articles/PMC11338369/'],
+ arn:['Arné 1998','https://www.bjanaesthesia.org/article/S0007-0912(17)40530-7/pdf'],
+ mac:['MACOCHA 2013','https://ccforum.biomedcentral.com/articles/10.1186/cc12095/tables/1'],
+ ids:['Adnet 1997, Intubation Difficulty Scale','https://journals.lww.com/anesthesiology/fulltext/1997/12000/the_intubation_difficulty_scale__ids____proposal.5.aspx'],
+ us:['Airway ultrasound (review)','https://pmc.ncbi.nlm.nih.gov/articles/PMC12248689/'],
+ cop:['Colorado Pediatric Airway Score','https://journals.viamedica.pl/disaster_and_emergency_medicine/article/view/DEMJ.a2023.0025'],
+ cl:['Miller and Cole 1996, cuff leak','https://journal.chestnet.org/article/S0012-3692(15)46443-8/abstract']
+};
+function cb(label,pts){ return {t:'c',label:label,pts:pts}; }
+function sel(label,opts){ return {t:'s',label:label,opts:opts}; }
+function num(label,unit){ return {t:'n',label:label,unit:unit}; }
+function sum(f,v){ var s=0; f.forEach(function(x,i){ var a=v[i]; if(x.t==='c'){ if(a) s+=x.pts||1; } else if(x.t==='s'&&a!=='') s+=Number(a); }); return s; }
+function all(f,v){ return f.every(function(x,i){ return x.t==='c'||v[i]!==''; }); }
+function any(v){ return v.some(function(a){ return a===true||(typeof a==='string'&&a!==''); }); }
+function checklist(name,keys,labels,cut,hi,lo,src){
+  var f=labels.map(function(l){ return cb(l); });
+  return {name:name,keys:keys,fields:f,src:src,run:function(v){ var n=sum(f,v); return [n+' of '+f.length+' present. '+(n>=cut?hi:lo), n>=cut?'bad':'ok']; }, idle:'Tick what is present.'};
+}
+function scored(name,keys,fields,read,src,idle){ return {name:name,keys:keys,fields:fields,src:src,idle:idle||'Answer every line to get the score.',run:function(v){ if(!all(fields,v)) return null; return read(sum(fields,v)); }}; }
+function measure(name,keys,unit,label,bad,badText,okText,src,rule){
+  return {name:name,keys:keys,fields:[num(label,unit)],src:src,idle:rule,run:function(v){ if(v[0]==='') return null; var x=Number(v[0]); if(!(x>0)) return null; return bad(x)?[badText,'bad']:[okText,'ok']; }};
+}
+function yn(a,b){ return [['Select',''],[a,'0'],[b,'1']]; }
+function existing(id,name,keys){ return {existing:id,name:name,keys:keys}; }
+var G=[
+['1. Mask ventilation',[
+ checklist('OBESE','mask ventilation beard snoring edentulous langeron',['Obese (BMI above 26)','Bearded','Elderly (above 55 years)','Snorer','Edentulous (no teeth)'],2,'2 or more: difficult mask ventilation is more likely.','Fewer than 2 predictors.',['bja','mn']),
+ checklist('MOANS','mask ventilation',['Mask seal problem (beard, facial injury)','Obstruction or obesity','Age above 55 years','No teeth','Stiff lungs or cervical spine'],1,'Plan for difficult mask ventilation (two-person technique, airway adjuncts).','No MOANS feature ticked.',['mn']),
+ {name:'Han mask ventilation scale',keys:'grade mask ventilation',fields:[sel('Grade seen',[['Select',''],['1: easy','1'],['2: needs oral airway or other adjunct, with or without relaxant','2'],['3: difficult, inadequate, unstable or needs two people','3'],['4: impossible to ventilate','4']])],src:['han'],idle:'Recorded after induction.',run:function(v){ if(v[0]==='') return null; return ['Han grade '+v[0]+(v[0]>2?': difficult mask ventilation.':'.'), v[0]>2?'bad':'ok']; }}
+]],
+['2. Bedside tests',[
+ existing('mallampati','Modified Mallampati','mallampati oral view tongue'),
+ measure('Mouth opening (inter-incisor gap)','interincisor','cm','Gap between upper and lower teeth',function(x){return x<3;},'Below 3 cm: suggests difficulty.','3 cm or more.',['sp','bja'],'Concern: below 3 cm.'),
+ measure('Thyromental distance','tmd patil','cm','Thyroid notch to chin, neck extended',function(x){return x<6.5;},'Below 6.5 cm: suggests difficulty (below 6 cm more so).','6.5 cm or more.',['sp','tab'],'Concern: below 6 to 6.5 cm.'),
+ measure('Sternomental distance','smd savva','cm','Sternal notch to chin, head extended, mouth closed',function(x){return x<=12.5;},'12.5 cm or less: suggests difficulty.','Above 12.5 cm.',['sav','co'],'Concern: 12.5 cm or less.'),
+ {name:'Height to thyromental distance ratio',keys:'rhtmd',fields:[num('Height','cm'),num('Thyromental distance','cm')],src:['rh'],idle:'Concern: above 23.5.',run:function(v){ var h=Number(v[0]),t=Number(v[1]); if(!(h>0&&t>0)) return null; var r=Math.round(h/t*10)/10; return ['Ratio '+r+(r>23.5?': above 23.5, suggests difficult laryngoscopy.':': 23.5 or less.'), r>23.5?'bad':'ok']; }},
+ {name:'Upper lip bite test',keys:'ulbt mandible jaw protrusion',fields:[sel('Lower teeth on upper lip',[['Select',''],['Class I: bite above the vermilion line','1'],['Class II: bite the lip below the vermilion line','2'],['Class III: cannot bite the upper lip','3']])],src:['sp','co'],idle:'Class III is high risk.',run:function(v){ if(v[0]==='') return null; return v[0]==='3'?['Class III: high risk of difficult laryngoscopy.','bad']:['Class '+['','I','II'][v[0]]+': lower risk.','ok']; }},
+ measure('Head extension','neck movement mobility atlanto occipital','degrees','Range of head and neck extension',function(x){return x<=80;},'80 degrees or less: limited movement.','Above 80 degrees.',['tab'],'Concern: 80 degrees or less.'),
+ measure('Neck circumference','thick neck obesity','cm','Neck circumference at the thyroid cartilage',function(x){return x>43;},'Above 43 cm: more difficult intubation in obesity studies.','43 cm or less.',['nc'],'Concern: above 43 cm.'),
+ checklist('3-3-2 rule','three finger mouth hyoid thyroid',['Mouth opening less than 3 fingers','Chin to hyoid less than 3 fingers','Hyoid to thyroid notch less than 2 fingers'],1,'Suggests a difficult laryngoscopy.','3-3-2 is met.',['mn','sp'])
+]],
+['3. Laryngoscopy and intubation scores',[
+ checklist('LEMON','emergency look evaluate obstruction neck',['Look: facial trauma, large incisors, beard or large tongue','Evaluate 3-3-2: any part not met','Mallampati III or IV','Obstruction or obesity','Neck mobility limited'],1,'Difficult intubation is possible: prepare a backup plan.','No LEMON feature ticked.',['mn']),
+ existing('elganzouri','El-Ganzouri Risk Index (EGRI / SARI)','el-ganzouri elganzouri egri sari'),
+ scored('Wilson risk sum score','wilson buck teeth receding mandible',[
+   sel('Weight',[['Select',''],['Below 90 kg','0'],['90 to 110 kg','1'],['Above 110 kg','2']]),
+   sel('Head and neck movement',[['Select',''],['Above 90 degrees','0'],['About 90 degrees','1'],['Below 90 degrees','2']]),
+   sel('Jaw movement',[['Select',''],['Gap 5 cm or more, or lower teeth can pass in front','0'],['Gap below 5 cm and teeth only meet','1'],['Gap below 5 cm and teeth stay behind','2']]),
+   sel('Receding mandible',[['Select',''],['None','0'],['Moderate','1'],['Severe','2']]),
+   sel('Buck teeth',[['Select',''],['None','0'],['Moderate','1'],['Severe','2']])],
+   function(s){ return ['Wilson score '+s+' of 10. '+(s>=2?'2 or more: predicts difficulty (many false positives).':'Below 2.'), s>=2?'bad':'ok']; },['wil','wil2']),
+ scored('Arné multivariate score','arne ent',[
+   sel('Previous difficult intubation',yn('No','Yes').map(function(o){return o[1]==='1'?[o[0],'10']:o;})),
+   sel('Disease linked to difficult intubation',[['Select',''],['No','0'],['Yes','5']]),
+   sel('Symptoms of airway disease (dyspnea, dysphonia, dysphagia, sleep apnea)',[['Select',''],['No','0'],['Yes','3']]),
+   sel('Inter-incisor gap (IG) and mandible luxation (ML)',[['Select',''],['IG 5 cm or more, or ML above 0','0'],['IG 3.5 to 5 cm and ML = 0','3'],['IG below 3.5 cm and ML below 0','13']]),
+   sel('Thyromental distance',[['Select',''],['6.5 cm or more','0'],['Below 6.5 cm','4']]),
+   sel('Head and neck movement',[['Select',''],['Above 100 degrees','0'],['About 90 degrees','2'],['Below 80 degrees','5']]),
+   sel('Modified Mallampati',[['Select',''],['Class 1','0'],['Class 2','2'],['Class 3','6'],['Class 4','8']])],
+   function(s){ return ['Arné score '+s+' of 48. '+(s>=11?'11 or more: predicts difficult intubation.':'Below 11.'), s>=11?'bad':'ok']; },['arn']),
+ scored('MACOCHA (ICU intubation)','macocha icu critical care',[cb('Mallampati III or IV',5),cb('Obstructive sleep apnea',2),cb('Reduced cervical spine movement',1),cb('Mouth opening below 3 cm',1),cb('Coma',1),cb('Severe hypoxemia (below 80%)',1),cb('Operator is not an anesthesiologist',1)],
+   function(s){ return ['MACOCHA '+s+' of 12. '+(s>=3?'3 or more: risk of difficult intubation.':'Below 3: difficult intubation unlikely.'), s>=3?'bad':'ok']; },['mac'],'Tick what is present.'),
+ existing('heaven','HEAVEN (emergency intubation)','heaven emergency')
+]],
+['4. Supraglottic airway and front-of-neck access',[
+ checklist('RODS (supraglottic airway)','lma sga',['Restricted mouth opening','Obstruction','Disrupted or distorted airway','Stiff lungs or cervical spine'],1,'A supraglottic airway may fail: have another rescue plan.','No RODS feature ticked.',['mn']),
+ checklist('SHORT (front-of-neck access)','cricothyroidotomy surgical airway fona efona cricothyroid',['Surgery or previous neck surgery','Hematoma','Obesity','Radiation','Tumor'],1,'Front-of-neck access may be difficult: identify and mark the cricothyroid membrane before starting (ultrasound helps).','No SHORT feature ticked.',['mn','sp'])
+]],
+['5. Ultrasound',[
+ measure('Skin to epiglottis distance','dse ultrasound pocus','cm','Measured at the thyrohyoid membrane',function(x){return x>2.5;},'Above 2.5 cm: linked to Cormack-Lehane III or IV (one study uses 2.75 cm).','2.5 cm or less.',['us'],'Concern: above 2.5 cm.')
+]],
+['6. Children',[
+ scored('COPUR (Colorado Pediatric Airway Score)','copur paediatric child',[
+   sel('C: chin, side view',[['Select',''],['Normal','1'],['Small, moderately hypoplastic','2'],['Markedly recessive','3'],['Extremely hypoplastic','4']]),
+   sel('O: opening between front teeth',[['Select',''],['40 mm','1'],['20 to 40 mm','2'],['10 to 20 mm','3'],['Below 10 mm','4']]),
+   sel('P: previous intubation or sleep apnea',[['Select',''],['Previous intubation without difficulty','1'],['No past intubation, no sleep apnea','2'],['Previous difficulty or symptoms of sleep apnea','3'],['Difficult intubation that was extreme or failed, or severe sleep apnea','4']]),
+   sel('U: uvula, mouth open, tongue out',[['Select',''],['Tip of uvula visible','1'],['Uvula partly visible','2'],['Uvula hidden, soft palate visible','3'],['Soft palate not visible','4']]),
+   sel('R: range of head movement',[['Select',''],['Above 120 degrees','1'],['60 to 120 degrees','2'],['30 to 60 degrees','3'],['Below 30 degrees','4']]),
+   cb('Modifier: prominent front teeth',1),cb('Modifier: very large tongue',1),cb('Modifier: extreme obesity',1),cb('Modifier: mucopolysaccharidosis (+2)',2)],
+   function(s){ return ['COPUR '+s+'. '+(s<=7?'5 to 7: easy intubation expected.':s<=10?'8 to 10: more difficult, laryngeal pressure may help.':s<=13?'Around 12: difficult, fibreoptic is less traumatic.':s<=15?'Around 14: difficult, advanced methods needed.':'16 or more: dangerous airway, consider awake intubation and advanced methods.'), s>=8?'bad':'ok']; },['cop'])
+]],
+['7. At laryngoscopy and after',[
+ {name:'Cormack-Lehane grade',keys:'cormack lehane glottis view',fields:[sel('View',[['Select',''],['Grade 1: most of the glottis seen','1'],['Grade 2: only the back of the glottis or arytenoids','2'],['Grade 3: only the epiglottis','3'],['Grade 4: neither glottis nor epiglottis','4']])],src:['bja','ids'],idle:'Grades 3 and 4 are a difficult view.',run:function(v){ if(v[0]==='') return null; return ['Grade '+v[0]+(v[0]>2?': difficult laryngoscopy.':'.'), v[0]>2?'bad':'ok']; }},
+ scored('Intubation Difficulty Scale (IDS)','ids adnet',[
+   sel('Extra attempts',[['Select',''],['0','0'],['1','1'],['2','2'],['3','3']]),
+   sel('Extra operators',[['Select',''],['0','0'],['1','1'],['2','2']]),
+   sel('Extra techniques used',[['Select',''],['0','0'],['1','1'],['2','2'],['3','3']]),
+   sel('Cormack-Lehane grade',[['Select',''],['1','0'],['2','1'],['3','2'],['4','3']]),
+   cb('Increased lifting force needed',1),cb('Laryngeal pressure needed',1),cb('Vocal cords closed (adducted)',1)],
+   function(s){ return ['IDS '+s+'. '+(s===0?'Easy intubation.':s<=5?'1 to 5: slight difficulty.':'Above 5: moderate to major difficulty.'), s>5?'bad':'ok']; },['ids']),
+ measure('Cuff leak test (before extubation)','extubation stridor laryngeal edema','mL','Leak volume with the cuff down (volume-control ventilation)',function(x){return x<110;},'Below 110 mL: higher risk of stridor after extubation.','110 mL or more.',['cl'],'Concern: below 110 mL.')
+]]
+];
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+function fieldHtml(f,key){
+  if(f.t==='n') return '<label class="clab">'+esc(f.label)+(f.unit?' ('+esc(f.unit)+')':'')+'</label><input class="in" type="number" inputmode="decimal" step="any" data-a="'+key+'">';
+  if(f.t==='s') return '<label class="clab">'+esc(f.label)+'</label><select class="in" data-a="'+key+'">'+f.opts.map(function(o){return '<option value="'+esc(o[1])+'">'+esc(o[0])+'</option>';}).join('')+'</select>';
+  return '<label class="cchk"><input type="checkbox" data-a="'+key+'"><span>'+esc(f.label)+(f.pts&&f.pts>1?' <b>(+'+f.pts+')</b>':'')+'</span></label>';
+}
+/* El-Ganzouri, Mallampati and HEAVEN keep their one existing formula, read from the calculator list. */
+function tool(t){
+  if(!t.existing) return t;
+  var c=CALCS_GET(t.existing);
+  var fields=c.fields.map(function(f){ var o={t:f.t,label:f.label,unit:f.unit,pts:f.pts,k:f.k,opts:f.opts}; if(f.t==='s'&&f.opts[0][1]!=='') o.opts=[['Select','']].concat(f.opts); return o; });
+  return {name:t.name,keys:t.keys,fields:fields,idle:'Answer the lines above.',links:c.sources,src:[],run:function(v){
+    var o={}; fields.forEach(function(f,i){ o[f.k]=v[i]; });
+    if(!any(v)) return null;
+    var r=c.calc(o); if(!r) return null;
+    return [r.main+'. '+(r.lines&&r.lines[0]||''),'info'];
+  }};
+}
+var CALCS_GET=function(id){ return C_GET(id); };
+function links(t){ var a=(t.links||[]).concat((t.src||[]).map(function(k){return SRC[k];})); if(!a.length) return ''; return '<p class="cwarn">Source: '+a.map(function(s){return '<a href="'+esc(s[1])+'" target="_blank" rel="noopener">'+esc(s[0])+'</a>';}).join(' · ')+'</p>'; }
+var BUILT=[];
+function html(){
+  BUILT=[];
+  var h='<p class="calcdesc">'+esc(DESC)+'</p><input class="in aw-find" type="search" placeholder="Find: Mallampati, Ganzouri, LEMON, cuff leak...">';
+  G.forEach(function(g){
+    h+='<details class="aw-g"><summary>'+esc(g[0])+'</summary>';
+    g[1].forEach(function(raw){
+      var t=tool(raw), i=BUILT.push(t)-1;
+      h+='<details class="aw-t" data-i="'+i+'" data-s="'+esc((t.name+' '+t.keys+' '+g[0]).toLowerCase())+'"><summary>'+esc(t.name)+'</summary><div class="aw-b">'+t.fields.map(function(f,j){return fieldHtml(f,j);}).join('')+'<div class="aw-r" aria-live="polite"></div>'+links(t)+'</div></details>';
+    });
+    h+='</details>';
+  });
+  return h+'<p class="aw-none" hidden>No airway tool matches that word.</p><p class="cwarn">No single test predicts a difficult airway reliably: use them together with the history. For education and quick reference. Check against your own judgment and local protocols.</p>';
+}
+function bind(box){
+  function run(el){
+    var t=BUILT[el.getAttribute('data-i')], v=t.fields.map(function(f,j){ var x=el.querySelector('[data-a="'+j+'"]'); return f.t==='c'?x.checked:x.value; });
+    var r=(t.fields.every(function(f){return f.t==='c';})&&!any(v))?null:t.run(v), out=el.querySelector('.aw-r');
+    out.className='aw-r'+(r?' aw-'+r[1]:''); out.textContent=r?r[0]:t.idle;
+  }
+  var tools=[].slice.call(box.querySelectorAll('.aw-t')); tools.forEach(run);
+  function on(e){ var el=e.target.closest('.aw-t'); if(el) run(el); }
+  box.addEventListener('input',on); box.addEventListener('change',on);
+  var find=box.querySelector('.aw-find');
+  find.addEventListener('input',function(){
+    var q=find.value.trim().toLowerCase(), hits=0;
+    [].forEach.call(box.querySelectorAll('.aw-g'),function(g){
+      var n=0;
+      [].forEach.call(g.querySelectorAll('.aw-t'),function(el){ var m=!q||el.getAttribute('data-s').indexOf(q)>-1; el.hidden=!m; el.open=!!q&&m; if(m) n++; });
+      g.hidden=!n; g.open=!!q&&n>0; hits+=n;
+    });
+    box.querySelector('.aw-none').hidden=hits>0;
+  });
+}
+var DESC='All airway assessment tools in one place: Mallampati, El-Ganzouri (EGRI, SARI), LEMON, MOANS, OBESE, Han, mouth opening, thyromental and sternomental distance, upper lip bite, neck movement and circumference, 3-3-2, Wilson, Arne, MACOCHA, HEAVEN, RODS, SHORT, ultrasound, COPUR, Cormack-Lehane, IDS, cuff leak.';
+(function(){ var st=document.createElement('style'); st.textContent='.aw-g{border:1px solid #d5e0e6;border-radius:14px;margin:10px 0;background:#fff;overflow:hidden}.aw-g>summary{background:#0f2a3d;color:#fff;padding:14px 16px;font-weight:700;cursor:pointer}.aw-t{margin:8px 10px;border-radius:10px;background:#eceff4}.aw-t>summary{padding:12px 14px;font-weight:600;cursor:pointer;color:#111}.aw-b{padding:0 12px 10px}.aw-r{margin:10px 0 6px;padding:10px 12px;border-radius:10px;background:#fff;color:#111}.aw-r.aw-ok{background:#d5f0d0}.aw-r.aw-bad{background:#ffe0a3}.aw-r.aw-info{background:#dbeafe}'; document.head.appendChild(st); })();
+add({id:'airway', title:'Airway Assessment', cat:'Anesthesia', desc:DESC, fields:[], custom:{html:html, bind:bind}});
+var C_GET=function(id){ return C.filter(function(c){return c.id===id;})[0]; };
+})();
 C.sort(function(a,b){ return a.title.localeCompare(b.title,'en',{sensitivity:'base',numeric:true}); }); /* A to Z (M, Dec 31) */
 
 function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]}); }
@@ -1398,5 +1563,5 @@ function bind(root){
   }
 }
 (function(){ if(document.getElementById('rcard-css')) return; var st=document.createElement('style'); st.id='rcard-css'; st.textContent='.rcard{border-radius:12px;margin:8px 0;overflow:hidden;color:#111;background:#eceff4}.rcard summary{padding:14px 16px;font-weight:600;cursor:pointer;list-style:none;text-align:center}.rcard summary::-webkit-details-marker{display:none}.rc-red{background:#ff6b6b}.rc-green{background:#7ed36f}.rc-amber{background:#ffc857}.rc-grey{background:#e6e8ee}.rcd{background:rgba(255,255,255,.88);padding:6px 16px 12px;font-size:14px;line-height:1.45;text-align:left;color:#1a1a1a}.rcd p{margin:8px 0;overflow-wrap:anywhere}'; document.head.appendChild(st); })();
-window.CALCS = {list:C, html:html, bind:bind, get:get};
+window.CALCS = {list:C.filter(function(c){return c.id!=='elganzouri';}), html:html, bind:bind, get:get};
 })();
