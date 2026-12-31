@@ -650,6 +650,7 @@ import {makeCourses} from './live-courses.js?v=1';
 import {LISTING_FIELD, cleanListing, listingOn, syncPrivateListing, lockedPreviews} from './section-listing.js?v=1';
 import {EPOCH, CRQ_GENERAL, PRIVATE_TOKEN, sectionEligible, customAudienceId, exactSection, planAudience} from './section-audience.js?v=1';
 import {STUDY_POLICY, STUDY_GUARD, emptyStudyPolicy, studySupported, studyGeneral, parseStudyPolicy, planStudyAccess, safeSummaryRows, safeAzBody, safeMcqFile} from './study-audience.js?v=1';
+import {EXTRA_POLICY, COPY_DOC, emptyExtraPolicy, extraSupported, extraGeneral, parseExtraPolicy, assetKeys, withStorageLinks} from './extra-audience.js?v=1';
 import {CONTROLS, accessState, controlPatch, controlsRow, confirmHtml, deleteAskHtml, CONTROLS_CSS} from './user-controls.js?v=2';
 import {PRESENCE, presenceTracker, presenceText, PRESENCE_CSS} from './presence.js?v=1';
 import {INVITES, LINKS, ADMIN_PID, newPid, linkHtml, linkedHtml, parseEmails, blockFromKeys, cardHtml, invitePanel, inviteHtml, downloadHtml, numbersText, CSS as QUIZ_CARD_CSS} from './quiz-social.js?v=1';
@@ -819,7 +820,7 @@ var key = n.getAttribute('data-media');
 var mediaElement=n.parentElement && n.parentElement.classList.contains('tips-image-shell')?n.parentElement:n;
 var loading=mediaElement.nextElementSibling;
 function loadingNote(){ return loading && loading.classList.contains('loading')?loading:(n.parentNode && n.parentNode.querySelector('.loading')); }
-var go = function(){ (key.indexOf('gs:')===0 ? getDownloadURL(sref(storage, key.slice(3))) : loadMedia(key)).then(function(u){
+var go = function(){ (key.indexOf('https://firebasestorage.googleapis.com/')===0 ? Promise.resolve(key) : key.indexOf('gs:')===0 ? getDownloadURL(sref(storage, key.slice(3))) : loadMedia(key)).then(function(u){
 n.src = u;
 if(n.tagName==='VIDEO') n.load();
 var ld = loadingNote();
@@ -837,7 +838,7 @@ function media(it, youtubeEducation){
 if(!it.url) return '';
 if(it.url.indexOf('media:')===0){
 var key = it.url.slice(6);
-if(/^img-/.test(key)) return '<img class="ph" data-media="'+esc(key)+'" alt=""><div class="loading">Loading image...</div>';
+if(/^(?:img-|https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/[^?]+img%2F)/.test(key)) return '<img class="ph" data-media="'+esc(key)+'" alt=""><div class="loading">Loading image...</div>';
 return '<video class="v" controls playsinline preload="metadata" data-media="'+esc(key)+'"></video><div class="loading">Loading video...</div>';
 }
 if(youtubeEducation){try{var dest=new URL(it.url);if(dest.protocol==='https:'&&/^(?:www\.)?(?:youtube\.com|youtu\.be)$/.test(dest.hostname)&&!ytId(it.url)) return '<div class="yt-education-link"><div class="yt-education-point" aria-hidden="true">👇</div><a target="_blank" rel="noopener noreferrer" href="'+esc(dest.href)+'">Open link</a></div>';}catch(e){}}
@@ -884,7 +885,7 @@ var entry=existing>=0?rows.splice(existing,1)[0]:YT_EDU_CHANNEL;
 rows.splice(Math.min(1,rows.length),0,entry);return rows;
 } if(s && s.id==='journals') return withJournalList((s.items||[]).concat(STATIC[s.id]||[])).sort(jnlCmp); if(s && s.id==='picquiz') return pqRowsInOrder(s.items,STATIC.picquiz); return isTopics(s) ? (STATIC.topics||[]).concat(s.items||[]) : (s.items||[]).concat(STATIC[s.id]||[]); }
 function loadStatic(ver, onProg){
-var files = TIER==='free' ? STUDY_JSON.filter(function(f){ return /^(mnemonics|yt|links)-/.test(f); }) : STUDY_JSON.concat(PICQUIZ_SETS.map(function(s){return s.json}));
+var files = TIER==='free' ? STUDY_JSON.filter(function(f){ return /^(mnemonics|yt|links)-/.test(f); }).concat(extraGeneral(EXTRA_ACCESS,'picquiz')?PICQUIZ_SETS.map(function(s){return s.json}):[]) : STUDY_JSON.concat(PICQUIZ_SETS.map(function(s){return s.json}));
 return Promise.all([idbGet('dfver'), idbGet('dfchk')]).then(function(vv){
 var cver = vv[0], lastChk = vv[1] || 0;
 var useCache = !!(ver && cver === ver);
@@ -978,7 +979,7 @@ return h;
 }
 function pictureSolutionMedia(it){
 var src=it&&it.solutionImage;
-return typeof src==='string' && /^media:gs:img\/img-picquiz-solution-[a-f0-9-]{36}\.(?:jpg|png|webp)$/.test(src) ? src.slice(6) : '';
+return typeof src==='string' && /^media:(?:gs:img\/img-picquiz-solution-[a-f0-9-]{36}\.(?:jpg|png|webp)$|https:\/\/firebasestorage\.googleapis\.com\/v0\/b\/doha-anesthesiology\.firebasestorage\.app\/o\/img%2Fimg-picquiz-solution-)/.test(src) ? src.slice(6) : '';
 }
 function handlePq(e){
 var box=e.target.closest('.pq'); if(!box) return;
@@ -2617,7 +2618,7 @@ var eoHere = TIER==='full' && view==='list' && !t && (DATA.sections||[]).some(fu
 if(!eoHere && EO) eoReset();
 $('nav').style.setProperty('--hh', document.querySelector('header').offsetHeight+'px');
 $('nav').style.top=document.querySelector('header').offsetHeight+'px';
-if(TIER==='free'&&view==='list'&&studyReadable(sec)&&STUDY_LOAD[sec]!=='ready'){
+if(TIER==='free'&&view==='list'&&studySupported(sec)&&studyReadable(sec)&&STUDY_LOAD[sec]!=='ready'){
  const current=sec,s=studyLibrarySection(sec); if(s){studyFreeRows(current);$('main').innerHTML='<h2>'+esc(s.title)+'</h2><p role="status" class="empty">'+(STUDY_LOAD[current]==='error'?'Could not load this section. Refresh to try again.':'Loading this section…')+'</p>';return;}
 }
 var rx=me&&view==='list'&&!t&&(DATA.sections||[]).find(function(x){return x.id===sec&&relaxDirect(x)&&listedForMember(x);});
@@ -3564,9 +3565,11 @@ if(isAdm) reads.push(getDoc(doc(db,'site','mybooks')).catch(function(){ return n
 if(isAdm) reads.push(getDoc(doc(db,'site','vipmcq')).catch(function(){ return null; }));
 privateSectionsReady=false;
 var privateRead=(TIER==='full') ? getDocFromServer(doc(db,'site',PRIVATE_SECTIONS_DOC)).catch(function(){ return null; }) : Promise.resolve(null);
-return Promise.all([Promise.all(reads), privateRead, studyRead]).then(function(result){
+const extraRead=loadExtra();
+return Promise.all([Promise.all(reads), privateRead, studyRead, extraRead]).then(function(result){
 if(!loadingUid || loadingUid!==me?.uid || loadingUid!==auth.currentUser?.uid)return;
 var rr=result[0], pr=result[1]; studyReset(result[2]);
+EXTRA_ACCESS=result[3].data;EXTRA_POLICY_READY=result[3].ok;
 var s = rr[0], rs = rr[1];
 summaryAvailable=!!rs?.exists();
 var azDeleted=rs?.data?.()?.azDeletedLetters;AZ_DELETED_LETTERS=new Set(Array.isArray(azDeleted)?azDeleted.filter(x=>/^[A-Z]$/.test(x)):[]);
@@ -3590,6 +3593,7 @@ var oldCrq=DATA.sections.find(x=>x.id==='crqs'); DATA.sections=DATA.sections.fil
 DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='az'}); var ai=DATA.sections.findIndex(function(x){return x.id==='mnemonics'}); DATA.sections.splice(ai>-1?ai+1:DATA.sections.length,0,{id:'az',title:'A to Z',items:[]});
 var oldLib=(DATA.sections||[]).find(function(x){return x.id==='library'}); DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='library'}); var li=DATA.sections.findIndex(function(x){return x.id==='az'}); DATA.sections.splice(li>-1?li+1:DATA.sections.length,0,{id:'library',title:'Library',items:(oldLib&&oldLib.items)||[]});
 var oldTips=(DATA.sections||[]).find(function(x){return x.id==='tips'}); DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='tips'}); var tpi=DATA.sections.findIndex(function(x){return x.id==='summary10'}); DATA.sections.splice(tpi>-1?tpi+1:DATA.sections.length,0,{id:'tips',title:'Anesthesia Tips',items:(oldTips&&oldTips.items)||[]});
+if(TIER==='free')Object.entries(result[3].rows).forEach(function([id,items]){var x=DATA.sections.find(z=>z.id===id);if(x)x.items=items;});
 DATA.sections=(DATA.sections||[]).filter(function(x){return x.id!=='mybooks'});
 var mbi=DATA.sections.findIndex(function(x){return x.id==='library'});
 if(me && me.uid===ADMIN_UID){ var mbd=rr[2]; var mbr=mbd&&mbd.exists&&mbd.exists()?mbd.data():{}; DATA.sections.splice(mbi>-1?mbi+1:DATA.sections.length,0,{id:'mybooks',title:mbr.title||'My Books',items:mbr.items||[]}); }
@@ -3613,6 +3617,7 @@ DATA.sections.push({id:x.id,title:x.title,items:x.items||[]});
 }
 if(!(DATA.sections||[]).some(function(x){return x.id==='tutorial'})) DATA.sections.push({id:'tutorial',title:'Tutorial',items:[{title:'Website tutorial',url:'https://youtu.be/FSL9Yf5inK8',body:'[Watch on YouTube](https://youtu.be/FSL9Yf5inK8)'}]});
 (DATA.sections||[]).forEach(function(x,i){ if(HID_SECS[x.id]) HID_POS[x.id]=i; });
+extraWatch();
 HID_STASH=(DATA.sections||[]).filter(function(x){ return HID_SECS[x.id]; }); DATA.sections=(DATA.sections||[]).filter(function(x){ return !HID_SECS[x.id]; });
 topicUid=loadingUid;
 var _ver = (DATA.updated && DATA.updated.toMillis) ? DATA.updated.toMillis() : 0;
@@ -5191,7 +5196,77 @@ let STUDY_ACCESS=emptyStudyPolicy(), STUDY_POLICY_READY=false, STUDY_LOAD={}, ST
 const studyPolicyRef=()=>doc(db,'section-audience',STUDY_POLICY);
 const studyFiles=id=>STUDY_JSON.filter(f=>f.startsWith(id+'-'));
 function studyVersion(){return DATA?.updated?.toMillis?.()||0;}
-function studyReadable(id){return studyGeneral(STUDY_ACCESS,id);}
+function studyReadable(id){return studyGeneral(STUDY_ACCESS,id)||extraGeneral(EXTRA_ACCESS,id);}
+let EXTRA_ACCESS=emptyExtraPolicy(), EXTRA_POLICY_READY=false, EXTRA_WATCH=null;
+const extraPolicyRef=()=>doc(db,'section-audience',EXTRA_POLICY);
+// Read the switches; a free member also gets the copies of the sections that are open.
+async function loadExtra(){
+  let data=emptyExtraPolicy(), ok=false;
+  try{data=parseExtraPolicy((await getDocFromServer(extraPolicyRef())).data());ok=true;}catch{data=emptyExtraPolicy();}
+  const rows={};
+  if(TIER==='free')await Promise.all(Object.entries(COPY_DOC).map(async([id,name])=>{
+    if(!extraGeneral(data,id))return;
+    try{const c=await getDocFromServer(doc(db,'site',name));rows[id]=(c.data()||{}).items||[];}catch{data.general[id]=false;}
+  }));
+  return {data,ok,rows};
+}
+async function extraCopyFor(id){
+  const rest=await getDocFromServer(doc(db,'site','restricted'));
+  const row=exactSection((rest.data()||{}).sections,id);
+  const items=await withStorageLinks(s10Clone(row?.items||[]),path=>getDownloadURL(sref(storage,path)));
+  const keys=assetKeys(items);
+  if(id==='picquiz')for(const set of PICQUIZ_SETS){const key='data-'+set.json.replace(/\.json$/,'');const meta=(await getDocFromServer(doc(db,'media',key))).data();if(meta)assetKeys(await loadJsonMedia(key,meta,true),keys);}
+  if(keys.size>900)throw Error('Too many images for one section. Nothing was changed.');
+  return {items,assets:[...keys].sort()};
+}
+// While a section is open, keep its member copy equal to what the owner last saved.
+function extraWatch(){
+  if(EXTRA_WATCH){EXTRA_WATCH();EXTRA_WATCH=null;}
+  if(!adminMode()&&me?.uid!==ADMIN_UID)return;
+  const open=Object.keys(COPY_DOC).filter(id=>extraGeneral(EXTRA_ACCESS,id));
+  if(!open.length||me?.uid!==ADMIN_UID)return;
+  let queue=Promise.resolve();
+  EXTRA_WATCH=onSnapshot(doc(db,'site','restricted'),()=>{queue=queue.then(async()=>{
+    for(const id of open){
+      const policy=parseExtraPolicy((await getDocFromServer(extraPolicyRef())).data());
+      if(!extraGeneral(policy,id))continue;
+      const next=await extraCopyFor(id), field=id==='tips'?'tipsAssets':'pqAssets';
+      const target=doc(db,'site',COPY_DOC[id]), saved=(await getDocFromServer(target)).data();
+      if(s10Canonical(saved?.items||null)!==s10Canonical(next.items))await setDoc(target,{items:next.items});
+      if(s10Canonical(policy[field])!==s10Canonical(next.assets))await updateDoc(extraPolicyRef(),{[field]:next.assets});
+    }
+  }).catch(e=>console.warn('General copy not updated',e));},()=>{});
+}
+function extraConfirm(id,caller){
+  const s=mngSec(id);
+  if(!s||!EXTRA_POLICY_READY||!adminMode()||auth.currentUser?.uid!==ADMIN_UID)return;
+  const previous=extraGeneral(EXTRA_ACCESS,id), revision=EXTRA_ACCESS.revision, name=s.title;
+  const explanation=previous?'This section will require Full Access and an invite code. Changing it back cannot take back copies already seen or saved.':'Any registered member will be able to read this section without an invite code.';
+  mngForm(previous?'Turn Full Access on?':'Change to General?', '<p><strong>'+esc(name)+'</strong></p><p>'+explanation+'</p><p>Hide status, passwords, exams, and all other sections stay unchanged.</p>', '<button type="button" data-x="cancel">Cancel</button><button type="button" class="mprimary" data-x="save">'+(previous?'Require Full Access':'Change to General')+'</button>');
+  const message=$('mng-msg'),buttons=[...$('ivbody').querySelectorAll('.mfoot button')];let busy=false;message.setAttribute('role','status');buttons[0].focus();
+  mngFoot(async action=>{
+    if(busy)return;
+    if(action==='cancel'){closeItem();caller?.focus();return;}
+    if(action!=='save'||!adminMode()||auth.currentUser?.uid!==ADMIN_UID)return;
+    busy=true;buttons.forEach(b=>b.disabled=true);message.textContent='Saving access…';
+    try{
+      const copy=!previous&&COPY_DOC[id]?await extraCopyFor(id):null;
+      await runTransaction(db,async tx=>{
+        const policy=parseExtraPolicy((await tx.get(extraPolicyRef())).data());
+        if(policy.revision!==revision||extraGeneral(policy,id)!==previous)throw Error('Section access changed elsewhere. Refresh before trying again.');
+        const next={...policy,revision:revision+1,general:{...policy.general,[id]:!previous}};
+        if(COPY_DOC[id]){
+          next[id==='tips'?'tipsAssets':'pqAssets']=copy?copy.assets:[];
+          const target=doc(db,'site',COPY_DOC[id]);
+          if(copy)tx.set(target,{items:copy.items});else tx.delete(target);
+        }
+        tx.set(extraPolicyRef(),next);tx.update(doc(db,'site','content'),{updated:serverTimestamp()});
+      });
+      if(!adminMode()||auth.currentUser?.uid!==ADMIN_UID)return;
+      closeItem();await loadContent();render();$('main').querySelector('[data-listing="'+CSS.escape(id)+'"]')?.focus();
+    }catch(error){if(message.isConnected){message.textContent=error.code?'Could not save access. Refresh and check before trying again.':error.message;busy=false;buttons[0].disabled=false;buttons[1].disabled=false;}}
+  });
+}
 function studyGroups(id){return id==='az'||id==='mcq';}
 function studyLibrarySection(id){return (DATA?.sections||[]).find(s=>s.id===id);}
 async function reloadStudyPolicy(){
@@ -5306,13 +5381,14 @@ function studyConfirm(id,caller){
 
 function listingButton(id,nativeButton=false){
  var section=mngSec(id);
- if(!adminMode()||!privateSectionsReady||!section||(studySupported(id)?!STUDY_POLICY_READY:(!sectionEligible(section,LVT_ID)||eoIsSection(section))))return '';
- var on=studySupported(id)?!studyReadable(id):id==='crqs'?isRestrictedSection(id):privateSectionId(id), label=on?'Full Access: On':'Full Access: Off (General)';
+ if(!adminMode()||!privateSectionsReady||!section||(extraSupported(id)?!EXTRA_POLICY_READY:studySupported(id)?!STUDY_POLICY_READY:(!sectionEligible(section,LVT_ID)||eoIsSection(section))))return '';
+ var on=(studySupported(id)||extraSupported(id))?!studyReadable(id):id==='crqs'?isRestrictedSection(id):privateSectionId(id), label=on?'Full Access: On':'Full Access: Off (General)';
  var attrs=' class="mbtn listing-toggle" data-listing="'+esc(id)+'" aria-pressed="'+on+'" aria-label="'+label+' for '+esc(section.title)+'"';
  return nativeButton?'<button type="button"'+attrs+'>'+label+'</button>':'<span role="button" tabindex="0"'+attrs+'>'+label+'</span>';
 }
 function manageListing(id,caller){
  if(studySupported(id))return studyConfirm(id,caller);
+ if(extraSupported(id))return extraConfirm(id,caller);
  var s=mngSec(id);
  if(!adminMode()||auth.currentUser?.uid!==ADMIN_UID||!privateSectionsReady||!sectionEligible(s,LVT_ID)||eoIsSection(s))return;
  var previous=id==='crqs'?isRestrictedSection(id):privateSectionId(id), name=String(s.title);
