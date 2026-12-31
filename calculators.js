@@ -1343,6 +1343,887 @@ add({id:'met-capacity', title:'MET, estimated cardiac functional capacity', cat:
     return null;
   }});
 
+/* ---------- ANESTHESIA, group 1 (checked against the linked sources, Dec 31 2026) ---------- */
+add({id:'age-mac', title:'Age-Adjusted MAC', cat:'Anesthesia', desc:'MAC of an inhaled agent for the patient\'s age (over 1 year), and the total MAC fraction being given.',
+  fields:[{k:'a',label:'Age (over 1 year)',t:'n',unit:'years'},{k:'ag',label:'Agent',t:'s',opts:[['Sevoflurane (MAC 1.8% at age 40)','1.8'],['Isoflurane (1.17%)','1.17'],['Desflurane (6.6%)','6.6'],['Halothane (0.75%)','0.75'],['Enflurane (1.63%)','1.63']]},
+    {k:'et',label:'End-tidal agent (optional)',t:'n',unit:'%'},{k:'n2o',label:'End-tidal nitrous oxide (optional)',t:'n',unit:'%'}],
+  calc:function(v){ if(!ok(v.a)||v.a<=1||v.a>120) return null;
+    var k=Math.pow(10,-0.00269*(v.a-40)), mac=(+v.ag)*k, n=104*k;
+    var lines=['Nitrous oxide MAC at this age: '+r0(n)+'%'];
+    var tot=(ok(v.et)?v.et/mac:0)+(ok(v.n2o)?v.n2o/n:0);
+    if(ok(v.et)||ok(v.n2o)) lines.push('Total being given: '+r2(tot)+' MAC');
+    return {main:'MAC for age: '+r2(mac)+'%', lines:lines, note:'Formula: MAC at 40 x 10^(-0.00269 x (age - 40)). MAC values of different gases add up. Opioids, other sedatives, pregnancy and temperature also change the need.'}; },
+  sources:[['Mapleson 1996, age and MAC (Br J Anaesth)','https://www.bjanaesthesia.org/article/S0007-0912(17)43887-6/fulltext']]});
+
+score({id:'aldrete', title:'Aldrete Score (Modified)', cat:'Anesthesia', desc:'Readiness to leave the recovery room (PACU). Answer all five.', label:'Aldrete score',
+  items:[
+    {label:'Activity: moves on command or voluntarily', opts:[['All four limbs',2],['Two limbs',1],['No limbs',0]]},
+    {label:'Respiration', opts:[['Breathes deeply and coughs freely',2],['Dyspnea or limited breathing',1],['Apnea or on a ventilator',0]]},
+    {label:'Circulation: blood pressure compared with before anesthesia', opts:[['Within 20%',2],['20 to 49% different',1],['50% or more different',0]]},
+    {label:'Consciousness', opts:[['Fully awake',2],['Arousable on calling',1],['Not responding',0]]},
+    {label:'Oxygen saturation', opts:[['Above 92% on room air',2],['Needs oxygen to keep above 90%',1],['Below 90% even with oxygen',0]]}],
+  interpret:function(s){ return {lines:[s>=9?'9 or more: usually ready to leave the PACU.':'Below 9: not yet ready. Keep monitoring.'], note:'The score does not cover pain, nausea or bleeding. Check them too.'}; },
+  sources:[['StatPearls, Aldrete scoring system','https://www.ncbi.nlm.nih.gov/books/NBK594237/']]});
+
+add({id:'blood-peds', title:'Blood Product Doses (children)', cat:'Anesthesia', desc:'Volumes of red cells, platelets, plasma and cryoprecipitate for infants and children. Not for newborns or adults.',
+  fields:[{k:'wt',label:'Weight',t:'n',unit:'kg'},{k:'hb',label:'Current hemoglobin (optional)',t:'n',unit:'g/dL'},{k:'t',label:'Target hemoglobin (optional)',t:'n',unit:'g/dL'}],
+  calc:function(v){ if(!ok(v.wt)||v.wt<=0||v.wt>150) return null; var w=v.wt, lines=[], rc;
+    if(w<20){ if(ok(v.hb,v.t)&&v.t>v.hb){ rc='Red cells: '+r0(w*5*(v.t-v.hb))+' mL'+(v.t-v.hb>2?' (rise above 2 g/dL: the guideline limits each rise to 2 g/dL, so give '+r0(w*10)+' mL and recheck)':''); } else rc='Red cells: mL = weight x 5 x wanted rise in g/dL. Enter both hemoglobin values.'; }
+    else rc='Red cells: 1 unit, then reassess (usual unit about 260 mL)';
+    lines.push(w<15?'Platelets: '+r0(10*w)+' mL (10 mL/kg)':'Platelets: 1 unit, then reassess');
+    lines.push('Fresh frozen plasma: '+r0(10*w)+' to '+r0(20*w)+' mL (10 to 20 mL/kg)');
+    lines.push('Cryoprecipitate: '+r0(5*w)+' to '+r0(10*w)+' mL (5 to 10 mL/kg)');
+    return {main:rc, lines:lines, note:'A child\'s dose should not be more than the adult dose. In massive bleeding follow the massive hemorrhage protocol. Check product volumes with your blood bank.'}; },
+  sources:[['Royal Children\'s Hospital Melbourne, blood product prescription','https://www.rch.org.au/clinicalguide/guideline_index/Blood_product_prescription/']]});
+
+add({id:'dantrolene', title:'Dantrolene Dose (malignant hyperthermia)', cat:'Anesthesia', desc:'First dantrolene dose and number of vials.',
+  fields:[{k:'wt',label:'Weight (actual)',t:'n',unit:'kg'}],
+  calc:function(v){ if(!ok(v.wt)||v.wt<=0||v.wt>300) return null; var mg=2.5*v.wt;
+    return {main:'Give '+r0(mg)+' mg IV rapidly (2.5 mg/kg)', lines:['Dantrium or Revonto 20 mg vials: '+Math.ceil(mg/20)+' vials, each mixed with 60 mL sterile water','Ryanodex 250 mg vials: '+Math.ceil(mg/250)+' vial(s), each mixed with 5 mL sterile water (give '+r1(mg/50)+' mL)','Repeat as often as needed until ETCO2, rigidity or heart rate improve'], note:'Stop volatile agents and succinylcholine, hyperventilate with 100% oxygen, call for help. More than 10 mg/kg may be needed; if there is still no response, consider another diagnosis. MHAUS hotline: 1-800-644-9737 (outside North America: 001-209-417-3722).'}; },
+  sources:[['MHAUS, managing a crisis','https://www.mhaus.org/healthcare-professionals/managing-a-crisis/']]});
+
+add({id:'igel', title:'i-gel Size by Weight', cat:'Anesthesia', desc:'Manufacturer\'s size guide for the i-gel supraglottic airway.',
+  fields:[{k:'wt',label:'Weight',t:'n',unit:'kg'}],
+  calc:function(v){ if(!ok(v.wt)||v.wt<2) return null;
+    var T=[['1 (neonate)',2,5],['1.5 (infant)',5,12],['2 (small child)',10,25],['2.5 (large child)',25,35],['3 (small adult)',30,60],['4 (medium adult)',50,90],['5 (large adult)',90,1e9]];
+    var m=T.filter(function(t){ return v.wt>=t[1]&&v.wt<=t[2]; });
+    return {main:'i-gel size '+m.map(function(t){return t[0];}).join(' or '), lines:['1: 2 to 5 kg · 1.5: 5 to 12 kg · 2: 10 to 25 kg · 2.5: 25 to 35 kg','3: 30 to 60 kg · 4: 50 to 90 kg · 5: 90 kg and above'], note:'Weight is only a guide. Anatomy can call for a different size.'}; },
+  sources:[['Intersurgical i-gel size guide','https://www.intersurgical.com/content/files/70836/-1493058229']]});
+
+add({id:'last-lipid', title:'Lipid Emulsion for Local Anesthetic Toxicity (LAST)', cat:'Anesthesia', desc:'20% lipid emulsion dose from the ASRA checklist.',
+  fields:[{k:'wt',label:'Weight',t:'n',unit:'kg'}],
+  calc:function(v){ if(!ok(v.wt)||v.wt<=0||v.wt>300) return null; var w=v.wt, big=w>=70;
+    return {main:big?'Bolus about 100 mL over 2 to 3 min':'Bolus '+r0(1.5*w)+' mL over 2 to 3 min (1.5 mL/kg)',
+      lines:[big?'Then infuse about 250 mL over 15 to 20 min':'Then infuse '+r1(0.25*w)+' mL/min (0.25 mL/kg/min)','If still unstable: repeat the bolus and double the infusion','Continue for at least 15 min after the circulation is stable','Maximum total lipid: '+r0(12*w)+' mL (12 mL/kg)','Epinephrine: start with '+r0(w)+' mcg or less (1 mcg/kg or less)'],
+      note:'Call for help, secure the airway, treat seizures with a benzodiazepine. Avoid vasopressin, calcium channel blockers, beta blockers and more local anesthetic. ASRA says an update of this checklist is expected in early 2027.'}; },
+  sources:[['ASRA LAST checklist 2020','https://asra.com/docs/default-source/guidelines-articles/local-anesthetic-systemic-toxicity-rgb.pdf']]});
+
+score({id:'padss', title:'Post-Anesthetic Discharge Scoring System (PADSS)', cat:'Anesthesia', desc:'Readiness to go home after day surgery. Answer all five.', label:'PADSS score',
+  items:[
+    {label:'Vital signs compared with before surgery', opts:[['Within 20%',2],['20 to 40% different',1],['More than 40% different',0]]},
+    {label:'Walking', opts:[['Steady, no dizziness, as before surgery',2],['Needs help',1],['Cannot walk or cannot be assessed',0]]},
+    {label:'Nausea and vomiting', opts:[['Minimal: no treatment needed',2],['Moderate: treatment works',1],['Severe: treatment does not work',0]]},
+    {label:'Pain (0 to 10)', opts:[['0 to 3',2],['4 to 6',1],['7 to 10',0]]},
+    {label:'Surgical bleeding', opts:[['Minimal: no dressing change needed',2],['Moderate: up to two dressing changes, no more bleeding',1],['Severe: three or more dressing changes and still bleeding',0]]}],
+  interpret:function(s){ return {lines:[s>=9?'9 or more: usually fit to go home.':'Below 9: not yet ready to go home.'], note:'The patient also needs a responsible adult and clear instructions.'}; },
+  sources:[['StatPearls, PADSS table','https://www.ncbi.nlm.nih.gov/books/NBK594237/table/article-155763.table2/'],['Chung 1993 (score of 9)','https://ambulatorysurgery.org/wp-content/uploads/2022/06/Volume1_1993_189-193.pdf']]});
+
+add({id:'rsi-dose', title:'Rapid Sequence Induction (RSI) Doses', cat:'Anesthesia', desc:'Adult IV induction, muscle relaxant and adjunct doses by weight.',
+  fields:[{k:'wt',label:'Dosing weight',t:'n',unit:'kg'}],
+  calc:function(v){ if(!ok(v.wt)||v.wt<=0||v.wt>300) return null; var w=v.wt, f=function(a,b,u){ return r0(a*w)+' to '+r0(b*w)+' '+u; };
+    return {main:'Doses for '+w+' kg', lines:['INDUCTION (choose one)','Propofol 1 to 3 mg/kg: '+f(1,3,'mg'),'Etomidate 0.2 to 0.3 mg/kg: '+f(0.2,0.3,'mg'),'Ketamine 1 to 2 mg/kg: '+f(1,2,'mg'),'Thiopental 3 to 5 mg/kg: '+f(3,5,'mg'),
+      'RELAXANT (choose one)','Succinylcholine (suxamethonium) 1 to 2 mg/kg: '+f(1,2,'mg'),'Rocuronium 1 to 1.2 mg/kg: '+f(1,1.2,'mg'),
+      'OPTIONAL','Fentanyl 1 to 3 mcg/kg: '+f(1,3,'mcg'),'Alfentanil 10 to 50 mcg/kg: '+f(10,50,'mcg'),'Remifentanil 1 mcg/kg: '+r0(w)+' mcg','Lidocaine 1 to 1.5 mg/kg: '+f(1,1.5,'mg')],
+      note:'Reduce induction doses in shock, frailty and old age. The right dosing weight (actual, ideal or lean) differs between drugs in obesity. Avoid succinylcholine with high potassium, crush injury, burns after 24 hours or a history of malignant hyperthermia.'}; },
+  sources:[['Collins and O\'Sullivan, rapid sequence induction (BJA Education 2022), Table 3','https://pmc.ncbi.nlm.nih.gov/articles/PMC9669739/']]});
+
+add({id:'steroid', title:'Steroid Cover and Conversion (perioperative)', cat:'Anesthesia', desc:'Equal doses of glucocorticoids, and hydrocortisone cover for surgery.',
+  fields:[{k:'s',label:'Steroid the patient takes',t:'s',opts:[['Prednisolone','5'],['Prednisone','5.0'],['Hydrocortisone','20'],['Methylprednisolone','4'],['Triamcinolone','4.0'],['Dexamethasone','0.75'],['Betamethasone','0.6']]},
+    {k:'d',label:'Daily dose (optional)',t:'n',unit:'mg'},
+    {k:'p',label:'Patient and reason for cover',t:'s',opts:[['Adult with adrenal insufficiency','ai'],['Adult on long-term steroids (prednisolone 5 mg/day or more for 4 weeks or longer)','lt'],['Child with adrenal insufficiency or on suppressive steroids','ch']]},
+    {k:'wt',label:'Weight (children only)',t:'n',unit:'kg'}],
+  calc:function(v){ var lines=[], main;
+    if(v.p==='ch'){ main=ok(v.wt)&&v.wt>0?'At induction: hydrocortisone '+r0(2*v.wt)+' mg IV (2 mg/kg)':'At induction: hydrocortisone 2 mg/kg IV';
+      lines.push('Major surgery: then 2 mg/kg every 4 h, or an infusion per 24 h: up to 10 kg 25 mg, 11 to 20 kg 50 mg, over 20 kg 100 mg (before puberty) or 150 mg (pubertal)','Minor surgery under general anesthesia: the induction dose, then double the usual oral dose for 24 h once feeding'); }
+    else { main='At induction: hydrocortisone 100 mg IV';
+      lines.push('Then infuse hydrocortisone 200 mg over 24 h while nil by mouth (or 50 mg IM every 6 h)');
+      if(v.p==='lt') lines.push('Alternative for this group: dexamethasone 6 to 8 mg IV covers 24 h','Major surgery: then double the usual oral dose for 48 h (up to a week). Body surface and intermediate surgery: double for 48 h');
+      else lines.push('Then double the usual oral dose for 48 h (up to a week after major surgery)'); }
+    if(ok(v.d)&&v.d>0){ var h=v.d*20/(+v.s); lines.push('CONVERSION of '+v.d+' mg/day','Hydrocortisone '+r1(h)+' mg','Prednisolone or prednisone '+r1(h/4)+' mg','Methylprednisolone or triamcinolone '+r1(h/5)+' mg','Dexamethasone '+r2(h*0.75/20)+' mg'); }
+    return {main:main, lines:lines, note:'Conversion compares anti-inflammatory (glucocorticoid) strength only, not salt-retaining effect or length of action. Watch glucose, blood pressure and sodium.'}; },
+  sources:[['Association of Anaesthetists 2020, peri-operative glucocorticoids','https://associationofanaesthetists-publications.onlinelibrary.wiley.com/doi/full/10.1111/anae.14963'],['Endotext, glucocorticoid equivalents','https://www.ncbi.nlm.nih.gov/books/NBK279156/table/adrenal_glucocorticoid-therapy-and-adrenal-suppression.T./']]});
+
+add({id:'reversal', title:'Sugammadex and Neostigmine Reversal Dose', cat:'Anesthesia', desc:'Reversal of rocuronium or vecuronium by depth of block on the nerve stimulator.',
+  fields:[{k:'wt',label:'Weight (actual)',t:'n',unit:'kg'},{k:'b',label:'Depth of block',t:'s',opts:[['Deep: 1 post-tetanic count up to train-of-four count 1','deep'],['Moderate or shallow: train-of-four count 2 or more, ratio below 0.4','mod'],['Minimal: train-of-four ratio 0.4 to below 0.9','min'],['Immediate reversal just after rocuronium 1.2 mg/kg','now'],['Recovered: ratio 0.9 or more','none']]}],
+  calc:function(v){ if(v.b==='none') return {main:'No reversal needed', lines:['Train-of-four ratio of 0.9 or more, measured with a quantitative monitor.']};
+    if(!ok(v.wt)||v.wt<=0||v.wt>300) return null; var w=v.wt, d={deep:4,mod:2,min:2,now:16}[v.b], mg=d*w, lines=['Volume of 100 mg/mL solution: '+r1(mg/100)+' mL'];
+    if(v.b==='now') lines.push('For rocuronium only. Not studied in children.');
+    if(v.b==='min'){ var neo=Math.min(0.03*w,5); lines.push('Or neostigmine 30 mcg/kg: '+r2(neo)+' mg, with glycopyrrolate '+r2(neo*0.2)+' mg'); }
+    return {main:'Sugammadex '+r0(mg)+' mg ('+d+' mg/kg)', lines:lines, note:'Sugammadex is not recommended in severe renal impairment. It can make hormonal contraceptives less effective and can cause anaphylaxis or bradycardia. Do not use neostigmine for deep block. Confirm recovery (ratio 0.9 or more) before extubation.'}; },
+  sources:[['ASA 2023 neuromuscular blockade guideline','https://journals.lww.com/anesthesiology/fulltext/10.1097/aln.0000000000004379~2023-american-society-of-anesthesiologists-practice'],['BRIDION prescribing information (FDA)','https://www.accessdata.fda.gov/drugsatfda_docs/label/2024/022225s014lbl.pdf'],['Neostigmine prescribing information','https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=d0e11e4c-41c3-4874-b567-579db655fba3'],['Neostigmine with glycopyrrolate (FDA)','https://www.accessdata.fda.gov/drugsatfda_docs/label/2023/216903s000lbl.pdf']]});
+
+/* scales where a blank item would give a falsely low total: show nothing until every item is chosen */
+function needAll(id){ var c=C.filter(function(x){ return x.id===id; })[0], calc=c.calc;
+  c.fields.forEach(function(f,i){ f.k='q'+i; f.opts=[['Choose','']].concat(f.opts); });
+  c.calc=function(v){ var w={}; for(var i=0;i<c.fields.length;i++){ var x=v['q'+i]; if(x===''||x===undefined) return null; w['f'+i]=x; } return calc(w); }; }
+needAll('aldrete');
+needAll('padss');
+
+/* ---------- ANESTHESIA, group 1 part B (checked against the linked sources, Dec 31 2026) ---------- */
+add({id:'peds-doses', title:'Children\'s Emergency and Anesthetic Doses', cat:'Anesthesia', desc:'Weight-based drug, fluid and equipment doses for children 2 to 70 kg. Not for resuscitation of a newborn at birth.',
+  fields:[{k:'wt',label:'Weight (if known)',t:'n',unit:'kg'},
+    {k:'a',label:'Age (used if weight is unknown)',t:'s',opts:[['Choose age',''],['Term birth','3.5|3.5'],['1 month','4|3.5'],['2 months','5|3.5'],['3 months','6|3.5'],['4 months','7|3.5'],['6 months','8|3.5'],['9 months','9|4.0'],['1 year','10|4.0'],['2 years','12|4.5'],['3 years','14|4.5'],['4 years','16|5.0'],['5 years','18|5.0'],['6 years','20|5.5'],['7 years','22|5.5'],['8 years','25|6.0'],['9 years','28|6.0'],['10 years','30|6.5'],['11 years','35|6.5'],['12 years','40|7.0'],['13 years','45|7.0'],['14 years','50|7.0']]}],
+  calc:function(v){
+    var age=v.a?v.a.split('|'):null, w=ok(v.wt)?v.wt:(age?+age[0]:NaN);
+    if(!ok(w)||w<2||w>70) return null;
+    var n=function(x){ return x>=10?r0(x):x>=1?r1(x):r2(x); };
+    var d=function(name,per,u,max){ var x=per*w, c=max&&x>max; return name+': '+n(c?max:x)+' '+u+(c?' (maximum)':''); };
+    var rg=function(name,a,b,u,max){ var x=a*w,y=b*w; if(max){x=Math.min(x,max);y=Math.min(y,max);} return name+': '+(n(x)===n(y)?n(x):n(x)+' to '+n(y))+' '+u+(max&&b*w>max?' (maximum '+max+')':''); };
+    var ana=w<=12?100:w<=15?150:w<=21?200:w<=30?300:w<50?400:500;
+    var lines=[];
+    if(age) lines.push('EQUIPMENT for this age: microcuffed tracheal tube '+age[1]+' mm (have one size above and below)');
+    lines.push('CARDIAC ARREST',
+      d('Epinephrine IV/IO (1:10 000) 10 mcg/kg',10,'mcg',1000),
+      d('Shock 4 J/kg',4,'J',200),
+      d('Amiodarone 5 mg/kg',5,'mg',300),
+      'FLUIDS AND GLUCOSE',
+      rg('Fluid bolus 0.9% saline 10 to 20 mL/kg',10,20,'mL'),
+      d('Glucose 10% 2 mL/kg',2,'mL',150),
+      d('Blood, first volume 10 mL/kg',10,'mL'),
+      d('Tranexamic acid 15 mg/kg',15,'mg',1000),
+      'HEART RHYTHM AND PRESSURE',
+      d('Atropine 20 mcg/kg',20,'mcg',600),
+      d('Adenosine 1st dose 0.1 mg/kg',0.1,'mg',6), d('Adenosine 2nd dose 0.2 mg/kg',0.2,'mg',12), d('Adenosine 3rd dose 0.3 mg/kg',0.3,'mg',12),
+      rg('Synchronized cardioversion 1 to 2 J/kg',1,2,'J',200),
+      d('Epinephrine push dose 1 mcg/kg',1,'mcg',50),
+      'Anaphylaxis: epinephrine IM (1:1000) '+ana+' mcg ('+ana/1000+' mL)',
+      'INTUBATION',
+      rg('Fentanyl 2 to 5 mcg/kg',2,5,'mcg',100), rg('Ketamine 1 to 2 mg/kg',1,2,'mg',200), rg('Propofol 2 to 3 mg/kg',2,3,'mg'), d('Midazolam 0.15 mg/kg',0.15,'mg',10),
+      d('Rocuronium 1.2 mg/kg',1.2,'mg'), d('Succinylcholine 2 mg/kg',2,'mg',150), d('Vecuronium 0.1 mg/kg',0.1,'mg',10),
+      'REVERSAL',
+      d('Sugammadex 16 mg/kg (immediate rocuronium reversal)',16,'mg'), d('Naloxone 10 mcg/kg',10,'mcg',400), d('Flumazenil 5 mcg/kg',5,'mcg',200),
+      'PAIN',
+      rg('Morphine IV 0.05 to 0.1 mg/kg',0.05,0.1,'mg',10), rg('Fentanyl IV 0.5 to 1 mcg/kg',0.5,1,'mcg',100), d('Fentanyl nasal 1.5 mcg/kg',1.5,'mcg',100),
+      'SEIZURE',
+      d('Midazolam IV 0.15 mg/kg',0.15,'mg',10), d('Midazolam IM 0.2 mg/kg',0.2,'mg',10), d('Midazolam buccal or nasal 0.3 mg/kg',0.3,'mg',10),
+      d('Levetiracetam 60 mg/kg',60,'mg',4500), d('Phenytoin 20 mg/kg',20,'mg',1500), d('Phenobarbital 20 mg/kg',20,'mg',1000),
+      'OTHER',
+      d('Dexamethasone 0.3 mg/kg (croup)',0.3,'mg',12), d('Hydrocortisone 4 mg/kg',4,'mg',100),
+      d('Magnesium sulfate 0.2 mmol/kg',0.2,'mmol',10), d('Calcium gluconate 0.11 mmol/kg',0.11,'mmol',4.5),
+      d('Sodium bicarbonate 1 mmol/kg',1,'mmol'), d('Mannitol 20% 0.5 g/kg',0.5,'g'), d('Saline 3% 3 mL/kg',3,'mL',150));
+    return {main:'Doses for '+w+' kg'+(ok(v.wt)?'':' (estimated from age)'), lines:lines, note:'Check every dose, dilution and route against your local protocol before giving it. Use the measured weight when you have it; in an obese child a dose by actual weight may be too high.'}; },
+  sources:[['Children\'s Health Queensland, CREDD 3rd edition (CC BY-SA 3.0 AU)','https://www.childrens.health.qld.gov.au/__data/assets/pdf_file/0034/296647/childrens-resuscitation-emergency-drug-dosage.pdf'],['CREDD maximum doses','https://childrens.health.qld.gov.au/__data/assets/pdf_file/0024/178035/CHQ-Childrens-resuscitation-emergency-drug-dosage-book-how-to-use.pdf']]});
+
+add({id:'neuraxial-ac', title:'Neuraxial and Deep Blocks with Anticoagulants', cat:'Anesthesia', desc:'How long to wait before a spinal, epidural or deep plexus or peripheral block, and when to restart the drug (ASRA 5th edition).',
+  fields:[{k:'d',label:'Drug',t:'s',opts:[['Choose a drug',''],
+    ['Apixaban low dose (2.5 mg twice daily prophylaxis)','apxl'],['Apixaban high (treatment) dose','apxh'],['Aspirin or NSAID','asa'],['Clopidogrel','clo'],
+    ['Dabigatran low dose (220 mg once daily prophylaxis)','dabl'],['Dabigatran high (treatment) dose','dabh'],['Edoxaban high (treatment) dose','edo'],
+    ['Fondaparinux 2.5 mg daily','fonl'],['Fondaparinux 5 to 10 mg daily','fonh'],['GP IIb/IIIa inhibitor (abciximab, eptifibatide, tirofiban)','gp'],
+    ['Heparin IV infusion','ufiv'],['Heparin SC 5000 units 2 or 3 times daily','uf5'],['Heparin SC 7500 to 10 000 units twice daily (20 000 units a day or less)','uf10'],['Heparin SC above 10 000 units a dose or 20 000 a day','uf20'],
+    ['LMWH low dose, once daily (enoxaparin 40 mg)','lml1'],['LMWH low dose, twice daily (enoxaparin 30 mg)','lml2'],['LMWH high (treatment) dose','lmh'],
+    ['Prasugrel','pra'],['Rivaroxaban low dose (10 mg once daily prophylaxis)','rivl'],['Rivaroxaban high (treatment) dose','rivh'],['Thrombolytic (fibrinolytic)','lys'],['Ticagrelor','tic'],['Warfarin','war']]}],
+  calc:function(v){
+    var doacH='At least 24 h after the needle or catheter removal. Remove the catheter before the drug.';
+    var doacL='At least 6 h after the needle or catheter removal. Remove the catheter before the drug.';
+    var p2y='May restart at once after the needle or catheter removal if no loading dose; wait 6 h if a loading dose is given.';
+    var T={
+      apxl:['Stop at least 36 h before','Restart: '+doacL],
+      apxh:['Stop at least 72 h before','Restart: '+doacH],
+      asa:['No need to stop','No timing limits for single shot or catheter. Take extra care if combined with another blood thinner.'],
+      clo:['Stop 5 to 7 days before','A catheter may stay 1 to 2 days if no loading dose is given. '+p2y],
+      dabl:['Stop at least 48 h before (avoid the block if CrCl is below 30 mL/min)','Restart: '+doacL],
+      dabh:['Stop at least 72 h before if CrCl is 50 or more; 120 h if CrCl is 30 to 49','CrCl below 30: avoid the block unless dabigatran level is below 30 ng/mL. Restart: '+doacH],
+      edo:['Stop at least 72 h before','Restart: '+doacH],
+      fonl:['Stop 36 h (young) to 42 h (elderly) before; 58 h if CrCl 30 to 50','CrCl below 30: do not do the block. Remove the catheter at least 6 h before the first dose after surgery.'],
+      fonh:['Stop at least 70 h (young) or 105 h (elderly) before, with normal kidneys','Remove the catheter at least 6 h before the first dose after surgery.'],
+      gp:['No needle until platelet function has recovered','Usual recovery: abciximab 24 to 48 h; eptifibatide and tirofiban 4 to 8 h.'],
+      ufiv:['Stop 4 to 6 h before and confirm normal coagulation','Wait at least 1 h after the needle before IV heparin. Remove the catheter 4 to 6 h after the last dose; restart 1 h after removal.'],
+      uf5:['Wait 4 to 6 h after the last dose, or confirm normal coagulation','Catheter may stay. Remove it 4 to 6 h after a dose; the next dose may follow at once.'],
+      uf10:['Wait at least 12 h and confirm normal coagulation','Safety of a catheter at this dose is not established. Decide case by case.'],
+      uf20:['Wait at least 24 h and confirm normal coagulation','Safety of a catheter at this dose is not established. Decide case by case.'],
+      lml1:['Wait at least 12 h after the last dose','First dose at least 12 h after the needle or catheter placement, second at least 24 h after the first. Remove the catheter 12 h after a dose; next dose at least 4 h after removal.'],
+      lml2:['Wait at least 12 h after the last dose','First dose the next day and at least 12 h after placement. Remove the catheter before starting; give the dose at least 4 h after removal.'],
+      lmh:['Wait at least 24 h after the last dose','Restart 24 h after surgery (48 to 72 h if high bleeding risk), at least 24 h after the needle. Remove the catheter 4 h before the first dose.'],
+      pra:['Stop 7 to 10 days before','Do not keep a catheter while on prasugrel. '+p2y],
+      rivl:['Stop at least 24 h before (30 h if CrCl below 30 mL/min)','Restart: '+doacL],
+      rivh:['Stop at least 72 h before','Restart: '+doacH],
+      lys:['No needle for at least 48 h after the drug','Confirm normal clotting tests, including fibrinogen.'],
+      tic:['Stop 5 days before','Do not keep a catheter while on ticagrelor. '+p2y],
+      war:['Stop 5 days before and confirm a normal INR','Remove a catheter when INR is below 1.5. INR 1.5 to 3: caution. INR above 3: hold or reduce warfarin.']};
+    var t=T[v.d]; if(!t) return null;
+    var lines=[t[1]];
+    if(v.d.indexOf('lm')===0) lines.push('On LMWH for more than 4 days: check the platelet count first.');
+    return {main:t[0], lines:lines, note:'These are minimum times for adults. Kidney function, age, low weight and more than one blood thinner can call for longer. Not covered here: cilostazol, cangrelor, argatroban, bivalirudin. For pregnancy use the obstetric guidance.'}; },
+  sources:[['ASRA 5th edition, Kopp et al (Reg Anesth Pain Med)','https://rapm.bmj.com/content/51/11/1233']]});
+
+/* ---------- CRITICAL CARE, group 2 (checked against the linked sources, Dec 31 2026) ---------- */
+add({id:'vent-mech', title:'Ventilator Mechanics (compliance, driving pressure, resistance, power)', cat:'Critical care', desc:'For a passive patient on volume control. Enter what you have.',
+  fields:[{k:'vt',label:'Tidal volume',t:'n',unit:'mL'},{k:'pp',label:'Plateau pressure (inspiratory hold)',t:'n',unit:'cmH2O'},{k:'pk',label:'Peak pressure',t:'n',unit:'cmH2O'},{k:'pe',label:'Total PEEP',t:'n',unit:'cmH2O'},{k:'fl',label:'Constant inspiratory flow',t:'n',unit:'L/min'},{k:'rr',label:'Respiratory rate',t:'n',unit:'per min'}],
+  calc:function(v){ var lines=[], dp=NaN;
+    if(ok(v.pp,v.pe)&&v.pp>v.pe){ dp=v.pp-v.pe; lines.push('Driving pressure (plateau - PEEP): '+r1(dp)+' cmH2O'); if(ok(v.vt)) lines.push('Static compliance (VT / driving pressure): '+r0(v.vt/dp)+' mL/cmH2O'); }
+    if(ok(v.vt,v.pk,v.pe)&&v.pk>v.pe) lines.push('Dynamic compliance (VT / (peak - PEEP)): '+r0(v.vt/(v.pk-v.pe))+' mL/cmH2O');
+    if(ok(v.pk,v.pp,v.fl)&&v.fl>0&&v.pk>=v.pp) lines.push('Airway resistance ((peak - plateau) / flow): '+r1((v.pk-v.pp)/(v.fl/60))+' cmH2O/L/s');
+    if(ok(v.rr,v.vt,v.pk,dp)) lines.push('Mechanical power: '+r1(0.098*v.rr*(v.vt/1000)*(v.pk-dp/2))+' J/min');
+    if(!lines.length) return null;
+    return {main:lines[0], lines:lines.slice(1), note:'Common lung-protective aims: plateau below 30 cmH2O and a low driving pressure. Mechanical power = 0.098 x rate x VT (L) x (peak - driving pressure / 2). These figures are not valid if the patient is making breathing efforts.'}; },
+  sources:[['Silva 2018, ventilator mechanics','https://pmc.ncbi.nlm.nih.gov/articles/PMC6212352/'],['Mechanical power equation','https://pmc.ncbi.nlm.nih.gov/articles/PMC13126126/']]});
+
+add({id:'rsbi', title:'Rapid Shallow Breathing Index (RSBI)', cat:'Critical care', desc:'Breathing rate divided by tidal volume in liters, during a spontaneous breathing trial.',
+  fields:[{k:'rr',label:'Respiratory rate',t:'n',unit:'per min'},{k:'vt',label:'Spontaneous tidal volume',t:'n',unit:'mL'}],
+  calc:function(v){ if(!ok(v.rr,v.vt)||v.vt<=0) return null; var x=v.rr/(v.vt/1000);
+    return {main:'RSBI: '+r0(x)+' breaths/min/L', lines:[x<105?'Below 105: favors successful weaning.':'105 or more: weaning is likely to fail.'], note:'One sign only. Judge strength, secretions, airway and the reason for ventilation too. Pressure support and PEEP lower the value.'}; },
+  sources:[['Yang and Tobin 1991 (NEJM)','https://www.nejm.org/doi/full/10.1056/NEJM199105233242101'],['RSBI review','https://pmc.ncbi.nlm.nih.gov/articles/PMC4966218/']]});
+
+add({id:'rox', title:'ROX Index (high-flow nasal oxygen)', cat:'Critical care', desc:'SpO2/FiO2 divided by respiratory rate, to spot failure of high-flow nasal oxygen.',
+  fields:[{k:'s',label:'SpO2',t:'n',unit:'%'},{k:'f',label:'FiO2 (percent, 21 to 100)',t:'n',unit:'%'},{k:'rr',label:'Respiratory rate',t:'n',unit:'per min'}],
+  calc:function(v){ if(!ok(v.s,v.f,v.rr)||v.f<21||v.f>100||v.rr<=0) return null; var x=(v.s/(v.f/100))/v.rr;
+    return {main:'ROX: '+r2(x), lines:[x>=4.88?'4.88 or more: lower risk of needing intubation.':x<3.85?'Below 3.85: high risk of failure. Consider intubation.':'3.85 to 4.87: uncertain. Repeat in 1 to 2 hours.'], note:'Cut-offs apply at 2, 6 and 12 hours after starting high-flow oxygen. Follow the trend and the patient, not one number.'}; },
+  sources:[['ROX index cut-offs','https://pmc.ncbi.nlm.nih.gov/articles/PMC12591642/']]});
+
+add({id:'news2', title:'NEWS2 (National Early Warning Score)', cat:'Critical care', desc:'Early warning of acute illness in adults. Not for children or pregnancy.',
+  fields:[{k:'rr',label:'Respiration rate',t:'n',unit:'per min'},{k:'sc',label:'SpO2 scale',t:'s',opts:[['Scale 1 (usual)','1'],['Scale 2 (target 88 to 92%, on a clinician\'s decision)','2']]},{k:'s',label:'SpO2',t:'n',unit:'%'},{k:'o',label:'Air or oxygen',t:'s',opts:[['Air','0'],['Oxygen','2']]},{k:'bp',label:'Systolic blood pressure',t:'n',unit:'mmHg'},{k:'p',label:'Pulse',t:'n',unit:'per min'},{k:'c',label:'Consciousness',t:'s',opts:[['Alert','0'],['New confusion, or responds only to voice or pain, or unresponsive','3']]},{k:'t',label:'Temperature',t:'n',unit:'°C'}],
+  calc:function(v){ if(!ok(v.rr,v.s,v.bp,v.p,v.t)) return null;
+    var rr=Math.round(v.rr), s=Math.round(v.s), bp=Math.round(v.bp), p=Math.round(v.p), t=Math.round(v.t*10)/10, o=+v.o;
+    var a=rr<=8?3:rr<=11?1:rr<=20?0:rr<=24?2:3;
+    var b= v.sc==='1' ? (s<=91?3:s<=93?2:s<=95?1:0) : (s<=83?3:s<=85?2:s<=87?1:(s<=92||!o)?0:s<=94?1:s<=96?2:3);
+    var c=bp<=90?3:bp<=100?2:bp<=110?1:bp<220?0:3;
+    var d=p<=40?3:p<=50?1:p<=90?0:p<=110?1:p<=130?2:3;
+    var e=t<=35?3:t<=36?1:t<=38?0:t<=39?1:2;
+    var con=+v.c, sum=a+b+o+c+d+con+e, red=[a,b,c,d,con,e].indexOf(3)>=0;
+    var risk=sum>=7?'High risk (7 or more): emergency response.':sum>=5?'Medium risk (5 to 6): urgent response.':red?'A score of 3 in one item: urgent ward review.':'Low risk (0 to 4): ward-based response.';
+    return {main:'NEWS2: '+sum, lines:[risk], note:'Acknowledgment: Royal College of Physicians. National Early Warning Score (NEWS) 2: Standardising the assessment of acute-illness severity in the NHS. Updated report of a working party. London: RCP, 2017.'}; },
+  sources:[['RCP, NEWS2','https://www.rcp.ac.uk/resources/national-early-warning-score-news-2/'],['NEWS2 chart','https://rcp.ac.uk/media/eczf5mvm/news2-chart-3_news-observation-chart_2022_0_0.pdf']]});
+
+add({id:'qtc', title:'Corrected QT Interval (QTc)', cat:'Critical care', desc:'QT corrected for heart rate by four formulas.',
+  fields:[{k:'qt',label:'Measured QT',t:'n',unit:'ms'},{k:'hr',label:'Heart rate',t:'n',unit:'bpm'},{k:'sex',label:'Sex',t:'s',opts:[['Male','m'],['Female','f']]}],
+  calc:function(v){ if(!ok(v.qt,v.hr)||v.hr<=0||v.qt<=0) return null; var rr=60/v.hr, fr=v.qt/Math.cbrt(rr), lim=v.sex==='f'?460:450;
+    return {main:'QTc (Fridericia): '+r0(fr)+' ms', lines:['Bazett: '+r0(v.qt/Math.sqrt(rr))+' ms','Framingham: '+r0(v.qt+154*(1-rr))+' ms','Hodges: '+r0(v.qt+1.75*(v.hr-60))+' ms',(fr>lim?'Prolonged':'Not prolonged')+' by Fridericia (above '+lim+' ms is prolonged)'], note:'Bazett overcorrects at fast rates and undercorrects at slow rates. A QTc above 500 ms carries a clearly higher risk of torsades de pointes. A wide QRS makes the QTc misleading.'}; },
+  sources:[['AHA/ACCF 2010, torsades de pointes','https://www.ahajournals.org/doi/full/10.1161/circulationaha.109.192704'],['ACLP, QTc prolongation guide 2024','https://clpsychiatry.org/wp-content/uploads/ACLP-How-To-Guide-QTc-Prolongation-2024.pdf']]});
+
+add({id:'kdigo', title:'KDIGO Acute Kidney Injury Stage', cat:'Critical care', desc:'AKI stage from creatinine and urine output (KDIGO 2012, adults).',
+  fields:[{k:'b',label:'Baseline creatinine',t:'n',unit:'mg/dL'},{k:'c',label:'Current creatinine',t:'n',unit:'mg/dL'},{k:'h48',label:'Rise of 0.3 or more happened within 48 hours',t:'c'},
+    {k:'u',label:'Urine output',t:'s',opts:[['0.5 mL/kg/h or more, or not known','0'],['Below 0.5 for 6 to 12 h','1'],['Below 0.5 for 12 h or more','2'],['Below 0.3 for 24 h or more, or anuria for 12 h or more','3']]},{k:'rrt',label:'Kidney replacement therapy started',t:'c'}],
+  calc:function(v){ var cr=0, has=ok(v.b,v.c)&&v.b>0;
+    if(has){ var x=v.c/v.b, rise=v.c-v.b; var aki=x>=1.5||(v.h48&&rise>=0.3-1e-9);
+      if(aki) cr=(x>=3||v.c>=4)?3:x>=2?2:1; }
+    var u=+v.u, st=v.rrt?3:Math.max(cr,u);
+    if(!has&&!u&&!v.rrt) return null;
+    return {main:st?'AKI stage '+st:'Does not meet AKI criteria', lines:has?['Creatinine: '+r2(v.c/v.b)+' times baseline']:[], note:'Use the worse of creatinine and urine output. The 1.5 times rise should have happened within 7 days.'}; },
+  sources:[['KDIGO 2012 AKI guideline','https://kdigo.org/wp-content/uploads/2019/01/KDIGO-2012-AKI-Guideline-English.pdf']]});
+
+add({id:'egfr', title:'eGFR (CKD-EPI 2021)', cat:'Critical care', desc:'Estimated glomerular filtration rate for adults, race-free creatinine equation.',
+  fields:[{k:'a',label:'Age',t:'n',unit:'years'},{k:'cr',label:'Serum creatinine',t:'n',unit:'mg/dL'},{k:'sex',label:'Sex',t:'s',opts:[['Male','m'],['Female','f']]}],
+  calc:function(v){ if(!ok(v.a,v.cr)||v.a<18||v.cr<=0) return null; var f=v.sex==='f', k=f?0.7:0.9, al=f?-0.241:-0.302;
+    var g=142*Math.pow(Math.min(v.cr/k,1),al)*Math.pow(Math.max(v.cr/k,1),-1.2)*Math.pow(0.9938,v.a)*(f?1.012:1);
+    var st=g>=90?'G1 range':g>=60?'G2 range':g>=45?'G3a range':g>=30?'G3b range':g>=15?'G4 range':'G5 range';
+    return {main:'eGFR: '+r0(g)+' mL/min/1.73 m2', lines:[st], note:'Valid for stable kidney function, not in acute kidney injury. Drug labels often use Cockcroft-Gault instead.'}; },
+  sources:[['National Kidney Foundation, CKD-EPI 2021','https://www.kidney.org/professionals/ckd-epi-creatinine-equation-2021']]});
+
+add({id:'meld3', title:'MELD 3.0', cat:'Critical care', desc:'Severity of liver disease in adults.',
+  fields:[{k:'sex',label:'Sex',t:'s',opts:[['Male','m'],['Female','f']]},{k:'bi',label:'Bilirubin',t:'n',unit:'mg/dL'},{k:'inr',label:'INR',t:'n',unit:''},{k:'cr',label:'Creatinine',t:'n',unit:'mg/dL'},{k:'na',label:'Sodium',t:'n',unit:'mmol/L'},{k:'al',label:'Albumin',t:'n',unit:'g/dL'}],
+  calc:function(v){ if(!ok(v.bi,v.inr,v.cr,v.na,v.al)) return null;
+    var cl=function(x,a,b){ return Math.min(Math.max(x,a),b); }, b=Math.max(v.bi,1), i=Math.max(v.inr,1), c=cl(v.cr,1,3), n=cl(v.na,125,137), a=cl(v.al,1.5,3.5), L=Math.log;
+    var s=(v.sex==='f'?1.33:0)+4.56*L(b)+0.82*(137-n)-0.24*(137-n)*L(b)+9.09*L(i)+11.14*L(c)+1.85*(3.5-a)-1.83*(3.5-a)*L(c)+6;
+    return {main:'MELD 3.0: '+r0(s), lines:['Limits used: bilirubin, INR and creatinine at least 1; creatinine at most 3; sodium 125 to 137; albumin 1.5 to 3.5'], note:'Transplant programs apply extra rules (for example for dialysis) and caps. Use their official calculator for listing.'}; },
+  sources:[['Kim 2021, MELD 3.0 (Gastroenterology)','https://www.gastrojournal.org/article/S0016-5085(21)03469-7/fulltext'],['Merck Manual calculator','https://www.merckmanuals.com/professional/multimedia/clinical-calculator/meld-30-score-including-serum-albumin']]});
+
+score({id:'child-pugh', title:'Child-Pugh Score', cat:'Critical care', desc:'Severity of cirrhosis. Answer all five.', label:'Child-Pugh score',
+  items:[
+    {label:'Encephalopathy', opts:[['None',1],['Grade 1 to 2',2],['Grade 3 to 4',3]]},
+    {label:'Ascites', opts:[['None',1],['Mild, or controlled by diuretics',2],['Moderate or more despite diuretics',3]]},
+    {label:'Albumin (g/dL)', opts:[['Above 3.5',1],['2.8 to 3.5',2],['Below 2.8',3]]},
+    {label:'Bilirubin (mg/dL)', opts:[['Below 2',1],['2 to 3',2],['Above 3',3]]},
+    {label:'INR', opts:[['Below 1.7',1],['1.7 to 2.3',2],['Above 2.3',3]]}],
+  interpret:function(s,v){ var all=+v.f0&&+v.f1&&+v.f2&&+v.f3&&+v.f4;
+    return {lines:[!all?'Answer all five items for the class.':s<=6?'Class A (5 to 6)':s<=9?'Class B (7 to 9)':'Class C (10 to 15)']}; },
+  sources:[['Merck Manual, Child-Turcotte-Pugh','https://www.merckmanuals.com/professional/multimedia/table/child-turcotte-pugh-scoring-system']]});
+
+add({id:'fena', title:'FENa and FEUrea', cat:'Critical care', desc:'Fractional excretion of sodium and urea in acute kidney injury.',
+  fields:[{k:'pcr',label:'Plasma creatinine',t:'n',unit:'mg/dL'},{k:'ucr',label:'Urine creatinine',t:'n',unit:'mg/dL'},{k:'pna',label:'Plasma sodium',t:'n',unit:'mmol/L'},{k:'una',label:'Urine sodium',t:'n',unit:'mmol/L'},{k:'pu',label:'Plasma urea or BUN (optional)',t:'n',unit:'mg/dL'},{k:'uu',label:'Urine urea, same unit (optional)',t:'n',unit:'mg/dL'}],
+  calc:function(v){ if(!ok(v.pcr,v.ucr)||v.ucr<=0) return null; var lines=[];
+    if(ok(v.una,v.pna)&&v.pna>0){ var a=100*v.una*v.pcr/(v.pna*v.ucr); lines.push('FENa: '+r2(a)+'% ('+(a<1?'below 1%: suggests prerenal':a>2?'above 2%: suggests tubular injury':'1 to 2%: not decisive')+')'); }
+    if(ok(v.uu,v.pu)&&v.pu>0){ var u=100*v.uu*v.pcr/(v.pu*v.ucr); lines.push('FEUrea: '+r1(u)+'% ('+(u<35?'below 35%: suggests prerenal':u>50?'above 50%: suggests tubular injury':'35 to 50%: not decisive')+')'); }
+    if(!lines.length) return null;
+    return {main:lines[0], lines:lines.slice(1), note:'Diuretics raise FENa (use FEUrea). Sepsis, contrast, chronic kidney disease and obstruction can mislead.'}; },
+  sources:[['StatPearls, azotemia','https://www.ncbi.nlm.nih.gov/books/NBK538145/']]});
+
+add({id:'na-change', title:'Sodium Change and Deficit (Adrogue-Madias)', cat:'Critical care', desc:'Expected sodium change from 1 liter of a fluid, and the sodium deficit.',
+  fields:[{k:'na',label:'Current sodium',t:'n',unit:'mmol/L'},{k:'wt',label:'Weight',t:'n',unit:'kg'},
+    {k:'g',label:'Patient',t:'s',opts:[['Man, not elderly','0.6'],['Woman, not elderly','0.5'],['Elderly man','0.50'],['Elderly woman','0.45'],['Child','0.60']]},
+    {k:'f',label:'Fluid',t:'s',opts:[['3% saline (513 mmol/L)','513'],['0.9% saline (154)','154'],['Ringer lactate (Na 130 + K 4)','134'],['0.45% saline (77)','77'],['5% dextrose (0)','0']]},
+    {k:'t',label:'Target sodium (optional)',t:'n',unit:'mmol/L'}],
+  calc:function(v){ if(!ok(v.na,v.wt)||v.wt<=0) return null; var tbw=(+v.g)*v.wt, d=((+v.f)-v.na)/(tbw+1), lines=['Total body water: '+r1(tbw)+' L'];
+    if(Math.abs(d)>0.01) lines.push('Volume for a change of 8 mmol/L in this direction: about '+r0(8000/Math.abs(d))+' mL (the usual 24-hour ceiling)');
+    if(ok(v.t)&&v.t>v.na) lines.push('Sodium deficit to reach '+v.t+': '+r0((v.t-v.na)*tbw)+' mmol');
+    return {main:'1 L changes sodium by '+(d>0?'+':'')+r1(d)+' mmol/L', lines:lines, note:'In chronic low sodium do not raise it by more than 8 mmol/L in 24 hours. The formula is only an estimate: urine losses change the result, so recheck sodium often.'}; },
+  sources:[['Adrogue and Madias 2000, Hypernatremia (NEJM)','https://jacobimed.org/public/Ambulatory_files/Educational/hypernatremia-NEJM.pdf'],['Correction limits','https://academic.oup.com/ndt/article/39/10/1583/7713921']]});
+
+score({id:'isth-dic', title:'ISTH DIC Score', cat:'Critical care', desc:'Overt disseminated intravascular coagulation. Use only when there is a condition known to cause DIC.', label:'ISTH score',
+  items:[
+    {label:'Platelets (x10^9/L)', opts:[['100 or more',0],['50 to below 100',1],['Below 50',2]]},
+    {label:'D-dimer or fibrin degradation products', opts:[['No increase',0],['Increased, below 5 times the upper limit',2],['5 times the upper limit or more',3]]},
+    {label:'Prothrombin time prolongation', opts:[['Less than 3 s',0],['3 to below 6 s',1],['6 s or more',2]]},
+    {label:'Fibrinogen (g/L)', opts:[['Above 1.0',0],['1.0 or less',1]]}],
+  interpret:function(s){ return {lines:[s>=5?'5 or more: compatible with overt DIC. Repeat daily.':'Below 5: not overt DIC. Repeat in 1 to 2 days if suspicion remains.']}; },
+  sources:[['Levi, how I treat DIC (Blood)','https://ashpublications.org/blood/article/131/8/845/104418/How-I-treat-disseminated-intravascular-coagulation']]});
+
+score({id:'four-ts', title:'4Ts Score (heparin-induced thrombocytopenia)', cat:'Critical care', desc:'Pre-test probability of HIT. Answer all four.', label:'4Ts score',
+  items:[
+    {label:'Thrombocytopenia', opts:[['Fall below 30%, or lowest count below 10',0],['Fall 30 to 50%, or lowest count 10 to 19',1],['Fall above 50% and lowest count 20 or more',2]]},
+    {label:'Timing of the fall', opts:[['Within 4 days, no recent heparin',0],['Likely day 5 to 10 but unclear, or after day 10, or within 1 day with heparin 30 to 100 days ago',1],['Clear onset day 5 to 10, or within 1 day with heparin in the last 30 days',2]]},
+    {label:'Thrombosis or other events', opts:[['None',0],['Progressive or recurrent thrombosis, non-necrotic skin lesions, or suspected thrombosis',1],['New thrombosis, skin necrosis, or acute reaction after an IV heparin bolus',2]]},
+    {label:'Other causes of low platelets', opts:[['Definite other cause',0],['Possible other cause',1],['No other cause apparent',2]]}],
+  interpret:function(s){ return {lines:[s>=6?'High probability (6 to 8)':s>=4?'Intermediate probability (4 to 5)':'Low probability (0 to 3)'], note:'With an intermediate or high score, stop all heparin, use a non-heparin anticoagulant and test for antibodies.'}; },
+  sources:[['4Ts score, criteria table','https://pmc.ncbi.nlm.nih.gov/articles/PMC11665626/']]});
+
+score({id:'four-coma', title:'FOUR Score (coma)', cat:'Critical care', desc:'Full Outline of UnResponsiveness. Works in intubated patients. Answer all four.', label:'FOUR score',
+  items:[
+    {label:'Eye response', opts:[['Eyelids open or opened, tracking or blinking to command',4],['Eyelids open but not tracking',3],['Closed, open to loud voice',2],['Closed, open to pain',1],['Stay closed with pain',0]]},
+    {label:'Motor response', opts:[['Thumbs up, fist or peace sign',4],['Localizes pain',3],['Flexion to pain',2],['Extension to pain',1],['No response, or generalized myoclonus status',0]]},
+    {label:'Brainstem reflexes', opts:[['Pupil and corneal reflexes present',4],['One pupil wide and fixed',3],['Pupil or corneal reflexes absent',2],['Pupil and corneal reflexes absent',1],['Pupil, corneal and cough reflexes absent',0]]},
+    {label:'Respiration', opts:[['Not intubated, regular',4],['Not intubated, Cheyne-Stokes',3],['Not intubated, irregular',2],['Triggers or breathes above the ventilator rate',1],['Apnea, or breathes at the ventilator rate',0]]}],
+  interpret:function(){ return {lines:['0 to 16. Lower means deeper coma. Report the four parts, for example E2 M3 B4 R1.']}; },
+  sources:[['Wijdicks 2005, FOUR score','https://onlinelibrary.wiley.com/doi/10.1002/ana.20611'],['FOUR score sheet','https://portal4care.cdlh.be/nl/BESTNL/Neurologische%20zorg/Scales/Full%20Outline%20of%20UnResponsiveness%20score%20(FOUR%20score)-9-12.pdf']]});
+
+add({id:'crrt', title:'CRRT Dose and Filtration Fraction', cat:'Critical care', desc:'Effluent dose and filtration fraction for continuous kidney replacement therapy.',
+  fields:[{k:'wt',label:'Weight',t:'n',unit:'kg'},{k:'qb',label:'Blood flow',t:'n',unit:'mL/min'},{k:'hct',label:'Hematocrit',t:'n',unit:'%'},{k:'pre',label:'Replacement before the filter',t:'n',unit:'mL/h'},{k:'post',label:'Replacement after the filter',t:'n',unit:'mL/h'},{k:'qd',label:'Dialysate',t:'n',unit:'mL/h'},{k:'uf',label:'Net fluid removal',t:'n',unit:'mL/h'}],
+  calc:function(v){ var z=function(x){ return ok(x)?x:0; }, pre=z(v.pre), post=z(v.post), qd=z(v.qd), uf=z(v.uf), eff=pre+post+qd+uf;
+    if(!ok(v.wt)||v.wt<=0||eff<=0) return null; var lines=['Total effluent: '+r0(eff)+' mL/h'];
+    if(ok(v.qb,v.hct)&&v.qb>0&&v.hct<100){ var qp=v.qb*60*(1-v.hct/100), ff=100*(pre+post+uf)/(qp+pre); lines.push('Filtration fraction: '+r0(ff)+'%'+(ff>25?' (above 25%: high clotting risk; raise blood flow or move replacement before the filter)':'')); }
+    else lines.push('Enter blood flow and hematocrit for the filtration fraction.');
+    return {main:'Effluent dose: '+r1(eff/v.wt)+' mL/kg/h', lines:lines, note:'Aim for a delivered dose of 20 to 25 mL/kg/h in AKI; prescribe a little more to cover downtime. Replacement before the filter lowers the effective clearance. Keep filtration fraction at 20 to 25% or less.'}; },
+  sources:[['StatPearls, CRRT','https://www.ncbi.nlm.nih.gov/books/NBK556028/'],['AJKD core curriculum, CKRT','https://www.ajkd.org/article/S0272-63862401120-X/fulltext']]});
+
+/* scales where a blank item would give a falsely low total: show nothing until every item is chosen */
+function needAll(id){ var c=C.filter(function(x){ return x.id===id; })[0], calc=c.calc;
+  c.fields.forEach(function(f,i){ f.k='q'+i; f.opts=[['Choose','']].concat(f.opts); });
+  c.calc=function(v){ var w={}; for(var i=0;i<c.fields.length;i++){ var x=v['q'+i]; if(x===''||x===undefined) return null; w['f'+i]=x; } return calc(w); }; }
+needAll('four-coma');
+needAll('child-pugh');
+
+/* ---------- EMERGENCY MEDICINE, group 1 (checked against the linked sources, Dec 31 2026) ---------- */
+add({id:'arrest-doses', title:'Cardiac Arrest Doses and Shock Energy', cat:'Emergency medicine', desc:'Adult and child doses from the 2025 AHA algorithms. Enter the weight for children.',
+  fields:[{k:'who',label:'Patient',t:'s',opts:[['Adult','a'],['Infant or child (not newborn at birth)','c']]},{k:'wt',label:'Weight (needed for children)',t:'n',unit:'kg'}],
+  calc:function(v){
+    if(v.who==='a'){ var l=['Shock, biphasic: the maker\'s dose (for example 120 to 200 J). If unknown, use the maximum. Later shocks the same or higher.','Shock, monophasic: 360 J','Amiodarone (shock-resistant VF or pulseless VT): 300 mg, then 150 mg','Or lidocaine: 1 to 1.5 mg/kg, then 0.5 to 0.75 mg/kg'];
+      if(ok(v.wt)&&v.wt>0) l.push('Lidocaine for '+v.wt+' kg: '+r0(v.wt)+' to '+r0(1.5*v.wt)+' mg, then '+r0(0.5*v.wt)+' to '+r0(0.75*v.wt)+' mg');
+      return {main:'Epinephrine 1 mg IV/IO every 3 to 5 minutes', lines:l, note:'Start CPR, shock VF or pulseless VT early, and give epinephrine as soon as possible in asystole or PEA. Treat reversible causes.'}; }
+    if(!ok(v.wt)||v.wt<=0) return null;
+    var w=v.wt, ep=Math.min(0.01*w,1), am=Math.min(5*w,300), am2=Math.min(5*w,150), li=w;
+    return {main:'Epinephrine '+r2(ep)+' mg = '+r1(ep*10)+' mL of 0.1 mg/mL, every 3 to 5 minutes', lines:[
+      'First shock (2 J/kg): '+r0(Math.min(2*w,200))+' J',
+      'Second shock (4 J/kg): '+r0(Math.min(4*w,360))+' J',
+      'Later shocks: 4 J/kg or more, at most 10 J/kg ('+r0(10*w)+' J) or the adult dose',
+      'Amiodarone 5 mg/kg: '+r0(am)+' mg. May repeat up to 3 doses in total, later doses at most 150 mg ('+r0(am2)+' mg here)',
+      'Or lidocaine 1 mg/kg: '+r0(li)+' mg'], note:'Round the energy to what the defibrillator offers. Do not exceed the adult dose.'}; },
+  sources:[['AHA 2025 adult cardiac arrest algorithm','https://cpr.heart.org/-/media/CPR-Files/CPR-Guidelines-Files/2025-Algorithms/Algorithm-ACLS-CA-250527.pdf'],['AHA 2025 pediatric cardiac arrest algorithm','https://cpr.heart.org/-/media/CPR-Files/CPR-Guidelines-Files/2025-Algorithms/Algorithm-PALS-CA-250123.pdf']]});
+
+score({id:'edacs', title:'EDACS (Emergency Department Assessment of Chest Pain)', cat:'Emergency medicine', desc:'Adults with chest pain that may be cardiac. Used with ECG and troponin.', label:'EDACS',
+  items:[
+    {label:'Age', opts:[['18 to 45',2],['46 to 50',4],['51 to 55',6],['56 to 60',8],['61 to 65',10],['66 to 70',12],['71 to 75',14],['76 to 80',16],['81 to 85',18],['86 or older',20]]},
+    {label:'Male', pts:6},
+    {label:'Age 18 to 50 with known coronary disease or 3 or more risk factors', pts:4},
+    {label:'Diaphoresis', pts:3},
+    {label:'Pain radiates to arm, shoulder, neck or jaw', pts:5},
+    {label:'Pain occurred or worsened with inspiration', pts:-4},
+    {label:'Pain reproduced by palpation', pts:-6}],
+  interpret:function(s){ return {lines:[s<16?'Below 16: low-risk score.':'16 or more: not low risk.'], note:'Low risk needs all of: score below 16, no new ischemia on ECG, and negative troponin at 0 and 2 hours. Risk factors: family history of early coronary disease, high lipids, diabetes, hypertension, current smoker.'}; },
+  sources:[['Than 2014, EDACS','https://pubmed.ncbi.nlm.nih.gov/24428678/'],['EDACS calculation sheet','https://www.wacountry.health.wa.gov.au/~/media/WACHS/Documents/About-us/Policies/WACHS-Chest-Pain-Pathway---InfoSheet-Calculating-the-EDACS.pdf?thn=0']]});
+
+add({id:'d-dimer-age', title:'Age-Adjusted D-dimer Cutoff', cat:'Emergency medicine', desc:'For suspected clot when clinical probability is not high.',
+  fields:[{k:'a',label:'Age',t:'n',unit:'years'},{k:'d',label:'D-dimer (optional)',t:'n',unit:'ng/mL FEU'}],
+  calc:function(v){ if(!ok(v.a)||v.a<18) return null; var c=v.a>50?10*v.a:500, l=[];
+    if(ok(v.d)) l.push(v.d<c?'Below the cutoff: negative.':'At or above the cutoff: positive. Image as indicated.');
+    return {main:'Cutoff: '+r0(c)+' ng/mL FEU', lines:l, note:'Age x 10 above age 50, otherwise 500. These are FEU units. Laboratories reporting DDU use different numbers, so check your lab.'}; },
+  sources:[['Righini 2014, ADJUST-PE (JAMA)','https://jamanetwork.com/journals/jama/fullarticle/1841967']]});
+
+score({id:'geneva', title:'Revised Geneva Score (pulmonary embolism)', cat:'Emergency medicine', desc:'Pre-test probability of pulmonary embolism without clinical judgment items.', label:'Geneva score',
+  items:[
+    {label:'Age above 65', pts:1},
+    {label:'Previous deep vein thrombosis or pulmonary embolism', pts:3},
+    {label:'Surgery under general anesthesia or lower limb fracture within 1 month', pts:2},
+    {label:'Active cancer (solid or blood), or cured less than 1 year ago', pts:2},
+    {label:'Pain in one leg', pts:3},
+    {label:'Hemoptysis', pts:2},
+    {label:'Heart rate', opts:[['Below 75',0],['75 to 94',3],['95 or more',5]]},
+    {label:'Pain on deep vein palpation of the leg and swelling of one leg', pts:4}],
+  interpret:function(s){ return {lines:[(s<=3?'Low (0 to 3)':s<=10?'Intermediate (4 to 10)':'High (11 or more)')+' probability.', s>=6?'Two-tier: PE likely (6 or more).':'Two-tier: PE unlikely (5 or below).'], note:'If PE is unlikely, a negative D-dimer rules it out. If likely or high, go to imaging.'}; },
+  sources:[['Le Gal 2006, revised Geneva score','https://www.acpjournals.org/doi/10.7326/0003-4819-144-3-200602070-00004']]});
+
+score({id:'nihss', title:'NIH Stroke Scale (NIHSS)', cat:'Emergency medicine', desc:'Stroke severity. Score what the patient does, in order, without coaching. Use the NINDS form for the picture and word cards.', label:'NIHSS',
+  items:[
+    {label:'1a. Level of consciousness', opts:[['Alert',0],['Arousable by minor stimulation',1],['Needs repeated or painful stimulation',2],['Only reflex responses, or unresponsive',3]]},
+    {label:'1b. Questions (month, age)', opts:[['Both correct',0],['One correct',1],['Neither correct',2]]},
+    {label:'1c. Commands (open and close eyes, grip and release)', opts:[['Both done',0],['One done',1],['Neither done',2]]},
+    {label:'2. Best gaze', opts:[['Normal',0],['Partial gaze palsy',1],['Forced deviation or total paresis',2]]},
+    {label:'3. Visual fields', opts:[['No loss',0],['Partial hemianopia',1],['Complete hemianopia',2],['Bilateral hemianopia or blind',3]]},
+    {label:'4. Facial palsy', opts:[['Normal',0],['Minor',1],['Partial (lower face)',2],['Complete, upper and lower face',3]]},
+    {label:'5a. Left arm (hold 10 seconds)', opts:[['No drift',0],['Drift',1],['Some effort against gravity',2],['No effort against gravity',3],['No movement',4],['Untestable (amputation or fusion)',0]]},
+    {label:'5b. Right arm (hold 10 seconds)', opts:[['No drift',0],['Drift',1],['Some effort against gravity',2],['No effort against gravity',3],['No movement',4],['Untestable (amputation or fusion)',0]]},
+    {label:'6a. Left leg (hold 5 seconds)', opts:[['No drift',0],['Drift',1],['Some effort against gravity',2],['No effort against gravity',3],['No movement',4],['Untestable (amputation or fusion)',0]]},
+    {label:'6b. Right leg (hold 5 seconds)', opts:[['No drift',0],['Drift',1],['Some effort against gravity',2],['No effort against gravity',3],['No movement',4],['Untestable (amputation or fusion)',0]]},
+    {label:'7. Limb ataxia', opts:[['Absent',0],['In one limb',1],['In two limbs',2],['Untestable',0]]},
+    {label:'8. Sensory', opts:[['Normal',0],['Mild to moderate loss',1],['Severe or total loss',2]]},
+    {label:'9. Best language', opts:[['No aphasia',0],['Mild to moderate aphasia',1],['Severe aphasia',2],['Mute or global aphasia',3]]},
+    {label:'10. Dysarthria', opts:[['Normal',0],['Mild to moderate',1],['Severe, or mute',2],['Untestable (intubated or other barrier)',0]]},
+    {label:'11. Extinction and inattention', opts:[['None',0],['Inattention or extinction in one modality',1],['Profound, or more than one modality',2]]}],
+  interpret:function(){ return {lines:['0 to 42. Higher means a more severe stroke.'], note:'Answer every item (untestable ones add nothing). Repeat the score to follow change. A low score can still be a disabling stroke.'}; },
+  sources:[['NINDS, NIH Stroke Scale','https://www.ninds.nih.gov/sites/default/files/documents/NIH-Stroke-Scale_updatedFeb2024_508.pdf']]});
+
+add({id:'pesi', title:'PESI and Simplified PESI (pulmonary embolism severity)', cat:'Emergency medicine', desc:'30-day death risk after a diagnosed pulmonary embolism.',
+  fields:[{k:'a',label:'Age',t:'n',unit:'years'},{k:'m',label:'Male',t:'c'},{k:'ca',label:'Cancer',t:'c'},{k:'hf',label:'Chronic heart failure',t:'c'},{k:'lu',label:'Chronic lung disease',t:'c'},{k:'hr',label:'Pulse 110 or more',t:'c'},{k:'bp',label:'Systolic blood pressure below 100 mmHg',t:'c'},{k:'rr',label:'Respiratory rate 30 or more',t:'c'},{k:'t',label:'Temperature below 36 °C',t:'c'},{k:'ms',label:'Altered mental status',t:'c'},{k:'o',label:'SpO2 below 90%',t:'c'}],
+  calc:function(v){ if(!ok(v.a)||v.a<18) return null;
+    var s=v.a+(v.m?10:0)+(v.ca?30:0)+(v.hf?10:0)+(v.lu?10:0)+(v.hr?20:0)+(v.bp?30:0)+(v.rr?20:0)+(v.t?20:0)+(v.ms?60:0)+(v.o?20:0);
+    var c=s<=65?'Class I, very low risk (0 to 1.6%)':s<=85?'Class II, low risk (1.7 to 3.5%)':s<=105?'Class III, moderate risk (3.2 to 7.1%)':s<=125?'Class IV, high risk (4.0 to 11.4%)':'Class V, very high risk (10.0 to 24.5%)';
+    var x=(v.a>80?1:0)+(v.ca?1:0)+((v.hf||v.lu)?1:0)+(v.hr?1:0)+(v.bp?1:0)+(v.o?1:0);
+    return {main:'PESI: '+r0(s), lines:[c,'Simplified PESI: '+x+(x===0?' (30-day death risk 1.0%)':' (30-day death risk 10.9%)')], note:'A low score alone does not make home treatment safe. Check the right ventricle, troponin, bleeding risk and home support.'}; },
+  sources:[['ESC 2019 pulmonary embolism guideline','https://academic.oup.com/eurheartj/article/41/4/543/5556136'],['Jimenez 2010, simplified PESI','https://jamanetwork.com/journals/jamainternalmedicine/fullarticle/775646']]});
+
+add({id:'lytic', title:'Stroke Thrombolysis Dose (tenecteplase, alteplase)', cat:'Emergency medicine', desc:'Doses for acute ischemic stroke only. These are not the heart attack or embolism doses.',
+  fields:[{k:'wt',label:'Weight',t:'n',unit:'kg'}],
+  calc:function(v){ if(!ok(v.wt)||v.wt<=0) return null; var t=Math.min(0.25*v.wt,25), a=Math.min(0.9*v.wt,90);
+    return {main:'Tenecteplase: '+r1(t)+' mg, single IV bolus', lines:['0.25 mg/kg, maximum 25 mg','Or alteplase: '+r1(a)+' mg in total (0.9 mg/kg, maximum 90 mg)','Alteplase bolus (10%, over 1 minute): '+r1(a*0.1)+' mg','Alteplase infusion (rest, over 60 minutes): '+r1(a*0.9)+' mg'],
+      note:'Usual window: within 4.5 hours of onset or last known well. Blood pressure must be below 185/110 before treatment and below 180/105 for 24 hours after. Exclude bleeding on CT and check all contraindications first.'}; },
+  sources:[['AHA/ASA 2026 acute ischemic stroke guideline','https://www.ahajournals.org/doi/full/10.1161/STR.0000000000000513'],['Alteplase prescribing information','https://dailymed.nlm.nih.gov/dailymed/lookup.cfm?setid=c669f77c-fa48-478b-a14b-80b20a0139c2&version=15']]});
+
+score({id:'timi', title:'TIMI Risk Score (unstable angina and NSTEMI)', cat:'Emergency medicine', desc:'14-day risk of death, heart attack or urgent revascularization.', label:'TIMI score',
+  items:[
+    {label:'Age 65 or older', pts:1},
+    {label:'3 or more risk factors for coronary disease', pts:1},
+    {label:'Known coronary stenosis of 50% or more', pts:1},
+    {label:'ST deviation on the presenting ECG', pts:1},
+    {label:'2 or more angina episodes in the last 24 hours', pts:1},
+    {label:'Aspirin used in the last 7 days', pts:1},
+    {label:'Raised cardiac markers', pts:1}],
+  interpret:function(s){ var r=s<=1?'4.7':s===2?'8.3':s===3?'13.2':s===4?'19.9':s===5?'26.2':'40.9'; return {lines:['Risk at 14 days: '+r+'%.'], note:'This is the score for unstable angina and NSTEMI, not for STEMI.'}; },
+  sources:[['Antman 2000, TIMI risk score (JAMA)','https://jamanetwork.com/journals/jama/fullarticle/192996']]});
+
+score({id:'wells-dvt', title:'Wells Score for Deep Vein Thrombosis', cat:'Emergency medicine', desc:'Pre-test probability of deep vein thrombosis (two-level).', label:'Wells DVT score',
+  items:[
+    {label:'Active cancer (treatment ongoing, within 6 months, or palliative)', pts:1},
+    {label:'Paralysis, paresis or recent cast on a leg', pts:1},
+    {label:'Bedridden 3 days or more, or major surgery within 12 weeks with general or regional anesthesia', pts:1},
+    {label:'Tenderness along the deep veins', pts:1},
+    {label:'Entire leg swollen', pts:1},
+    {label:'Calf at least 3 cm larger than the other side', pts:1},
+    {label:'Pitting edema only in the symptomatic leg', pts:1},
+    {label:'Collateral superficial veins (not varicose)', pts:1},
+    {label:'Previous documented deep vein thrombosis', pts:1},
+    {label:'Another diagnosis is at least as likely', pts:-2}],
+  interpret:function(s){ return {lines:[s>=2?'2 or more: DVT likely. Ultrasound.':'1 or less: DVT unlikely. D-dimer.']}; },
+  sources:[['NICE NG158','https://www.nice.org.uk/guidance/NG158/chapter/recommendations']]});
+
+add({id:'years', title:'YEARS Algorithm (pulmonary embolism)', cat:'Emergency medicine', desc:'Three clinical items set the D-dimer cutoff.',
+  fields:[{k:'a',label:'Clinical signs of deep vein thrombosis',t:'c'},{k:'b',label:'Hemoptysis',t:'c'},{k:'c',label:'Pulmonary embolism is the most likely diagnosis',t:'c'},{k:'d',label:'D-dimer',t:'n',unit:'ng/mL FEU'}],
+  calc:function(v){ var n=(v.a?1:0)+(v.b?1:0)+(v.c?1:0), cut=n?500:1000;
+    var main='YEARS items: '+n+', cutoff '+cut+' ng/mL';
+    return {main:main, lines:[ok(v.d)?(v.d<cut?'D-dimer below the cutoff: pulmonary embolism ruled out.':'D-dimer at or above the cutoff: CT pulmonary angiography.'):'Enter the D-dimer for a result.'], note:'Not for unstable patients. Pregnancy uses an adapted version with leg ultrasound.'}; },
+  sources:[['van der Hulle 2017, YEARS (Lancet)','https://www.thelancet.com/journals/lancet/article/PIIS0140-6736(17)30885-1/fulltext'],['Pregnancy-adapted YEARS (NEJM)','https://www.nejm.org/doi/10.1056/NEJMoa1813865']]});
+
+/* ---------- EMERGENCY MEDICINE, group 2 (checked against the linked sources, Dec 31 2026) ---------- */
+score({id:'abc-mt', title:'ABC Score (massive transfusion)', cat:'Emergency medicine', desc:'Assessment of Blood Consumption: who is likely to need massive transfusion after trauma.', label:'ABC score',
+  items:[
+    {label:'Penetrating mechanism', pts:1},
+    {label:'Systolic blood pressure 90 mmHg or less on arrival', pts:1},
+    {label:'Heart rate 120 or more on arrival', pts:1},
+    {label:'Positive FAST ultrasound', pts:1}],
+  interpret:function(s){ return {lines:[s>=2?'2 or more: consider activating the massive transfusion protocol.':'Below 2: massive transfusion less likely.'], note:'A low score does not rule out major bleeding. Reassess.'}; },
+  sources:[['Nunez 2009, ABC score','https://pubmed.ncbi.nlm.nih.gov/19204506/']]});
+
+add({id:'aims65', title:'AIMS65 (upper GI bleeding)', cat:'Emergency medicine', desc:'In-hospital death risk in upper gastrointestinal bleeding, before endoscopy.',
+  fields:[{k:'a',label:'Albumin below 3.0 g/dL',t:'c'},{k:'i',label:'INR above 1.5',t:'c'},{k:'m',label:'Altered mental status',t:'c'},{k:'s',label:'Systolic blood pressure 90 mmHg or less',t:'c'},{k:'g',label:'Age above 65',t:'c'}],
+  calc:function(v){ var n=(v.a?1:0)+(v.i?1:0)+(v.m?1:0)+(v.s?1:0)+(v.g?1:0);
+    return {main:'AIMS65: '+n, lines:[n>=2?'2 or more: high risk.':'0 or 1: lower risk.'], note:'It predicts death better than the need for treatment. Use Glasgow-Blatchford to pick who can go home.'}; },
+  sources:[['Saltzman 2011, AIMS65','https://pubmed.ncbi.nlm.nih.gov/21907980/']]});
+
+add({id:'big', title:'BIG Score (pediatric trauma)', cat:'Emergency medicine', desc:'Death risk in injured children from base deficit, INR and GCS on arrival.',
+  fields:[{k:'bd',label:'Base deficit (positive number)',t:'n',unit:'mmol/L'},{k:'inr',label:'INR',t:'n',unit:''},{k:'g',label:'Glasgow Coma Scale (3 to 15)',t:'n',unit:''}],
+  calc:function(v){ if(!ok(v.bd,v.inr,v.g)||v.g<3||v.g>15||v.inr<=0) return null; var s=Math.max(v.bd,0)+2.5*v.inr+(15-v.g), p=100/(1+Math.exp(-(0.2*s-5.208)));
+    return {main:'BIG: '+r1(s), lines:['Predicted death risk: '+r1(p)+'%'], note:'Base deficit + 2.5 x INR + (15 - GCS). For children up to 18 years.'}; },
+  sources:[['Borgman 2011, BIG score (Pediatrics)','https://doi.org/10.1542/peds.2010-2439'],['BIG mortality equation','https://pmc.ncbi.nlm.nih.gov/articles/PMC5144525/']]});
+
+add({id:'crb65', title:'CRB-65 (pneumonia, no blood tests)', cat:'Emergency medicine', desc:'Severity of community-acquired pneumonia without a urea result.',
+  fields:[{k:'c',label:'New confusion',t:'c'},{k:'r',label:'Respiratory rate 30 or more',t:'c'},{k:'b',label:'Systolic BP below 90 or diastolic 60 or less',t:'c'},{k:'a',label:'Age 65 or older',t:'c'}],
+  calc:function(v){ var n=(v.c?1:0)+(v.r?1:0)+(v.b?1:0)+(v.a?1:0);
+    return {main:'CRB-65: '+n, lines:[n===0?'0: low risk. Home treatment is usually suitable.':n<=2?'1 to 2: intermediate risk. Consider hospital assessment.':'3 to 4: high risk. Urgent hospital admission.'], note:'Clinical judgment comes first: oxygen level, comorbidity and home support matter.'}; },
+  sources:[['Lim 2003, CURB-65 and CRB-65 (Thorax)','https://doi.org/10.1136/thorax.58.5.377'],['AHRQ pneumonia pamphlet','https://www.ahrq.gov/sites/default/files/wysiwyg/professionals/quality-patient-safety/quality-resources/tools/cap-toolkit/cap_pc-pamphlet.pdf']]});
+
+add({id:'dka-hhs', title:'DKA and HHS (diagnosis and severity)', cat:'Emergency medicine', desc:'Adult criteria from the 2024 international consensus. Enter what you have.',
+  fields:[{k:'gl',label:'Glucose',t:'n',unit:'mg/dL'},{k:'dm',label:'Known diabetes',t:'c'},{k:'kt',label:'Blood beta-hydroxybutyrate',t:'n',unit:'mmol/L'},{k:'ph',label:'pH',t:'n',unit:''},{k:'hc',label:'Bicarbonate',t:'n',unit:'mmol/L'},{k:'na',label:'Sodium',t:'n',unit:'mmol/L'},{k:'ur',label:'BUN (for total osmolality)',t:'n',unit:'mg/dL'},{k:'ms',label:'Mental status',t:'s',opts:[['Alert','0'],['Drowsy','1'],['Stupor or coma','2']]}],
+  calc:function(v){ var lines=[], main='';
+    var acid=(ok(v.ph)&&v.ph<7.3)||(ok(v.hc)&&v.hc<18);
+    var dka=(v.dm||(ok(v.gl)&&v.gl>=200))&&ok(v.kt)&&v.kt>=3&&acid;
+    var eff=ok(v.na,v.gl)?2*v.na+v.gl/18:NaN, tot=ok(eff,v.ur)?eff+v.ur/2.8:NaN;
+    if(dka){ var sev=0;
+      if(v.kt>6) sev=2;
+      if(ok(v.ph)){ if(v.ph<7.0) sev=Math.max(sev,2); else if(v.ph<=7.25) sev=Math.max(sev,1); }
+      if(ok(v.hc)){ if(v.hc<10) sev=Math.max(sev,2); else if(v.hc<15) sev=Math.max(sev,1); }
+      sev=Math.max(sev,+v.ms);
+      main='Meets DKA criteria: '+['mild','moderate','severe'][sev]; }
+    if(ok(v.gl,eff,v.kt,v.ph,v.hc)){
+      var hhs=v.gl>=600&&(eff>300||tot>320)&&v.kt<3&&v.ph>=7.3&&v.hc>=15;
+      if(hhs) main='Meets HHS criteria';
+      else if(dka&&(eff>300||tot>320)&&v.gl>=600) lines.push('Also hyperosmolar: consider mixed DKA and HHS.');
+    }
+    if(ok(eff)) lines.push('Effective osmolality (2 x Na + glucose/18): '+r0(eff)+' mOsm/kg');
+    if(ok(tot)) lines.push('Total osmolality (+ BUN/2.8): '+r0(tot)+' mOsm/kg');
+    if(!main){ if(!ok(v.kt)||!(ok(v.ph)||ok(v.hc))) main='Enter ketones and pH or bicarbonate'; else if(!ok(v.gl)&&!v.dm) main='Enter glucose or tick known diabetes'; else main='Does not meet the full criteria'; }
+    return {main:main, lines:lines, note:'DKA: glucose 200 or more or known diabetes, ketones 3.0 or more, and pH below 7.3 or bicarbonate below 18. HHS: glucose 600 or more, effective osmolality above 300 or total above 320, ketones below 3.0, pH 7.3 or more and bicarbonate 15 or more. Glucose can be near normal in DKA with SGLT2 inhibitors.'}; },
+  sources:[['Umpierrez 2024, hyperglycemic crises consensus','https://diabetesjournals.org/care/article/47/8/1257/156808/Hyperglycemic-Crises-in-Adults-With-Diabetes-A']]});
+
+add({id:'gbs', title:'Glasgow-Blatchford Score (upper GI bleeding)', cat:'Emergency medicine', desc:'Who needs intervention, and who can be managed as an outpatient.',
+  fields:[{k:'sex',label:'Sex',t:'s',opts:[['Male','m'],['Female','f']]},{k:'bun',label:'BUN',t:'n',unit:'mg/dL'},{k:'hb',label:'Hemoglobin',t:'n',unit:'g/dL'},{k:'bp',label:'Systolic blood pressure',t:'n',unit:'mmHg'},{k:'hr',label:'Heart rate 100 or more',t:'c'},{k:'me',label:'Melena',t:'c'},{k:'sy',label:'Syncope',t:'c'},{k:'li',label:'Liver disease',t:'c'},{k:'hf',label:'Heart failure',t:'c'}],
+  calc:function(v){ if(!ok(v.bun,v.hb,v.bp)) return null;
+    var u=v.bun>=70?6:v.bun>=28?4:v.bun>=22.4?3:v.bun>=18.2?2:0, h=v.hb;
+    var hb=v.sex==='f'?(h<10?6:h<12?1:0):(h<10?6:h<12?3:h<13?1:0);
+    var bp=v.bp<90?3:v.bp<100?2:v.bp<110?1:0;
+    var s=u+hb+bp+(v.hr?1:0)+(v.me?1:0)+(v.sy?2:0)+(v.li?2:0)+(v.hf?2:0);
+    return {main:'Blatchford: '+s, lines:[s<=1?'0 or 1: very low risk. Outpatient care can be considered.':'2 or more: needs assessment for admission and endoscopy.'], note:'Range 0 to 23. BUN cutoffs 18.2, 22.4, 28 and 70 mg/dL equal urea 6.5, 8, 10 and 25 mmol/L.'}; },
+  sources:[['Blatchford 2000 (Lancet)','https://www.thelancet.com/journals/lancet/article/PIIS0140-6736(00)02816-6/fulltext'],['Score table','https://pmc.ncbi.nlm.nih.gov/articles/PMC10027415/']]});
+
+var issValue=0;
+score({id:'iss', title:'Injury Severity Score (ISS)', cat:'Emergency medicine', desc:'Choose the worst Abbreviated Injury Scale (AIS) grade in each body region.', label:'ISS',
+  items:['Head and neck','Face','Chest','Abdomen and pelvic organs','Limbs and pelvic girdle','External (skin)'].map(function(n){ return {label:n, opts:[['No injury',0],['AIS 1, minor',1],['AIS 2, moderate',2],['AIS 3, serious',3],['AIS 4, severe',4],['AIS 5, critical',5],['AIS 6, untreatable',6]]}; }),
+  interpret:function(s,v){ var a=[0,1,2,3,4,5].map(function(i){ return +v['f'+i]||0; }).sort(function(x,y){ return y-x; }); var iss=a[0]===6?75:a[0]*a[0]+a[1]*a[1]+a[2]*a[2];
+    issValue=iss; return {lines:[(iss>15?'Above 15 is usually called major trauma. ':'')+'Range 0 to 75.','Squares of the three highest regions. Any AIS 6 gives 75.']}; }, fmt:function(){ return 'ISS: '+issValue; },
+  sources:[['ACI NSW, injury scoring','https://aci.health.nsw.gov.au/networks/trauma/data/injury-scoring'],['Baker ISS explained (BMJ)','https://www.bmj.com/content/bmj/301/6760/1090.full.pdf']]});
+
+add({id:'oakland', title:'Oakland Score (lower GI bleeding)', cat:'Emergency medicine', desc:'Who with lower gastrointestinal bleeding can safely go home.',
+  fields:[{k:'a',label:'Age',t:'n',unit:'years'},{k:'m',label:'Male',t:'c'},{k:'pa',label:'Previous admission with lower GI bleeding',t:'c'},{k:'dre',label:'Blood on rectal examination',t:'c'},{k:'hr',label:'Heart rate',t:'n',unit:'bpm'},{k:'bp',label:'Systolic blood pressure',t:'n',unit:'mmHg'},{k:'hb',label:'Hemoglobin',t:'n',unit:'g/dL'}],
+  calc:function(v){ if(!ok(v.a,v.hr,v.bp,v.hb)) return null; if(v.bp<50||v.hb<3.6) return {main:'Outside the score range', lines:['Treat as unstable.']};
+    var s=(v.a>=70?2:v.a>=40?1:0)+(v.m?1:0)+(v.pa?1:0)+(v.dre?1:0)+(v.hr>=110?3:v.hr>=90?2:v.hr>=70?1:0)+(v.bp>=160?0:v.bp>=130?2:v.bp>=120?3:v.bp>=90?4:5)+(v.hb>=16?0:v.hb>=13?4:v.hb>=11?8:v.hb>=9?13:v.hb>=7?17:22);
+    return {main:'Oakland: '+s, lines:[s<=8?'8 or less: likely safe for discharge and outpatient follow-up.':'Above 8: not in the safe-discharge group.'], note:'Only for stable patients without another reason to admit.'}; },
+  sources:[['Oakland 2019 BSG guideline (Gut)','https://gut.bmj.com/content/68/5/776'],['Score table (JAMA Netw Open)','https://jamanetwork.com/journals/jamanetworkopen/fullarticle/2767946']]});
+
+add({id:'psi', title:'Pneumonia Severity Index (PSI/PORT)', cat:'Emergency medicine', desc:'30-day death risk in adults with community-acquired pneumonia.',
+  fields:[{k:'a',label:'Age',t:'n',unit:'years'},{k:'f',label:'Female',t:'c'},{k:'nh',label:'Nursing home resident',t:'c'},{k:'ca',label:'Cancer',t:'c'},{k:'li',label:'Liver disease',t:'c'},{k:'hf',label:'Heart failure',t:'c'},{k:'cv',label:'Cerebrovascular disease',t:'c'},{k:'rd',label:'Kidney disease',t:'c'},
+    {k:'ms',label:'Altered mental status',t:'c'},{k:'rr',label:'Respiratory rate 30 or more',t:'c'},{k:'bp',label:'Systolic BP below 90',t:'c'},{k:'t',label:'Temperature below 35 or 40 °C and above',t:'c'},{k:'hr',label:'Heart rate 125 or more',t:'c'},
+    {k:'ph',label:'Arterial pH below 7.35',t:'c'},{k:'bun',label:'BUN 30 mg/dL or more',t:'c'},{k:'na',label:'Sodium below 130',t:'c'},{k:'gl',label:'Glucose 250 mg/dL or more',t:'c'},{k:'hct',label:'Hematocrit below 30%',t:'c'},{k:'o',label:'PaO2 below 60 mmHg or SpO2 below 90%',t:'c'},{k:'pe',label:'Pleural effusion',t:'c'}],
+  calc:function(v){ if(!ok(v.a)||v.a<18) return null;
+    var P={nh:10,ca:30,li:20,hf:10,cv:10,rd:10,ms:20,rr:20,bp:20,t:15,hr:10,ph:30,bun:20,na:20,gl:10,hct:10,o:10,pe:10}, s=v.a-(v.f?10:0);
+    for(var k in P) if(v[k]) s+=P[k];
+    var c=s<=70?'70 or less (class I or II), death risk below 1%: outpatient care is usual.':s<=90?'Class III (71 to 90), death risk below 5%: outpatient or short observation.':s<=130?'Class IV (91 to 130), death risk 5 to 15%: admit.':'Class V (above 130), death risk above 15%: admit.';
+    return {main:'PSI: '+r0(s)+' points', lines:[c], note:'Class I in the original rule is age 50 or under with no listed illness and normal vital signs and mental status. Low oxygen or poor home support can justify admission at any score.'}; },
+  sources:[['Fine 1997 (NEJM)','https://www.nejm.org/doi/full/10.1056/NEJM199701233360402'],['MSD Manual, PSI table','https://www.msdmanuals.com/professional/multimedia/table/risk-stratification-for-community-acquired-pneumonia-the-pneumonia-severity-index']]});
+
+add({id:'rts', title:'Revised Trauma Score (RTS)', cat:'Emergency medicine', desc:'Physiological trauma severity from GCS, blood pressure and breathing rate.',
+  fields:[{k:'g',label:'Glasgow Coma Scale (3 to 15)',t:'n',unit:''},{k:'bp',label:'Systolic blood pressure',t:'n',unit:'mmHg'},{k:'rr',label:'Respiratory rate',t:'n',unit:'per min'}],
+  calc:function(v){ if(!ok(v.g,v.bp,v.rr)||v.g<3||v.g>15||v.bp<0||v.rr<0) return null;
+    var g=Math.round(v.g), b=Math.round(v.bp), r=Math.round(v.rr);
+    var cg=g>=13?4:g>=9?3:g>=6?2:g>=4?1:0, cb=b>89?4:b>=76?3:b>=50?2:b>=1?1:0, cr=r===0?0:r<=5?1:r<=9?2:r<=29?4:3;
+    return {main:'RTS: '+(0.9368*cg+0.7326*cb+0.2908*cr).toFixed(2), lines:['Coded values: GCS '+cg+', pressure '+cb+', rate '+cr,'Triage sum (0 to 12): '+(cg+cb+cr)], note:'Weighted score runs from 0 to 7.84. Lower is worse.'}; },
+  sources:[['Champion 1989, Revised Trauma Score','https://pubmed.ncbi.nlm.nih.gov/2657085/'],['Coding table','https://rosap.ntl.bts.gov/view/dot/68311']]});
+
+add({id:'rockall', title:'Rockall Score (upper GI bleeding)', cat:'Emergency medicine', desc:'Death risk before and after endoscopy.',
+  fields:[{k:'a',label:'Age',t:'s',opts:[['Below 60','0'],['60 to 79','1'],['80 or older','2']]},{k:'s',label:'Shock',t:'s',opts:[['Pulse below 100 and systolic BP 100 or more','0'],['Pulse 100 or more, systolic BP 100 or more','1'],['Systolic BP below 100','2']]},
+    {k:'c',label:'Comorbidity',t:'s',opts:[['No major comorbidity','0'],['Heart failure, ischemic heart disease or other major illness','2'],['Kidney failure, liver failure or spread cancer','3']]},
+    {k:'d',label:'Endoscopy: diagnosis',t:'s',opts:[['Not done yet','x'],['Mallory-Weiss tear, or no lesion and no sign of bleeding','0'],['All other diagnoses','1'],['Upper GI cancer','2']]},
+    {k:'h',label:'Endoscopy: signs of recent bleeding',t:'s',opts:[['Not done yet','x'],['None, or dark spot only','0'],['Blood, adherent clot, visible or spurting vessel','2']]}],
+  calc:function(v){ var pre=(+v.a)+(+v.s)+(+v.c), lines=[];
+    if(v.d!=='x'&&v.h!=='x'){ var full=pre+(+v.d)+(+v.h); lines.push('Pre-endoscopy part: '+pre+' of 7'); lines.push(full<=2?'2 or less: low risk of rebleeding and death.':'3 or more: not low risk.'); return {main:'Full Rockall: '+full+' of 11', lines:lines}; }
+    return {main:'Pre-endoscopy Rockall: '+pre+' of 7', lines:[pre===0?'0: very low risk.':'Above 0: needs assessment and endoscopy.','Choose both endoscopy items for the full score.']}; },
+  sources:[['Rockall 1996 (Gut)','https://pmc.ncbi.nlm.nih.gov/articles/PMC1383057/'],['Score table','https://pmc.ncbi.nlm.nih.gov/articles/PMC4753192/']]});
+
+/* ---------- EMERGENCY MEDICINE, group 3 (checked against the linked sources, Dec 31 2026) ---------- */
+add({id:'apap', title:'Acetaminophen Overdose Nomogram and Acetylcysteine Dose', cat:'Emergency medicine', desc:'Single acute ingestion (taken over less than 24 hours) with the start time known. 2023 US/Canada consensus line.',
+  fields:[{k:'h',label:'Hours since ingestion started',t:'n',unit:'h'},{k:'c',label:'Blood acetaminophen level',t:'n',unit:'mcg/mL'},{k:'wt',label:'Weight (for the dose)',t:'n',unit:'kg'}],
+  calc:function(v){ var lines=[], main='';
+    if(ok(v.h,v.c)){ if(v.h<4) main='Too early: draw the level at 4 hours or later';
+      else if(v.h>24) main='The nomogram does not apply after 24 hours';
+      else { var line=150*Math.pow(2,-(v.h-4)/4); main=v.c>=line?'At or above the treatment line: give acetylcysteine':'Below the treatment line'; lines.push('Treatment line at '+r1(v.h)+' h: '+r1(line)+' mcg/mL'); } }
+    if(ok(v.wt)&&v.wt>=5&&main.indexOf('Below')!==0&&main.indexOf('Too early')!==0){ var w=Math.min(v.wt,100); if(!main) main='Acetylcysteine IV, 3-bag doses';
+      lines.push('IV acetylcysteine (3-bag label regimen): '+r0(150*w)+' mg over 1 hour, then '+r0(50*w)+' mg over 4 hours, then '+r0(100*w)+' mg over 16 hours'); }
+    if(!main) return null;
+    return {main:main, lines:lines, note:'Do not use for repeated ingestion over more than 24 hours or an unknown time. If the level cannot be back by 8 hours, start acetylcysteine. Weight is capped at 100 kg for the dose. Extended-release products and opioids or anticholinergics may need a repeat level. Call a poison center (US: 1-800-222-1222).'}; },
+  sources:[['Dart 2023, US/Canada consensus (JAMA Netw Open)','https://jamanetwork.com/journals/jamanetworkopen/fullarticle/2808062'],['Acetylcysteine injection label (FDA)','https://www.accessdata.fda.gov/drugsatfda_docs/label/2025/021539s021lbl.pdf']]});
+
+add({id:'cspine-ccr', title:'Canadian C-Spine Rule', cat:'Emergency medicine', desc:'Alert, stable adults (16 or older, GCS 15) with possible neck injury.',
+  fields:[{k:'a',label:'High risk: age 65 or older',t:'c'},{k:'m',label:'High risk: dangerous mechanism (fall from 3 ft or 5 stairs, axial load, crash above 100 km/h, rollover or ejection, motorized recreational vehicle, bicycle collision)',t:'c'},{k:'p',label:'High risk: paresthesias in the arms or legs',t:'c'},
+    {k:'l',label:'Low-risk factor present: simple rear-end crash, sitting in the ED, walked at any time, delayed neck pain, or no midline tenderness',t:'c'},{k:'r',label:'Can actively turn the head 45 degrees left and right',t:'c'}],
+  calc:function(v){ var m,l;
+    if(v.a||v.m||v.p){ m='Image the neck'; l='A high-risk factor is present.'; }
+    else if(!v.l){ m='Image the neck'; l='No low-risk factor, so do not test rotation.'; }
+    else if(!v.r){ m='Image the neck'; l='Cannot turn 45 degrees both ways (tick the last box if able).'; }
+    else { m='No imaging needed'; l='No high-risk factor, a low-risk factor, and can rotate.'; }
+    return {main:m, lines:[l], note:'A rear-end crash is not simple if the car was pushed into traffic, hit by a bus or large truck or a fast vehicle, or rolled over.'}; },
+  sources:[['Stiell 2001, Canadian C-Spine Rule (JAMA)','https://jamanetwork.com/journals/jama/fullarticle/194296'],['Stiell 2003 (NEJM)','https://www.nejm.org/doi/full/10.1056/NEJMoa031375']]});
+
+score({id:'gcs-peds', title:'Glasgow Coma Scale for Infants and Children', cat:'Emergency medicine', desc:'Modified GCS. Infant wording first, then child. Answer all three.', label:'GCS',
+  items:[
+    {label:'Eye opening', opts:[['Spontaneous',4],['To voice',3],['To pain only',2],['None',1]]},
+    {label:'Verbal response (infant / child)', opts:[['Coos and babbles / oriented',5],['Irritable cry / confused',4],['Cries to pain / inappropriate words',3],['Moans to pain / sounds only',2],['None',1]]},
+    {label:'Motor response (infant / child)', opts:[['Moves spontaneously / obeys commands',6],['Withdraws to touch / localizes pain',5],['Withdraws from pain',4],['Abnormal flexion',3],['Abnormal extension',2],['None',1]]}],
+  interpret:function(s,v){ var all=+v.f0&&+v.f1&&+v.f2; return {lines:[!all?'Answer all three.':'E'+v.f0+' V'+v.f1+' M'+v.f2+(s<=8?'. 8 or less: consider intubation.':s<=12?'. 12 or less suggests severe head injury.':'.')]}; },
+  sources:[['MSD Manual, modified GCS for infants and children','https://www.merckmanuals.com/professional/multimedia/table/modified-glasgow-coma-scale-for-infants-and-children']]});
+
+add({id:'lund-browder', title:'Lund-Browder Burn Area (children and adults)', cat:'Emergency medicine', desc:'Choose how much of each area is burned (front and back together). Do not count redness alone.',
+  fields:[{k:'age',label:'Age',t:'s',opts:[['Adult','5'],['Under 1 year','0'],['1 to 4 years','1'],['5 to 9 years','2'],['10 to 14 years','3'],['15 years','4']]}].concat(
+    ['Head','Neck','Front of trunk','Back of trunk','Right buttock','Left buttock','Genitals','Right upper arm','Left upper arm','Right forearm','Left forearm','Right hand','Left hand','Right thigh','Left thigh','Right lower leg','Left lower leg','Right foot','Left foot'].map(function(n,i){ return {k:'r'+i,label:n,t:'s',opts:[['None','0'],['A quarter','0.25'],['Half','0.5'],['Three quarters','0.75'],['All','1']]}; })),
+  calc:function(v){ var a=+v.age, head=[19,17,13,11,9,7][a], th=[5.5,6.5,8,8.5,9,9.5][a], lg=[5,5,5.5,6,6.5,7][a];
+    var w=[head,2,13,13,2.5,2.5,1,4,4,3,3,2.5,2.5,th,th,lg,lg,3.5,3.5], s=0;
+    w.forEach(function(x,i){ s+=x*(+v['r'+i]||0); });
+    return {main:'Burn area: '+r1(s)+'% of body surface', lines:['Head '+head+'%, each thigh '+th+'%, each lower leg '+lg+'% at this age'], note:'Use this figure in the Burn Fluid Resuscitation (Parkland) tool.'}; },
+  sources:[['REMM, Lund-Browder age table (HHS)','https://remm.hhs.gov/LundBrowder.pdf'],['Lund-Browder sheet (Perth Children\'s Hospital)','https://pch.health.wa.gov.au/-/media/Files/Hospitals/PCH/General-documents/Health-professionals/ED-Guidelines/Flowchart-PDF/Burns-Surface-Area-sheet-PCH.pdf']]});
+
+add({id:'ottawa-ankle', title:'Ottawa Ankle and Foot Rules', cat:'Emergency medicine', desc:'Need for X-ray after ankle or midfoot injury.',
+  fields:[{k:'mz',label:'Pain in the malleolar (ankle) zone',t:'c'},{k:'lm',label:'Bone tenderness at the back edge (lower 6 cm) or tip of the lateral malleolus',t:'c'},{k:'mm',label:'Bone tenderness at the back edge (lower 6 cm) or tip of the medial malleolus',t:'c'},
+    {k:'fz',label:'Pain in the midfoot zone',t:'c'},{k:'b5',label:'Bone tenderness at the base of the 5th metatarsal',t:'c'},{k:'nv',label:'Bone tenderness at the navicular',t:'c'},{k:'wb',label:'Cannot take 4 steps, both right after the injury and now',t:'c'}],
+  calc:function(v){ var an=v.mz&&(v.lm||v.mm||v.wb), ft=v.fz&&(v.b5||v.nv||v.wb);
+    return {main:!v.mz&&!v.fz?'Tick the painful zone':'Ankle X-ray: '+(an?'yes':'no')+'. Foot X-ray: '+(ft?'yes':'no'), lines:[], note:'Use clinical judgment if the exam is unreliable (intoxication, other painful injury, reduced sensation, gross swelling).'}; },
+  sources:[['Ottawa rules, Ottawa Hospital Research Institute','https://ohri.ca/en/topic-directory/clinical-decision-rules'],['Ottawa ankle and knee criteria','https://pmc.ncbi.nlm.nih.gov/articles/PMC4596220/']]});
+
+add({id:'ottawa-knee', title:'Ottawa Knee Rule', cat:'Emergency medicine', desc:'Need for X-ray after knee injury. Any one item means X-ray.',
+  fields:[{k:'a',label:'Age 55 or older',t:'c'},{k:'p',label:'Tenderness of the patella only (no other bone tenderness)',t:'c'},{k:'f',label:'Tenderness at the head of the fibula',t:'c'},{k:'x',label:'Cannot bend the knee to 90 degrees',t:'c'},{k:'w',label:'Cannot take 4 steps, both right after the injury and now',t:'c'}],
+  calc:function(v){ var y=v.a||v.p||v.f||v.x||v.w; return {main:y?'Knee X-ray: yes':'Knee X-ray: not needed by the rule', lines:[]}; },
+  sources:[['Ottawa rules, Ottawa Hospital Research Institute','https://ohri.ca/en/topic-directory/clinical-decision-rules'],['Ottawa ankle and knee criteria','https://pmc.ncbi.nlm.nih.gov/articles/PMC4596220/']]});
+
+add({id:'pecarn', title:'PECARN Head Injury Rule (children)', cat:'Emergency medicine', desc:'CT or not after minor head injury in a child (GCS 14 or 15, seen within 24 hours).',
+  fields:[{k:'age',label:'Age',t:'s',opts:[['Under 2 years','y'],['2 years or older','o']]},{k:'g',label:'GCS 14, or other altered mental status (agitation, sleepiness, repeated questions, slow response)',t:'c'},
+    {k:'sk',label:'Palpable skull fracture (under 2), or signs of basilar skull fracture (2 or older)',t:'c'},
+    {k:'he',label:'Under 2: scalp hematoma not on the forehead',t:'c'},{k:'lo',label:'Loss of consciousness (under 2: 5 seconds or more; 2 or older: any)',t:'c'},
+    {k:'me',label:'Severe mechanism (ejection, death of a passenger, rollover, pedestrian or cyclist without helmet hit by a vehicle, high-impact object, fall above 3 ft if under 2 or above 5 ft if older)',t:'c'},
+    {k:'na',label:'Under 2: not acting normally, per parent',t:'c'},{k:'vo',label:'2 or older: vomiting',t:'c'},{k:'ha',label:'2 or older: severe headache',t:'c'}],
+  calc:function(v){ var y=v.age==='y';
+    if(v.g||v.sk) return {main:'CT recommended', lines:['Risk of clinically important brain injury about '+(y?'4.4':'4.3')+'%']};
+    var n=(y?[v.he,v.lo,v.me,v.na]:[v.lo,v.vo,v.me,v.ha]).filter(Boolean).length;
+    if(n) return {main:'Observation or CT', lines:['Risk about 0.9%. CT is favored by several findings, worsening symptoms, age under 3 months, or clinician experience.']};
+    return {main:'CT not recommended', lines:['Very low risk ('+(y?'below 0.02%':'below 0.05%')+')']}; },
+  sources:[['Kuppermann 2009, PECARN (Lancet)','https://www.pecarn.org/studyDatasets/documents/Kuppermann_2009_The-Lancet_000.pdf']]});
+
+add({id:'rule-nines', title:'Rule of Nines (adult burn area)', cat:'Emergency medicine', desc:'Tick every area that is fully burned. Use Lund-Browder for children and partial areas. Do not count redness alone.',
+  fields:[['h','Head and neck (9%)'],['ra','Right arm (9%)'],['la','Left arm (9%)'],['ft','Front of trunk (18%)'],['bk','Back of trunk and buttocks (18%)'],['rl','Right leg (18%)'],['ll','Left leg (18%)'],['pe','Genitals and perineum (1%)']].map(function(x){ return {k:x[0],label:x[1],t:'c'}; }),
+  calc:function(v){ var w={h:9,ra:9,la:9,ft:18,bk:18,rl:18,ll:18,pe:1}, s=0; for(var k in w) if(v[k]) s+=w[k];
+    return {main:'Burn area: '+s+'% of body surface', lines:['The patient\'s palm with fingers is about 1%, useful for small patches.']}; },
+  sources:[['REMM, rule of nines (HHS)','https://remm.hhs.gov/LundBrowder.pdf'],['StatPearls, burn evaluation','https://www.ncbi.nlm.nih.gov/books/NBK430741/']]});
+
+add({id:'status-epi', title:'Status Epilepticus Drug Doses', cat:'Emergency medicine', desc:'Convulsive seizure lasting 5 minutes or more. Weight-based doses from the American Epilepsy Society guideline.',
+  fields:[{k:'wt',label:'Weight',t:'n',unit:'kg'}],
+  calc:function(v){ if(!ok(v.wt)||v.wt<=0) return null; var w=v.wt;
+    return {main:'First line: lorazepam '+r1(Math.min(0.1*w,4))+' mg IV (may repeat once)', lines:[
+      w>40?'Or midazolam 10 mg IM, single dose':w>=13?'Or midazolam 5 mg IM, single dose':'IM midazolam dose in this guideline starts at 13 kg',
+      'Or diazepam '+(0.15*w>=10?'10':r1(0.15*w)+' to '+r1(Math.min(0.2*w,10)))+' mg IV (may repeat once)',
+      'Second line, choose one: levetiracetam '+r0(Math.min(60*w,4500))+' mg IV',
+      'or fosphenytoin '+r0(Math.min(20*w,1500))+' mg PE IV',
+      'or valproate '+r0(Math.min(40*w,3000))+' mg IV'], note:'Check glucose, airway and breathing. Give the second-line drug if the seizure continues after two benzodiazepine doses. Valproate: avoid in pregnancy, liver disease and mitochondrial disease where possible. Local and product dosing may differ.'}; },
+  sources:[['American Epilepsy Society treatment chart (2016)','https://aesnet.org/docs/default-source/press-releases-assets/cse-treatment-chart-final_rerelease.pdf'],['NICE NG217, status epilepticus steps','https://www.nice.org.uk/guidance/ng217/chapter/7-treating-status-epilepticus-repeated-or-cluster-seizures-and-prolonged-seizures']]});
+
+var tashP=0;
+score({id:'tash', title:'TASH Score (massive transfusion)', cat:'Emergency medicine', desc:'Trauma Associated Severe Hemorrhage score. Answer every item.', label:'TASH score',
+  items:[
+    {label:'Hemoglobin (g/dL)', opts:[['12 or more',0],['11 to below 12',2],['10 to below 11',3],['9 to below 10',4],['7 to below 9',6],['Below 7',8]]},
+    {label:'Base excess (mmol/L)', opts:[['-2 or higher',0],['Below -2 to -6',1],['Below -6 to -10',3],['Below -10',4]]},
+    {label:'Systolic blood pressure (mmHg)', opts:[['120 or more',0],['100 to 119',1],['Below 100',4]]},
+    {label:'Heart rate above 120', pts:2},
+    {label:'Free fluid in the abdomen (FAST)', pts:3},
+    {label:'Fracture', opts:[['Neither below',0],['Open or dislocated femur fracture',3],['Clinically unstable pelvic fracture',6]]},
+    {label:'Male', pts:1}],
+  interpret:function(s){ tashP=100/(1+Math.exp(5.4-0.3*s)); return {lines:['Estimated probability of massive transfusion: '+r0(tashP)+'%','Range 0 to 28. Uses the 2011 updated equation.']}; },
+  sources:[['Yucel 2006, TASH score','https://pubmed.ncbi.nlm.nih.gov/16766965/'],['Maegele 2011, updated probability equation','https://onlinelibrary.wiley.com/doi/10.1111/j.1423-0410.2010.01387.x'],['Updated equation, open text','https://pmc.ncbi.nlm.nih.gov/articles/PMC3364090/']]});
+
+/* scales where a blank item would give a falsely low total: show nothing until every item is chosen */
+function needAll(id){ var c=C.filter(function(x){ return x.id===id; })[0], calc=c.calc;
+  c.fields.forEach(function(f,i){ f.k='q'+i; f.opts=[['Choose','']].concat(f.opts); });
+  c.calc=function(v){ var w={}; for(var i=0;i<c.fields.length;i++){ var x=v['q'+i]; if(x===''||x===undefined) return null; w['f'+i]=x; } return calc(w); }; }
+needAll('gcs-peds');
+
+/* ---------- PAIN, group 1 (checked against the linked sources, Dec 31 2026) ---------- */
+add({id:'budapest', title:'Budapest Criteria (complex regional pain syndrome)', cat:'Pain', desc:'Clinical diagnostic criteria. A symptom is what the patient reports; a sign is what you see at this visit.',
+  fields:[{k:'f0',label:'Continuing pain out of proportion to any inciting event',t:'c'},{k:'f1',label:'Symptom, sensory: hyperalgesia or allodynia',t:'c'},{k:'f2',label:'Symptom, vasomotor: temperature or skin color change or asymmetry',t:'c'},{k:'f3',label:'Symptom, sweating or edema: edema, sweating change or asymmetry',t:'c'},{k:'f4',label:'Symptom, motor or trophic: less range of motion, weakness, tremor, dystonia, or hair, nail or skin changes',t:'c'},{k:'f5',label:'Sign, sensory: hyperalgesia to pinprick or allodynia',t:'c'},{k:'f6',label:'Sign, vasomotor: temperature or skin color change or asymmetry',t:'c'},{k:'f7',label:'Sign, sweating or edema',t:'c'},{k:'f8',label:'Sign, motor or trophic',t:'c'},{k:'f9',label:'No other diagnosis explains it better',t:'c'}],
+  calc:function(v){ var n=function(a){ return a.filter(function(i){ return v['f'+i]; }).length; }, sy=n([1,2,3,4]), si=n([5,6,7,8]);
+    return {main:(v.f0&&sy>=3&&si>=2&&v.f9)?'Meets the clinical criteria':'Does not meet the criteria', lines:['Symptom categories: '+sy+' of 4 (needs 3)','Sign categories: '+si+' of 4 (needs 2)']}; },
+  sources:[['Harden 2022, CRPS guidelines, 5th edition','https://pmc.ncbi.nlm.nih.gov/articles/PMC9186375/']]});
+
+score({id:'cows', title:'Clinical Opiate Withdrawal Scale (COWS)', cat:'Pain', desc:'Opioid withdrawal severity. Score only what is due to withdrawal.', label:'COWS',
+  items:[
+    {label:'Resting pulse rate (after 1 minute sitting or lying)', opts:[['80 or below',0],['81 to 100',1],['101 to 120',2],['Above 120',4]]},
+    {label:'Sweating, past 30 minutes', opts:[['No chills or flushing',0],['Reports chills or flushing',1],['Flushed or moist face',2],['Beads of sweat on brow or face',3],['Sweat streaming off face',4]]},
+    {label:'Restlessness', opts:[['Able to sit still',0],['Reports difficulty, but can sit still',1],['Often shifting or moving limbs',3],['Cannot sit still more than a few seconds',5]]},
+    {label:'Pupil size', opts:[['Pinned or normal for room light',0],['Possibly larger than normal',1],['Moderately dilated',2],['Only the rim of the iris visible',5]]},
+    {label:'Bone or joint aches (new, from withdrawal)', opts:[['None',0],['Mild diffuse discomfort',1],['Severe diffuse aching',2],['Rubbing joints or muscles, cannot sit still',4]]},
+    {label:'Runny nose or tearing (not a cold or allergy)', opts:[['None',0],['Stuffy nose or moist eyes',1],['Nose running or tearing',2],['Constantly running, or tears down cheeks',4]]},
+    {label:'GI upset, past 30 minutes', opts:[['None',0],['Stomach cramps',1],['Nausea or loose stool',2],['Vomiting or diarrhea',3],['Several episodes of diarrhea or vomiting',5]]},
+    {label:'Tremor of outstretched hands', opts:[['None',0],['Felt but not seen',1],['Slight tremor seen',2],['Gross tremor or muscle twitching',4]]},
+    {label:'Yawning during assessment', opts:[['None',0],['Once or twice',1],['Three or more times',2],['Several times a minute',4]]},
+    {label:'Anxiety or irritability', opts:[['None',0],['Reports increasing anxiety or irritability',1],['Obviously irritable or anxious',2],['So much that assessment is difficult',4]]},
+    {label:'Gooseflesh skin', opts:[['Smooth',0],['Piloerection felt or hairs standing on arms',3],['Prominent piloerection',5]]}],
+  interpret:function(s){ return {lines:[s<5?'Below 5: below the mild withdrawal range.':s<=12?'5 to 12: mild.':s<=24?'13 to 24: moderate.':s<=36?'25 to 36: moderately severe.':'Above 36: severe.'], note:'From Wesson and Ling 2003. This version may be copied and used clinically.'}; },
+  sources:[['NIDA, Clinical Opiate Withdrawal Scale','https://nida.nih.gov/sites/default/files/ClinicalOpiateWithdrawalScale.pdf']]});
+
+add({id:'methadone-mme', title:'Methadone and Buprenorphine (morphine equivalents)', cat:'Pain', desc:'For adding up a daily opioid total. Not for switching to or from methadone or buprenorphine.',
+  fields:[{k:'d',label:'Oral methadone',t:'n',unit:'mg/day'},{k:'o',label:'Morphine equivalents from other opioids (optional)',t:'n',unit:'mg/day'}],
+  calc:function(v){ if(!ok(v.d)||v.d<0) return null; var m=v.d*4.7, l=['Methadone factor 4.7 (CDC 2022)'];
+    if(ok(v.o)) l.push('Total with other opioids: '+r0(m+v.o)+' MME per day');
+    l.push('Buprenorphine has no conversion factor in the CDC table: it is a partial agonist with a ceiling effect.');
+    return {main:'Methadone: '+r0(m)+' MME per day', lines:l, note:'Do not use this number to set a new dose. Methadone builds up over days, its potency changes with dose, and it prolongs the QT interval. Get specialist help to start or rotate.'}; },
+  sources:[['CDC 2022 opioid guideline, MME table','https://www.cdc.gov/mmwr/volumes/71/rr/rr7103a1.htm']]});
+
+add({id:'naloxone', title:'Naloxone Dose (opioid toxicity)', cat:'Pain', desc:'IV or IO doses to restore breathing. Ventilate first.',
+  fields:[{k:'who',label:'Patient',t:'s',opts:[['Adult','a'],['Child','c']]},{k:'wt',label:'Weight (needed for children)',t:'n',unit:'kg'}],
+  calc:function(v){ if(v.who==='a') return {main:'Start 0.4 mg IV (0.04 to 0.1 mg if opioid dependent)', lines:['Apnea or near-apnea: 1 to 2 mg IV','Repeat 0.1 to 0.4 mg IV until breathing is adequate','Intranasal or IM start for apnea: 2 mg'], note:'Aim for adequate breathing, not full waking. Watch at least 2 to 4 hours; long-acting opioids outlast naloxone and may need an infusion.'};
+    if(!ok(v.wt)||v.wt<=0) return null; var d=Math.min(0.1*v.wt,2);
+    return {main:r2(d)+' mg IV, IO, IM or SC', lines:['0.1 mg/kg, maximum 2 mg','Repeat every 2 to 3 minutes as needed'], note:'This is the emergency full reversal dose. For sedation or slow breathing from prescribed opioids, much smaller titrated doses are used.'}; },
+  sources:[['StatPearls, naloxone (adult)','https://www.ncbi.nlm.nih.gov/books/NBK441910/'],['AHA/Red Cross PALS, opioid toxicity (child)','https://guidelines.redcross.org/wp-content/uploads/2025/12/PALS-Pediatric-Suspected-or-Known-Opioid-Toxicity.pdf']]});
+
+add({id:'nrs', title:'Numeric Pain Rating Scale (0 to 10)', cat:'Pain', desc:'Ask: from 0 (no pain) to 10 (the worst pain you can imagine), what is your pain now?',
+  fields:[{k:'p',label:'Pain now',t:'s',opts:[0,1,2,3,4,5,6,7,8,9,10].map(function(i){ return [String(i),String(i)]; })}],
+  calc:function(v){ var p=+v.p; return {main:'Pain: '+p+' of 10', lines:[p===0?'No pain.':p<=3?'1 to 3: mild.':p<=6?'4 to 6: moderate.':'7 to 10: severe.'], note:'Cut-off points vary between studies. Also ask what the pain stops the patient from doing.'}; },
+  sources:[['Numeric rating scale, tool and instructions','https://geriatricpain.org/sites/geriatricpain.org/files/2023-12/Clinicians%20NRS%20Combined%20Instructions%20Plus%20Tool%20%282023%29.pdf']]});
+
+score({id:'painad', title:'PAINAD (pain in advanced dementia)', cat:'Pain', desc:'Watch the patient for 5 minutes, then score.', label:'PAINAD',
+  items:[
+    {label:'Breathing (independent of vocalization)', opts:[['Normal',0],['Occasional labored breathing, short period of hyperventilation',1],['Noisy labored breathing, long period of hyperventilation, Cheyne-Stokes',2]]},
+    {label:'Negative vocalization', opts:[['None',0],['Occasional moan or groan, low speech with a negative quality',1],['Repeated calling out, loud moaning or groaning, crying',2]]},
+    {label:'Facial expression', opts:[['Smiling or inexpressive',0],['Sad, frightened, frown',1],['Facial grimacing',2]]},
+    {label:'Body language', opts:[['Relaxed',0],['Tense, distressed pacing, fidgeting',1],['Rigid, fists clenched, knees pulled up, pulling or pushing away, striking out',2]]},
+    {label:'Consolability', opts:[['No need to console',0],['Distracted or reassured by voice or touch',1],['Unable to console, distract or reassure',2]]}],
+  interpret:function(s){ return {lines:[s===0?'No signs of pain.':s<=3?'1 to 3: mild.':s<=6?'4 to 6: moderate.':'7 to 10: severe.'], note:'These ranges are a suggested reading and are not validated. Follow the trend after treatment.'}; },
+  sources:[['PAINAD tool and instructions (Warden 2003)','https://geriatricpain.org/sites/geriatricpain.org/files/2025-10/PAINAD-Combined-Tool-and-Instructions-2025.pdf']]});
+
+add({id:'peg', title:'PEG Scale (chronic pain follow-up)', cat:'Pain', desc:'Three questions about the past week, each 0 to 10.',
+  fields:['Pain on average','How much pain interfered with enjoyment of life','How much pain interfered with general activity'].map(function(n,i){ return {k:'q'+i,label:n,t:'n',unit:'0 to 10'}; }),
+  calc:function(v){ var a=[v.q0,v.q1,v.q2]; if(!ok(a[0],a[1],a[2])||a.some(function(x){ return x<0||x>10; })) return null;
+    return {main:'PEG: '+r1((a[0]+a[1]+a[2])/3)+' of 10', lines:['Average of the three answers. Higher is worse.'], note:'Use it to follow change over time.'}; },
+  sources:[['Krebs 2009, PEG scale','https://pmc.ncbi.nlm.nih.gov/articles/PMC2686775/']]});
+
+/* ---------- FORMULAS: heart and circulation (checked against the linked sources, Dec 31 2026) ---------- */
+add({id:'ava', title:'Aortic Valve Area (continuity equation)', cat:'Critical care', desc:'Echo valve area from LVOT and aortic valve flow.',
+  fields:[{k:'d',label:'LVOT diameter',t:'n',unit:'cm'},{k:'v1',label:'LVOT VTI',t:'n',unit:'cm'},{k:'v2',label:'Aortic valve VTI',t:'n',unit:'cm'},{k:'bsa',label:'BSA (optional)',t:'n',unit:'m2'}],
+  calc:function(v){ if(!ok(v.d,v.v1,v.v2)||v.v2<=0||v.d<=0) return null; var a=Math.PI*Math.pow(v.d/2,2)*v.v1/v.v2, l=['LVOT area x LVOT VTI / aortic VTI'];
+    if(ok(v.bsa)&&v.bsa>0) l.push('Indexed: '+r2(a/v.bsa)+' cm2/m2');
+    l.push(a<=1?'1.0 cm2 or less: in the severe range.':'Above 1.0 cm2.');
+    return {main:'Valve area: '+r2(a)+' cm2', lines:l, note:'Severe stenosis: peak velocity 4 m/s or more, or mean gradient 40 mmHg or more; area is typically 1.0 cm2 or less (indexed 0.6). In low flow states the numbers can disagree. A small error in LVOT diameter is squared.'}; },
+  sources:[['ACC/AHA 2020 valve disease guideline','https://www.ahajournals.org/doi/full/10.1161/CIR.0000000000000923']]});
+
+add({id:'cardiac-work', title:'Cardiac Work Index (left and right)', cat:'Critical care', desc:'From pulmonary artery catheter or other monitor values.',
+  fields:[{k:'ci',label:'Cardiac index',t:'n',unit:'L/min/m2'},{k:'map',label:'Mean arterial pressure',t:'n',unit:'mmHg'},{k:'mpap',label:'Mean pulmonary artery pressure',t:'n',unit:'mmHg'}],
+  calc:function(v){ if(!ok(v.ci)) return null; var l=[];
+    if(ok(v.map)) l.push('Left (LCWI): '+r2(v.ci*v.map*0.0136)+' kg-m/m2 per min (usual 3.4 to 4.2)');
+    if(ok(v.mpap)) l.push('Right (RCWI): '+r2(v.ci*v.mpap*0.0136)+' kg-m/m2 per min (usual 0.4 to 0.66)');
+    if(!l.length) return null; return {main:l[0], lines:l.slice(1), note:'CI x mean pressure x 0.0136. Some versions subtract the filling pressure first and give lower values.'}; },
+  sources:[['Hemodynamic formulas and normal values','https://thoracickey.com/cardiac-output-measurement/']]});
+
+add({id:'fick', title:'Fick Cardiac Output and Qp/Qs Shunt', cat:'Critical care', desc:'Catheter calculations from oxygen saturations. Uses an assumed oxygen consumption.',
+  fields:[{k:'bsa',label:'BSA',t:'n',unit:'m2'},{k:'age',label:'Age',t:'n',unit:'years'},{k:'hb',label:'Hemoglobin',t:'n',unit:'g/dL'},{k:'sa',label:'Arterial saturation',t:'n',unit:'%'},{k:'sv',label:'Mixed venous saturation (before any shunt)',t:'n',unit:'%'},{k:'svc',label:'Or SVC saturation',t:'n',unit:'%'},{k:'ivc',label:'and IVC saturation',t:'n',unit:'%'},{k:'pa',label:'Pulmonary artery saturation (for shunt)',t:'n',unit:'%'},{k:'pv',label:'Pulmonary vein saturation (for shunt)',t:'n',unit:'%'}],
+  calc:function(v){ var mv=ok(v.sv)?v.sv:ok(v.svc,v.ivc)?(3*v.svc+v.ivc)/4:NaN, l=[], main='';
+    if(ok(v.bsa,v.hb,v.sa,mv)&&v.sa>mv&&v.hb>0){ var vo2=(ok(v.age)&&v.age>=70?110:125)*v.bsa, q=vo2/(13.4*v.hb*(v.sa-mv)/100);
+      main='Fick cardiac output: '+r2(q)+' L/min'; l.push('Cardiac index: '+r2(q/v.bsa)+' L/min/m2'); l.push('Assumed VO2: '+r0(vo2)+' mL/min'); }
+    if(ok(v.sa,mv,v.pa,v.pv)&&v.pv>v.pa){ var r=(v.sa-mv)/(v.pv-v.pa), t='Qp/Qs: '+r2(r)+(r>2?' (large left-to-right shunt)':r>=1.5?' (moderate left-to-right shunt)':r>1.05?' (small left-to-right shunt)':r<0.95?' (net right-to-left shunt)':' (no significant net shunt)'); if(main) l.push(t); else main=t; }
+    if(!main) return null; if(ok(v.svc,v.ivc)&&!ok(v.sv)) l.push('Mixed venous estimate (3 x SVC + IVC) / 4: '+r1(mv)+'%');
+    return {main:main, lines:l, note:'With a shunt, the output above is systemic flow. VO2 is assumed at 125 mL/min/m2 (110 from age 70), which can be far off in sick patients. Dissolved oxygen is ignored.'}; },
+  sources:[['StatPearls, Fick principle','https://www.ncbi.nlm.nih.gov/books/NBK606091/'],['Shunt formula and mixed venous estimate','https://pmc.ncbi.nlm.nih.gov/articles/PMC11657409/'],['Shunt size (JACC Intv)','https://www.jacc.org/doi/10.1016/j.jcin.2021.12.020']]});
+
+add({id:'pisa', title:'Regurgitant Orifice Area by PISA (mitral or aortic)', cat:'Critical care', desc:'Proximal isovelocity surface area method.',
+  fields:[{k:'w',label:'Valve',t:'s',opts:[['Mitral regurgitation','m'],['Aortic regurgitation','a']]},{k:'r',label:'PISA radius',t:'n',unit:'cm'},{k:'va',label:'Aliasing velocity',t:'n',unit:'cm/s'},{k:'vm',label:'Peak regurgitant velocity',t:'n',unit:'cm/s'},{k:'vti',label:'Regurgitant VTI (for volume)',t:'n',unit:'cm'}],
+  calc:function(v){ if(!ok(v.r,v.va,v.vm)||v.vm<=0) return null; var flow=2*Math.PI*v.r*v.r*v.va, e=flow/v.vm, cut=v.w==='m'?0.4:0.3, l=['Flow rate: '+r0(flow)+' mL/s'];
+    if(ok(v.vti)){ var rv=e*v.vti; l.push('Regurgitant volume: '+r0(rv)+' mL'+(rv>=60?' (severe range)':'')); }
+    l.push(e>=cut?'Orifice '+cut+' cm2 or more: severe range.':'Below the severe orifice cutoff of '+cut+' cm2.');
+    return {main:'Regurgitant orifice: '+r2(e)+' cm2', lines:l, note:'Severe: mitral (primary) orifice 0.40 cm2 or more, aortic 0.30 or more; volume 60 mL or more. Less reliable with eccentric or multiple jets. Judge with the other echo signs.'}; },
+  sources:[['ACC/AHA 2020 valve disease guideline','https://www.ahajournals.org/doi/full/10.1161/CIR.0000000000000923']]});
+
+add({id:'rpp', title:'Rate-Pressure Product', cat:'Critical care', desc:'A simple index of heart muscle oxygen demand.',
+  fields:[{k:'hr',label:'Heart rate',t:'n',unit:'bpm'},{k:'s',label:'Systolic blood pressure',t:'n',unit:'mmHg'}],
+  calc:function(v){ if(!ok(v.hr,v.s)) return null; return {main:'RPP: '+r0(v.hr*v.s), lines:['Heart rate x systolic pressure'], note:'Follows myocardial oxygen consumption. The ischemia threshold differs between patients, so compare with the patient\'s own values.'}; },
+  sources:[['Gobel 1978, rate-pressure product (Circulation)','https://pubmed.ncbi.nlm.nih.gov/624164/']]});
+
+add({id:'shock-variants', title:'Shock Index: Modified, Diastolic and Age', cat:'Critical care', desc:'Variants of the shock index.',
+  fields:[{k:'hr',label:'Heart rate',t:'n',unit:'bpm'},{k:'s',label:'Systolic blood pressure',t:'n',unit:'mmHg'},{k:'d',label:'Diastolic blood pressure',t:'n',unit:'mmHg'},{k:'a',label:'Age',t:'n',unit:'years'}],
+  calc:function(v){ if(!ok(v.hr)) return null; var l=[];
+    if(ok(v.s,v.d)&&v.d>0) l.push('Modified (HR / MAP): '+r2(v.hr/((v.s+2*v.d)/3)));
+    if(ok(v.d)&&v.d>0) l.push('Diastolic (HR / DBP): '+r2(v.hr/v.d));
+    if(ok(v.a,v.s)&&v.s>0) l.push('Age (age x HR / SBP): '+r1(v.a*v.hr/v.s));
+    if(!l.length) return null; return {main:l[0], lines:l.slice(1), note:'Higher values suggest more risk. Cutoffs differ between studies (for example modified 1.3, age 50).'}; },
+  sources:[['Definitions of the shock indices','https://pmc.ncbi.nlm.nih.gov/articles/PMC10931483/'],['Thresholds studied','https://pmc.ncbi.nlm.nih.gov/articles/PMC10562169/']]});
+
+add({id:'tapse-pasp', title:'TAPSE/PASP Ratio (right ventricle coupling)', cat:'Critical care', desc:'How well the right ventricle copes with its afterload.',
+  fields:[{k:'t',label:'TAPSE',t:'n',unit:'mm'},{k:'p',label:'PA systolic pressure',t:'n',unit:'mmHg'}],
+  calc:function(v){ if(!ok(v.t,v.p)||v.p<=0) return null; var x=v.t/v.p;
+    return {main:'TAPSE/PASP: '+r2(x)+' mm/mmHg', lines:[x<0.36?'Below 0.36: suggests right ventricle and artery uncoupling.':'0.36 or above.','In pulmonary arterial hypertension (ESC/ERS 2022 risk): above 0.32 low, 0.19 to 0.32 intermediate, below 0.19 high.'], note:'Cutoffs depend on the population studied.'}; },
+  sources:[['ESC/ERS 2022 pulmonary hypertension guideline','https://academic.oup.com/eurheartj/article/43/38/3618/6673929'],['Meta-analysis, cutoff 0.36','https://pmc.ncbi.nlm.nih.gov/articles/PMC10904417/']]});
+
+add({id:'tei-fs', title:'Tei Index and Fractional Shortening', cat:'Critical care', desc:'Two echo measures of ventricular function.',
+  fields:[{k:'side',label:'Tei index for',t:'s',opts:[['Left ventricle','l'],['Right ventricle, pulsed Doppler','rp'],['Right ventricle, tissue Doppler','rt']]},{k:'ict',label:'Isovolumic contraction time',t:'n',unit:'ms'},{k:'irt',label:'Isovolumic relaxation time',t:'n',unit:'ms'},{k:'et',label:'Ejection time',t:'n',unit:'ms'},{k:'dd',label:'LV end-diastolic diameter (for shortening)',t:'n',unit:'mm'},{k:'ds',label:'LV end-systolic diameter',t:'n',unit:'mm'}],
+  calc:function(v){ var l=[];
+    if(ok(v.ict,v.irt,v.et)&&v.et>0){ var x=(v.ict+v.irt)/v.et; l.push('Tei index: '+r2(x)+(v.side==='l'?' (normal about 0.39 +/- 0.05)':v.side==='rp'?(x>0.43?' (above 0.43: abnormal)':' (not above 0.43)'):(x>0.54?' (above 0.54: abnormal)':' (not above 0.54)'))); }
+    if(ok(v.dd,v.ds)&&v.dd>0&&v.ds<=v.dd){ var f=100*(v.dd-v.ds)/v.dd; l.push('Fractional shortening: '+r0(f)+'%'+(f<25?' (below 25%: reduced)':' (usual 25 to 45%)')); }
+    if(!l.length) return null; return {main:l[0], lines:l.slice(1), note:'Fractional shortening misleads with regional wall motion problems; use ejection fraction for global function.'}; },
+  sources:[['Tei 1995, left ventricle','https://pubmed.ncbi.nlm.nih.gov/8558414/'],['ASE 2015 chamber quantification (right ventricle)','https://asecho.org/wp-content/uploads/2016/02/2015_ChamberQuantificationREV.pdf'],['StatPearls, fractional shortening','https://www.ncbi.nlm.nih.gov/sites/books/NBK459131/']]});
+
+add({id:'vis', title:'Vasoactive-Inotropic Score and Norepinephrine Equivalent', cat:'Critical care', desc:'Total vasopressor and inotrope support. Leave unused drugs empty.',
+  fields:[{k:'ne',label:'Norepinephrine (base)',t:'n',unit:'mcg/kg/min'},{k:'ep',label:'Epinephrine',t:'n',unit:'mcg/kg/min'},{k:'da',label:'Dopamine',t:'n',unit:'mcg/kg/min'},{k:'db',label:'Dobutamine',t:'n',unit:'mcg/kg/min'},{k:'mil',label:'Milrinone',t:'n',unit:'mcg/kg/min'},{k:'vp',label:'Vasopressin',t:'n',unit:'units/min'},{k:'pe',label:'Phenylephrine',t:'n',unit:'mcg/kg/min'},{k:'at',label:'Angiotensin II',t:'n',unit:'ng/kg/min'},{k:'wt',label:'Weight (needed for vasopressin in VIS)',t:'n',unit:'kg'}],
+  calc:function(v){ var z=function(x){ return ok(x)&&x>0?x:0; };
+    if(![v.ne,v.ep,v.da,v.db,v.mil,v.vp,v.pe,v.at].some(function(x){ return ok(x); })) return null;
+    var nee=z(v.ne)+z(v.ep)+z(v.pe)/10+z(v.da)/100+2.5*z(v.vp)+10*z(v.at)/1000, l=[];
+    var needW=z(v.vp)>0&&!(ok(v.wt)&&v.wt>0);
+    var vis=z(v.da)+z(v.db)+100*z(v.ep)+10*z(v.mil)+100*z(v.ne)+(needW?0:z(v.vp)>0?10000*z(v.vp)/v.wt:0);
+    l.push('Norepinephrine equivalent: '+(Math.round(nee*1000)/1000)+' mcg/kg/min');
+    return {main:needW?'Enter weight for the VIS':'VIS: '+r1(vis), lines:l, note:'VIS = dopamine + dobutamine + 100 x epinephrine + 100 x norepinephrine + 10 x milrinone + 10,000 x vasopressin (units/kg/min). Equivalent = norepinephrine + epinephrine + phenylephrine/10 + dopamine/100 + 2.5 x vasopressin (units/min) + 10 x angiotensin II (mcg/kg/min). Conversion ratios are approximate.'}; },
+  sources:[['Gaies VIS, formula','https://pmc.ncbi.nlm.nih.gov/articles/PMC4195195/'],['Norepinephrine equivalent (Critical Care 2023)','https://link.springer.com/article/10.1186/s13054-023-04322-y']]});
+
+/* ---------- FORMULAS: breathing, brain, kidney and perfusion (checked against the linked sources, Dec 31 2026) ---------- */
+add({id:'perfusion-pressures', title:'Perfusion Pressures (cerebral, abdominal, spinal cord)', cat:'Critical care', desc:'MAP minus the pressure around the organ.',
+  fields:[{k:'map',label:'Mean arterial pressure',t:'n',unit:'mmHg'},{k:'icp',label:'Intracranial pressure',t:'n',unit:'mmHg'},{k:'iap',label:'Intra-abdominal pressure',t:'n',unit:'mmHg'},{k:'csf',label:'CSF (lumbar drain) pressure',t:'n',unit:'mmHg'}],
+  calc:function(v){ if(!ok(v.map)) return null; var l=[];
+    if(ok(v.icp)) l.push('Cerebral (MAP - ICP): '+r0(v.map-v.icp)+' mmHg (adult brain trauma target 60 to 70)');
+    if(ok(v.iap)) l.push('Abdominal (MAP - IAP): '+r0(v.map-v.iap)+' mmHg'+(v.iap>=12?' (IAP 12 or more is intra-abdominal hypertension)':''));
+    if(ok(v.csf)) l.push('Spinal cord (MAP - CSF pressure): '+r0(v.map-v.csf)+' mmHg');
+    if(!l.length) return null; return {main:l[0], lines:l.slice(1), note:'Zero the pressures at matching reference levels. For cerebral perfusion the MAP is often referenced at the ear. Spinal cord targets depend on the operation and local protocol. CPP in the hemodynamic tool means coronary perfusion pressure.'}; },
+  sources:[['Brain Trauma Foundation targets, review','https://pmc.ncbi.nlm.nih.gov/articles/PMC11377672/'],['WSACS intra-abdominal pressure definitions','https://www.wsacs.org/wp-content/uploads/2021/04/ICM_2006_consensus_part_I.pdf'],['Spinal cord perfusion (BJA Education)','https://www.bjaed.org/article/S2058-5349(19)30007-1/fulltext']]});
+
+add({id:'vent-ratio', title:'Ventilatory Ratio and Dead Space Fraction', cat:'Critical care', desc:'How well the lungs clear carbon dioxide.',
+  fields:[{k:'mv',label:'Minute ventilation',t:'n',unit:'L/min'},{k:'pa',label:'PaCO2',t:'n',unit:'mmHg'},{k:'pbw',label:'Predicted body weight',t:'n',unit:'kg'},{k:'pe',label:'Mixed expired CO2, PeCO2 (optional)',t:'n',unit:'mmHg'}],
+  calc:function(v){ if(!ok(v.pa)||v.pa<=0) return null; var l=[];
+    if(ok(v.mv,v.pbw)&&v.pbw>0) l.push('Ventilatory ratio: '+r2(v.mv*1000*v.pa/(v.pbw*100*37.5))+' (about 1 is normal; higher means worse CO2 clearance)');
+    if(ok(v.pe)&&v.pe>0&&v.pe<=v.pa) l.push('Dead space fraction, Enghoff: '+r2((v.pa-v.pe)/v.pa));
+    if(!l.length) return null; return {main:l[0], lines:l.slice(1), note:'PeCO2 is mixed expired CO2 from volumetric capnography, not end-tidal. The Enghoff value also rises with shunt.'}; },
+  sources:[['Sinha 2019, ventilatory ratio','https://pmc.ncbi.nlm.nih.gov/articles/PMC6363976/']]});
+
+add({id:'osi', title:'Oxygenation Index and Oxygen Saturation Index', cat:'Critical care', desc:'Oxygenation adjusted for ventilator pressure. OSI needs no blood gas.',
+  fields:[{k:'f',label:'FiO2 (percent, 21 to 100)',t:'n',unit:'%'},{k:'m',label:'Mean airway pressure',t:'n',unit:'cmH2O'},{k:'s',label:'SpO2 (for OSI, 97 or below)',t:'n',unit:'%'},{k:'p',label:'PaO2 (for OI)',t:'n',unit:'mmHg'}],
+  calc:function(v){ if(!ok(v.f,v.m)||v.f<21||v.f>100) return null; var l=[];
+    var band=function(x,a,b,c){ return x<a?'below the pediatric ARDS range':x<b?'mild pediatric ARDS range':x<c?'moderate pediatric ARDS range':'severe pediatric ARDS range'; };
+    if(ok(v.p)&&v.p>0){ var oi=v.f*v.m/v.p; l.push('OI: '+r1(oi)+' ('+band(oi,4,8,16)+')'); }
+    if(ok(v.s)&&v.s>0){ if(v.s>97) l.push('OSI: not valid with SpO2 above 97%. Lower FiO2 first.'); else { var o=v.f*v.m/v.s; l.push('OSI: '+r1(o)+' ('+band(o,5,7.5,12.3)+')'); } }
+    if(!l.length) return null; return {main:l[0], lines:l.slice(1), note:'FiO2 as a fraction x mean airway pressure x 100 / SpO2 or PaO2. Severity bands are the PALICC-2 bands for invasively ventilated children, not adult Berlin or global ARDS grades.'}; },
+  sources:[['PALICC-2 bands (Lancet Respir Med 2023)','https://www.thelancet.com/journals/lanres/article/PIIS2213-2600(22)00483-0/fulltext']]});
+
+add({id:'transpulmonary', title:'Transpulmonary Pressure (esophageal balloon)', cat:'Critical care', desc:'Pressure across the lung, measured during inspiratory and expiratory holds.',
+  fields:[{k:'pp',label:'Plateau pressure',t:'n',unit:'cmH2O'},{k:'ei',label:'Esophageal pressure at end inspiration',t:'n',unit:'cmH2O'},{k:'pe',label:'Total PEEP',t:'n',unit:'cmH2O'},{k:'ee',label:'Esophageal pressure at end expiration',t:'n',unit:'cmH2O'}],
+  calc:function(v){ var l=[];
+    if(ok(v.pp,v.ei)) l.push('End-inspiratory: '+r1(v.pp-v.ei)+' cmH2O'+(v.pp-v.ei>=25?' (25 or more: high)':''));
+    if(ok(v.pe,v.ee)){ var x=v.pe-v.ee; l.push('End-expiratory: '+r1(x)+' cmH2O'+(x<0?' (negative: lung tends to collapse)':x>10?' (above 10)':' (within 0 to 10)')); }
+    if(ok(v.pp,v.ei,v.pe,v.ee)) l.push('Transpulmonary driving pressure: '+r1((v.pp-v.ei)-(v.pe-v.ee))+' cmH2O (10 to 12 or less may be acceptable)');
+    if(!l.length) return null; return {main:l[0], lines:l.slice(1), note:'EPVent protocol: end-expiratory 0 to 10, end-inspiratory below 25 cmH2O. Stress index is read from the ventilator pressure-time curve at constant flow and cannot be calculated here; 0.9 to 1.1 is the usual target.'}; },
+  sources:[['Talmor 2008, EPVent (NEJM)','https://www.nejm.org/doi/full/10.1056/NEJMoa0708638'],['Partitioned respiratory mechanics, review','https://pmc.ncbi.nlm.nih.gov/articles/PMC11127359/'],['Stress index','https://pmc.ncbi.nlm.nih.gov/articles/PMC5239989/']]});
+
+add({id:'dtf', title:'Diaphragm Thickening Fraction', cat:'Critical care', desc:'Ultrasound measure of diaphragm work, used during weaning.',
+  fields:[{k:'i',label:'Thickness at end inspiration',t:'n',unit:'mm'},{k:'e',label:'Thickness at end expiration',t:'n',unit:'mm'}],
+  calc:function(v){ if(!ok(v.i,v.e)||v.e<=0||v.i<v.e) return null; var x=100*(v.i-v.e)/v.e;
+    return {main:'Thickening fraction: '+r0(x)+'%', lines:[x>=30?'30% or more: favors successful weaning.':x<20?'Below 20%: suggests severe weakness or paralysis.':'20 to 29%: weaning less likely to succeed.'], note:'(inspiration - expiration) / expiration. Measure in the zone of apposition, average several breaths, during spontaneous breathing.'}; },
+  sources:[['DiNino 2014 (Thorax)','https://thorax.bmj.com/content/69/5/431'],['Diaphragm ultrasound review','https://link.springer.com/article/10.1007/s13665-025-00399-8']]});
+
+score({id:'lus', title:'Lung Ultrasound Score (12 regions)', cat:'Critical care', desc:'Score the worst finding in each region. Six regions per side.', label:'Lung ultrasound score',
+  items:['Right front upper','Right front lower','Right side upper','Right side lower','Right back upper','Right back lower','Left front upper','Left front lower','Left side upper','Left side lower','Left back upper','Left back lower'].map(function(n){ return {label:n, opts:[['0: A-lines, or up to 2 B-lines',0],['1: 3 or more separate B-lines',1],['2: coalescent B-lines',2],['3: consolidation',3]]}; }),
+  interpret:function(){ return {lines:['0 to 36. Higher means less aerated lung.'], note:'Most useful to follow change. Answer all 12.'}; },
+  sources:[['Lung ultrasound score, review','https://pmc.ncbi.nlm.nih.gov/articles/PMC7205011/'],['Bouhemad 2015 (Anesthesiology)','https://www.the-grip.org/wp-content/uploads/2015/02/2015-Bouhemad-Mongodi-Ultrasound-for-lung-monitoring-of-ventilated-patients-ANESTHESIOLOGY.pdf']]});
+
+add({id:'vexus', title:'VExUS Grade (venous congestion)', cat:'Critical care', desc:'Ultrasound of the inferior vena cava, hepatic, portal and kidney veins.',
+  fields:[{k:'i',label:'IVC diameter',t:'s',opts:[['Below 2 cm','0'],['2 cm or more','1']]},
+    {k:'h',label:'Hepatic vein',t:'s',opts:[['Normal (S larger than D)','0'],['Mild (S smaller than D)','1'],['Severe (S reversed)','2']]},
+    {k:'p',label:'Portal vein pulsatility',t:'s',opts:[['Below 30%','0'],['30 to 49%','1'],['50% or more','2']]},
+    {k:'r',label:'Kidney vein',t:'s',opts:[['Continuous','0'],['Interrupted, systole and diastole','1'],['Flow in diastole only','2']]}],
+  calc:function(v){ var sev=[v.h,v.p,v.r].filter(function(x){ return x==='2'; }).length, g=v.i==='0'?0:sev>=2?3:sev===1?2:1;
+    return {main:'VExUS grade '+g, lines:[['No congestion (small IVC).','Mild congestion.','Moderate congestion.','Severe congestion.'][g]], note:'Liver disease, pregnancy, athletes and heart rhythm can distort the waveforms.'}; },
+  sources:[['Beaubien-Souligny 2020, VExUS','https://pmc.ncbi.nlm.nih.gov/articles/PMC7142196/'],['VExUS how-to (Ultrasound J 2024)','https://link.springer.com/article/10.1186/s13089-024-00396-z']]});
+
+add({id:'rri', title:'Renal Resistive Index', cat:'Critical care', desc:'Doppler of the intrarenal arteries.',
+  fields:[{k:'s',label:'Peak systolic velocity',t:'n',unit:'cm/s'},{k:'d',label:'End-diastolic velocity',t:'n',unit:'cm/s'}],
+  calc:function(v){ if(!ok(v.s,v.d)||v.s<=0||v.d>v.s) return null; var x=(v.s-v.d)/v.s;
+    return {main:'Resistive index: '+r2(x), lines:[x>0.7?'Above 0.70: raised for an adult.':'0.70 or below: within the usual adult limit.'], note:'Higher in young children and the elderly. Heart rate, pulse pressure and vascular disease change it.'}; },
+  sources:[['Tublin 2003, renal resistive index (AJR)','https://www.ajronline.org/doi/full/10.2214/ajr.180.4.1800885'],['Review','https://pmc.ncbi.nlm.nih.gov/articles/PMC3868026/']]});
+
+add({id:'tcd', title:'Transcranial Doppler (pulsatility index, Lindegaard ratio)', cat:'Critical care', desc:'Brain blood flow and vasospasm.',
+  fields:[{k:'s',label:'MCA peak systolic velocity',t:'n',unit:'cm/s'},{k:'d',label:'MCA end-diastolic velocity',t:'n',unit:'cm/s'},{k:'m',label:'MCA mean velocity',t:'n',unit:'cm/s'},{k:'i',label:'Neck internal carotid mean velocity',t:'n',unit:'cm/s'}],
+  calc:function(v){ var l=[];
+    if(ok(v.s,v.d,v.m)&&v.m>0){ var pi=(v.s-v.d)/v.m; l.push('Pulsatility index: '+r2(pi)+(pi>1.19?' (high: raised downstream resistance)':pi<0.5?' (low)':' (usual 0.5 to 1.19)')); }
+    if(ok(v.m,v.i)&&v.i>0){ var x=v.m/v.i; l.push('Lindegaard ratio: '+r1(x)+(x<3?' (below 3: points to high flow, not spasm)':x<=6?' (3 to 6: vasospasm)':' (above 6: severe vasospasm)')); }
+    if(!l.length) return null; return {main:l[0], lines:l.slice(1), note:'Read the ratio together with the mean MCA velocity; it matters when that velocity is raised.'}; },
+  sources:[['TCD in neurocritical care','https://pmc.ncbi.nlm.nih.gov/articles/PMC3876587/'],['How I use TCD (Crit Care 2019)','https://pmc.ncbi.nlm.nih.gov/articles/PMC6929281/']]});
+
+add({id:'onsd', title:'Optic Nerve Sheath Diameter', cat:'Critical care', desc:'Ultrasound screen for raised intracranial pressure in adults.',
+  fields:[{k:'r',label:'Right eye (3 mm behind the globe)',t:'n',unit:'mm'},{k:'l',label:'Left eye',t:'n',unit:'mm'}],
+  calc:function(v){ var a=[v.r,v.l].filter(function(x){ return ok(x)&&x>0; }); if(!a.length) return null; var m=a.reduce(function(p,q){ return p+q; },0)/a.length;
+    return {main:'Mean diameter: '+r1(m)+' mm', lines:[m>5?'Above 5.0 mm: suggests raised intracranial pressure.':'5.0 mm or below: raised pressure less likely.'], note:'Cutoffs vary between studies (about 4.9 to 6.3 mm). This does not measure ICP or replace a monitor.'}; },
+  sources:[['Meta-analysis, 5.0 mm cutoff','https://journals.sagepub.com/doi/10.1177/0284185118776501'],['Meta-analysis of cutoffs (2023)','https://doi.org/10.1016/j.jns.2023.120853']]});
+
+add({id:'perfusion-markers', title:'Lactate Clearance, Capillary Refill and Perfusion Index', cat:'Critical care', desc:'Bedside signs of tissue perfusion.',
+  fields:[{k:'a',label:'First lactate',t:'n',unit:'mmol/L'},{k:'b',label:'Repeat lactate',t:'n',unit:'mmol/L'},{k:'c',label:'Capillary refill time',t:'n',unit:'s'},{k:'p',label:'Pulse oximeter perfusion index',t:'n',unit:''}],
+  calc:function(v){ var l=[];
+    if(ok(v.a,v.b)&&v.a>0){ var x=100*(v.a-v.b)/v.a; l.push('Lactate clearance: '+r0(x)+'%'+(x>=10?' (10% or more)':' (below 10%)')); }
+    if(ok(v.c)) l.push('Capillary refill '+v.c+' s: '+(v.c>3?'abnormal (above 3 s)':'normal (3 s or less)'));
+    if(ok(v.p)) l.push('Perfusion index '+v.p+': '+(v.p<1.4?'below 1.4, suggests poor peripheral perfusion':'1.4 or more'));
+    if(!l.length) return null; return {main:l[0], lines:l.slice(1), note:'Capillary refill as in ANDROMEDA-SHOCK: press the fingertip 10 s until blanched, then time the color return. Cold rooms and vasoconstrictors affect refill and perfusion index.'}; },
+  sources:[['ANDROMEDA-SHOCK (JAMA 2019)','https://jamanetwork.com/journals/jama/fullarticle/2724361'],['Perfusion index review','https://pmc.ncbi.nlm.nih.gov/articles/PMC10406412/']]});
+
 /* build the public interface */
 var order = {'Anesthesia':0,'Critical care':1,'Pain':2,'Emergency medicine':3};
 /* Airway Assessment: every bedside airway tool under one title, with a Find box. */
