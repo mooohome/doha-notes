@@ -215,8 +215,8 @@ add({id:'aa', title:'Alveolar-arterial (A-a) Gradient', cat:'Critical care', des
 add({id:'ag', title:'Anion Gap (with albumin correction)', cat:'Critical care', desc:'Serum anion gap to classify metabolic acidosis.',
   fields:[{k:'na',label:'Sodium',t:'n',unit:'mmol/L'},{k:'cl',label:'Chloride',t:'n',unit:'mmol/L'},{k:'hc',label:'Bicarbonate',t:'n',unit:'mmol/L'},{k:'alb',label:'Albumin (optional)',t:'n',unit:'g/dL'}],
   calc:function(v){ if(!ok(v.na,v.cl,v.hc)) return null; var g=v.na-v.cl-v.hc, lines=[];
-    if(ok(v.alb)) lines.push('Albumin-corrected anion gap: '+r1(g+2.5*(4.4-v.alb))+' mmol/L');
-    lines.push('Usual normal range: about 8 to 12 mmol/L (varies with the lab method).');
+    if(ok(v.alb)) lines.push('Albumin-corrected anion gap: '+r1(g+2.5*(4-v.alb))+' mmol/L');
+    lines.push('Typical anion gap: 12 ± 4 mmol/L. Use the laboratory-specific reference interval.');
     return {main:'Anion gap: '+r1(g)+' mmol/L', lines:lines, note:'Low albumin lowers the gap and can hide a high-gap acidosis, so use the corrected value.'}; }});
 
 add({id:'corr-na', title:'Corrected Sodium (hyperglycemia)', cat:'Critical care', desc:'Sodium corrected for a high blood glucose.',
@@ -644,7 +644,7 @@ add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:
     {k:'ph',label:'pH',t:'n'},{k:'pco2',label:'PaCO2',t:'n',unit:'mmHg'},{k:'hco3',label:'HCO3 (blank = calculated from pH and PaCO2)',t:'n',unit:'mmol/L'},{k:'be',label:'Base excess',t:'n',unit:'mmol/L'},
     {k:'pao2',label:'PaO2',t:'n',unit:'mmHg'},{k:'fio2',label:'FiO2 (21 for room air)',t:'n',unit:'%'},{k:'pb',label:'Barometric pressure (blank = 760)',t:'n',unit:'mmHg'},{k:'p50',label:'P50 (blank = standard 26.76)',t:'n',unit:'mmHg'},{k:'age',label:'Age',t:'n',unit:'years'},{k:'tmp',label:'Patient temperature (blank = 37)',t:'n',unit:'C'},
     {k:'hb',label:'Hemoglobin',t:'n',unit:'g/dL'},{k:'sao2',label:'SaO2, functional (blank = estimated from PaO2)',t:'n',unit:'%'},{k:'cohb',label:'Carboxyhemoglobin (COHb)',t:'n',unit:'%'},{k:'methb',label:'Methemoglobin (MetHb)',t:'n',unit:'%'},
-    {k:'na',label:'Sodium',t:'n',unit:'mmol/L'},{k:'k',label:'Potassium',t:'n',unit:'mmol/L'},{k:'cl',label:'Chloride',t:'n',unit:'mmol/L'},{k:'alb',label:'Albumin',t:'n',unit:'g/dL'},{k:'lac',label:'Lactate',t:'n',unit:'mmol/L'},{k:'glu',label:'Glucose',t:'n',unit:'mg/dL'},{k:'bun',label:'BUN (optional, for total osmolality)',t:'n',unit:'mg/dL'},{k:'svo2',label:'Mixed venous SaO2 (SvO2)',t:'n',unit:'%'},{k:'pvo2',label:'Mixed venous PO2 (PvO2, optional)',t:'n',unit:'mmHg'},{k:'co',label:'Cardiac output',t:'n',unit:'L/min'},{k:'map_aw',label:'Mean airway pressure (ventilated patients)',t:'n',unit:'cmH2O'},
+    {k:'na',label:'Sodium',t:'n',unit:'mmol/L'},{k:'k',label:'Potassium',t:'n',unit:'mmol/L'},{k:'cl',label:'Chloride',t:'n',unit:'mmol/L'},{k:'alb',label:'Albumin',t:'n',unit:'g/dL'},{k:'lac',label:'Lactate',t:'n',unit:'mmol/L'},{k:'glu',label:'Glucose',t:'n',unit:'mg/dL'},{k:'bun',label:'BUN (optional, for total osmolality)',t:'n',unit:'mg/dL'},{k:'osm',label:'Measured osmolality (optional, for osmolal gap)',t:'n',unit:'mOsm/kg'},{k:'svo2',label:'Mixed venous SaO2 (SvO2)',t:'n',unit:'%'},{k:'pvo2',label:'Mixed venous PO2 (PvO2, optional)',t:'n',unit:'mmHg'},{k:'co',label:'Cardiac output',t:'n',unit:'L/min'},{k:'map_aw',label:'Mean airway pressure (ventilated patients)',t:'n',unit:'cmH2O'},
     {k:'chr',label:'Respiratory disorder is known to be chronic (days to weeks)',t:'c'}],
   calc:function(v){
     if(!ok(v.ph,v.pco2)) return null;
@@ -676,6 +676,7 @@ add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:
     inv('lac','Lactate','mmol/L',function(x){return x>=0;},'0 or more');
     inv('glu','Glucose','mg/dL',function(x){return x>=0;},'0 or more');
     inv('bun','BUN','mg/dL',function(x){return x>=0;},'0 or more');
+    inv('osm','Measured osmolality','mOsm/kg',function(x){return x>0;},'above 0');
     inv('svo2','SvO2','%',function(x){return x>=0&&x<=100;},'0 to 100');
     inv('pvo2','PvO2','mmHg',function(x){return x>0&&(!pbEntered||x<=v.pb);},'above 0'+(pbEntered?', up to the barometric pressure ('+v.pb+' mmHg)':''));
     inv('co','Cardiac output','L/min',function(x){return x>0;},'above 0');
@@ -712,15 +713,23 @@ add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:
     d.push('Next steps: '+(met==='acid'?nx.ma:met==='alk'?nx.mk:res==='acid'?nx.ra:res==='alk'?nx.rk:'Correlate with the clinical picture and repeat the gas if the situation changes.'));
     card(main,pcard,d);
     if(ok(v.be)) card('Base excess '+v.be+' mmol/L', v.be<-2||v.be>2?'amber':'green',['Normal: -2 to +2 mmol/L.','Meaning: '+(v.be<-2?'a base deficit, which supports a metabolic acidosis.':v.be>2?'a base excess, which supports a metabolic alkalosis.':'no metabolic component by this measure.'),'Note: base excess reflects the metabolic part of the disorder independent of PaCO2.']);
+    /* internal consistency: [H+] from 24 x PaCO2 / HCO3 against [H+] from the pH. Only when HCO3 was entered (a calculated HCO3 always agrees). The (7.8 - pH) x 100 shortcut holds for pH 7.25 to 7.50; outside it the exact 10^(9 - pH) is used. More than 15% apart warns. */
+    if(!calc){
+      var hGas=24*pc/h, near=ph>=7.25&&ph<=7.5, hPh=near?(7.8-ph)*100:Math.pow(10,9-ph), gapH=Math.abs(hGas-hPh)/hPh;
+      if(gapH>0.15) cards.unshift({title:'You should repeat the sample because there is inconsistency',tone:'red',details:[
+        '[H+] from 24 x PaCO2 / HCO3: 24 x '+pc+' / '+h+' = '+r1(hGas)+' nmol/L.',
+        '[H+] from the pH: '+(near?'(7.8 - '+ph+') x 100':'10^(9 - '+ph+') (the shortcut only holds for pH 7.25 to 7.50)')+' = '+r1(hPh)+' nmol/L.',
+        'The two differ by '+r0(gapH*100)+'% (warning above 15%). The interpretation below may not be reliable.']});
+    }
     /* anion gap */
     var ag=null, agc=null;
     if(ok(v.na,v.cl)){
       ag=v.na-v.cl-h; agc=ag;
       var dd=['Formula: anion gap = Na - (Cl + HCO3).','Your values: '+v.na+' - ('+v.cl+' + '+r1(h)+') = '+r1(ag)+'.'];
       if(ok(v.alb)){ agc=ag+2.5*(4-v.alb); dd.push('Albumin correction: gap + 2.5 x (4.0 - albumin) = '+r1(ag)+' + 2.5 x (4.0 - '+v.alb+') = '+r1(agc)+'. Low albumin hides a raised gap.'); } else dd.push('Add albumin for the corrected gap. A low albumin lowers the gap and can hide a high-gap acidosis.');
-      dd.push('Normal: about 8 to 12 mmol/L (without potassium).');
-      if(ok(v.k)) dd.push('Gap including potassium: '+r1(ag+v.k)+' (normal about 12 to 16).');
-      var hg=agc>12;
+      dd.push('Typical: 12 ± 4 mmol/L (without potassium). Use the laboratory-specific reference interval.');
+      if(ok(v.k)) dd.push('Gap including potassium: '+r1(ag+v.k)+' (potassium raises the reference range; use the laboratory-specific one).');
+      var hg=agc>16;
       dd.push('Meaning: '+(hg?'raised gap means unmeasured anions (a high anion gap metabolic acidosis exists regardless of the pH).':'gap is normal.'));
       if(hg) dd.push('Likely causes: lactic acidosis, ketoacidosis (diabetic, alcoholic, starvation), kidney failure, toxic alcohols (methanol, ethylene glycol), salicylates, iron, isoniazid.');
       if(hg) dd.push('Next steps: check lactate, ketones, creatinine, osmolar gap and a drug history.');
@@ -732,14 +741,23 @@ add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:
       else card('Delta ratio: not indicated','grey',['The delta ratio is used when the anion gap is raised. The gap here is normal.']);
       if(ok(v.lac)&&hg){ var un=agc-12-v.lac; card('Gap not explained by lactate: '+r1(un),un>5?'amber':'green',['Formula: corrected gap - 12 - lactate = '+r1(agc)+' - 12 - '+v.lac+' = '+r1(un)+'.','Meaning: '+(un>5?'a large residual gap. Think of ketones, uremia, toxic alcohols or other unmeasured anions.':'lactate explains most of the raised gap.')]); }
     }
+    /* osmolal gap */
+    if(ok(v.osm)){
+      if(ok(v.na,v.glu,v.bun)){
+        var oc=2*v.na+v.glu/18+v.bun/2.8, og=v.osm-oc;
+        card('Osmolal gap: '+r0(og)+' mOsm/kg'+(og>10?' (raised)':' (usual)'),og>10?'red':'green',['Formula: calculated osmolality = 2 x Na + glucose / 18 + BUN / 2.8. Osmolal gap = measured - calculated.','Your values: 2 x '+v.na+' + '+v.glu+' / 18 + '+v.bun+' / 2.8 = '+r0(oc)+'. Gap = '+v.osm+' - '+r0(oc)+' = '+r0(og)+'.','Gap usually 10 mOsm/kg or less (depends on the laboratory). Account for ethanol if present.']);
+      } else card('Osmolal gap: add sodium, glucose and BUN','grey',['The osmolal gap needs the measured osmolality together with sodium, glucose and BUN.']);
+    }
     /* compensation */
     if(met==='acid'){
       checked=true; if(pc<1.5*h+8-2) extras.push('respiratory alkalosis'); if(pc>1.5*h+8+2) extras.push('respiratory acidosis'); var e=1.5*h+8, st=pc<e-2?'Measured PaCO2 is lower: additional respiratory alkalosis.':pc>e+2?'Measured PaCO2 is higher: additional respiratory acidosis (inadequate compensation).':'Measured PaCO2 is within range: appropriate respiratory compensation.';
-      card("Expected PaCO2 (Winter's): "+r1(e-2)+' to '+r1(e+2)+' mmHg',(pc<e-2||pc>e+2)?'red':'green',["Formula: expected PaCO2 = 1.5 x HCO3 + 8, plus or minus 2.",'Your values: 1.5 x '+r1(h)+' + 8 = '+r1(e)+'. Measured PaCO2 '+pc+'.','Meaning: '+st,'Compensation takes 12 to 24 hours. Quick check: PaCO2 should be close to the last two digits of the pH.',(pc>e+2?'Next steps: this patient is tiring or under-ventilated. Check airway and consider ventilatory support.':pc<e-2?'Next steps: look for a second cause of hyperventilation such as sepsis, pain, hypoxemia or salicylates.':'Next steps: manage the metabolic cause.')]);
+      var dupW=(pc>e+2&&res==='acid')||(pc<e-2&&res==='alk'); if(dupW) st='Measured PaCO2 is '+(res==='acid'?'higher':'lower')+' than this rule expects. That is the respiratory '+(res==='acid'?'acidosis':'alkalosis')+' already named above, not an extra one.';
+      card("Expected PaCO2 (Winter's): "+r1(e-2)+' to '+r1(e+2)+' mmHg',dupW?'amber':(pc<e-2||pc>e+2)?'red':'green',["Formula: expected PaCO2 = 1.5 x HCO3 + 8, plus or minus 2.",'Your values: 1.5 x '+r1(h)+' + 8 = '+r1(e)+'. Measured PaCO2 '+pc+'.','Meaning: '+st,'Compensation takes 12 to 24 hours. Quick check: PaCO2 should be close to the last two digits of the pH.',(pc>e+2?'Next steps: this patient is tiring or under-ventilated. Check airway and consider ventilatory support.':pc<e-2?'Next steps: look for a second cause of hyperventilation such as sepsis, pain, hypoxemia or salicylates.':'Next steps: manage the metabolic cause.')]);
     }
     if(met==='alk'){
-      checked=true; var e2=40+0.7*(h-24), lo2=e2-2, hi2=e2+2; if(pc<lo2) extras.push('respiratory alkalosis'); if(pc>hi2) extras.push('respiratory acidosis');
-      card('Expected PaCO2 (metabolic alkalosis): '+r1(lo2)+' to '+r1(hi2)+' mmHg',(pc<lo2||pc>hi2)?'red':'green',['Formula: expected PaCO2 = 40 + 0.7 x (HCO3 - 24), plus or minus 2 (0.6 to 0.75 mmHg per 1 mmol/L, usual PaCO2 ceiling about 55).','Your values: 40 + 0.7 x ('+r1(h)+' - 24) = '+r1(e2)+'. Measured PaCO2 '+pc+'.','Meaning: '+(pc<lo2?'measured is lower: additional respiratory alkalosis.':pc>hi2?'measured is higher: additional respiratory acidosis.':'measured is within range: appropriate compensation.'),'Compensation is limited because hypoventilation is restrained by hypoxemia.']);
+      checked=true; var e2=0.7*h+20, lo2=e2-5, hi2=e2+5; if(pc<lo2) extras.push('respiratory alkalosis'); if(pc>hi2) extras.push('respiratory acidosis');
+      var dupA=(pc>hi2&&res==='acid')||(pc<lo2&&res==='alk');
+      card('Expected PaCO2 (metabolic alkalosis): '+r1(lo2)+' to '+r1(hi2)+' mmHg',dupA?'amber':(pc<lo2||pc>hi2)?'red':'green',['Formula: expected PaCO2 = 0.7 x HCO3 + 20, plus or minus 5.','Alternative: 40 + 0.7 x (HCO3 - 24). All compensation rules are approximate.','Your values: 0.7 x '+r1(h)+' + 20 = '+r1(e2)+'. Measured PaCO2 '+pc+'.','Meaning: '+(dupA?'measured is '+(res==='acid'?'higher':'lower')+' than this rule expects. That is the respiratory '+(res==='acid'?'acidosis':'alkalosis')+' already named above, not an extra one.':pc<lo2?'measured is lower: additional respiratory alkalosis.':pc>hi2?'measured is higher: additional respiratory acidosis.':'measured is within range: appropriate compensation.'),'Compensation is limited because hypoventilation is restrained by hypoxemia.']);
     }
     if(res==='acid'){
       checked=true; var dp=pc-40, aL=24+0.1*dp, aH=24+0.2*dp, cL=24+0.3*dp, cH=24+0.5*dp, vd;
@@ -859,7 +877,7 @@ add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:
       var totOsm=ok(v.na,v.bun)?effOsm+v.bun/2.8:null;
       if(g>=200){ var dka=(ph<7.3||h<18), hhs=g>=600&&ph>=7.3&&h>=15&&effOsm!==null&&(effOsm>300||(totOsm!==null&&totOsm>320));
         gl.push('DKA and HHS check (ADA/EASD 2024 consensus): DKA needs glucose of 200 mg/dL or more (or known diabetes), ketosis (beta-hydroxybutyrate 3.0 mmol/L or more, or urine ketones 2+), and acidosis (pH below 7.3 or HCO3 below 18). HHS needs glucose of 600 or more, effective osmolality above 300 (or total above 320), little ketosis (BHB below 3.0) and no significant acidosis (pH 7.3 or higher, HCO3 15 or more).');
-        gl.push(dka?'This gas shows acidosis (pH '+ph+', HCO3 '+r1(h)+'). With ketones above the cutoff, this fits DKA. Ketones are needed to confirm.'+(ag!==null&&agc>12?' A raised anion gap supports it.':''):hhs?'No significant acidosis with very high glucose and high osmolality: this fits HHS if ketones are low. Mixed DKA and HHS features exist too.':'Acidosis criteria for DKA are not met by this gas, and the HHS criteria are not fully met with the values entered.');
+        gl.push(dka?'This gas shows acidosis (pH '+ph+', HCO3 '+r1(h)+'). With ketones above the cutoff, this fits DKA. Ketones are needed to confirm.'+(ag!==null&&agc>16?' A raised anion gap supports it.':''):hhs?'No significant acidosis with very high glucose and high osmolality: this fits HHS if ketones are low. Mixed DKA and HHS features exist too.':'Acidosis criteria for DKA are not met by this gas, and the HHS criteria are not fully met with the values entered.');
         gl.push('Next steps: IV fluids first, then insulin once potassium is checked. Check potassium, ketones, renal function and the precipitating cause (infection, missed insulin, MI). Lower glucose slowly in HHS (about 90 to 120 mg/dL per hour at most), and keep the sodium fall under 10 mmol/L in 24 hours.');
       }
       card('Glucose '+r0(g)+' mg/dL: '+gt[0],gt[1],gl);
@@ -878,7 +896,7 @@ add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:
         'The benefit of correction in routine practice is debated. The oxygen correction is approximate and depends on hemoglobin and pH. Use it for information, and follow the local protocol (bypass, hypothermia, post-arrest care).'];
       card('Temperature-corrected values at '+r1(T)+' C','amber',tl);
     }
-    var seen={}, ex=extras.filter(function(x){ if(seen[x]) return false; seen[x]=1; return true; });
+    var seen={}, named=res==='acid'?'respiratory acidosis':res==='alk'?'respiratory alkalosis':'', ex=extras.filter(function(x){ if(seen[x]||x===named||(x==='metabolic acidosis'&&main==='Mixed respiratory and metabolic acidosis')||(x==='metabolic alkalosis'&&main==='Mixed respiratory and metabolic alkalosis')) return false; seen[x]=1; return true; });
     if(ex.length) cards.splice(1,0,{title:'Additional '+ex.join(' and additional '),tone:'red',details:['Meaning: a second acid-base disorder is present on top of the primary one. The detail is in the compensation and delta ratio cards below.','Found by: measured PaCO2 or HCO3 outside the expected compensation range, or a delta ratio outside 1 to 2 (or a raised gap with HCO3 of 24 or more).','Next steps: look for a separate cause of each disorder. Mixed disorders are common in critical illness.']});
     else if(checked) cards.splice(1,0,{title:'No additional disorder identified',tone:'green',details:['Measured values fit the expected compensation for a single primary disorder.','This does not exclude a second disorder when the values are near the range limits. Correlate with the clinical picture.']});
     return {main:'', cards:cards, note:'Rules of thumb that assume a single pattern. The interpretation uses the 37 C (alpha-stat) values. Interpret with the clinical picture and trend.'};
