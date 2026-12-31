@@ -644,7 +644,7 @@ add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:
     {k:'ph',label:'pH',t:'n'},{k:'pco2',label:'PaCO2',t:'n',unit:'mmHg'},{k:'hco3',label:'HCO3 (blank = calculated from pH and PaCO2)',t:'n',unit:'mmol/L'},{k:'be',label:'Base excess',t:'n',unit:'mmol/L'},
     {k:'pao2',label:'PaO2',t:'n',unit:'mmHg'},{k:'fio2',label:'FiO2 (21 for room air)',t:'n',unit:'%'},{k:'pb',label:'Barometric pressure (blank = 760)',t:'n',unit:'mmHg'},{k:'p50',label:'P50 (blank = standard 26.76)',t:'n',unit:'mmHg'},{k:'age',label:'Age',t:'n',unit:'years'},{k:'tmp',label:'Patient temperature (blank = 37)',t:'n',unit:'C'},
     {k:'hb',label:'Hemoglobin',t:'n',unit:'g/dL'},{k:'sao2',label:'SaO2, functional (blank = estimated from PaO2)',t:'n',unit:'%'},{k:'cohb',label:'Carboxyhemoglobin (COHb)',t:'n',unit:'%'},{k:'methb',label:'Methemoglobin (MetHb)',t:'n',unit:'%'},
-    {k:'na',label:'Sodium',t:'n',unit:'mmol/L'},{k:'k',label:'Potassium',t:'n',unit:'mmol/L'},{k:'cl',label:'Chloride',t:'n',unit:'mmol/L'},{k:'alb',label:'Albumin',t:'n',unit:'g/dL'},{k:'lac',label:'Lactate',t:'n',unit:'mmol/L'},{k:'glu',label:'Glucose',t:'n',unit:'mg/dL'},{k:'bun',label:'BUN (optional, for total osmolality)',t:'n',unit:'mg/dL'},{k:'osm',label:'Measured osmolality (optional, for osmolal gap)',t:'n',unit:'mOsm/kg'},{k:'svo2',label:'Mixed venous SaO2 (SvO2)',t:'n',unit:'%'},{k:'pvo2',label:'Mixed venous PO2 (PvO2, optional)',t:'n',unit:'mmHg'},{k:'co',label:'Cardiac output',t:'n',unit:'L/min'},{k:'map_aw',label:'Mean airway pressure (ventilated patients)',t:'n',unit:'cmH2O'},
+    {k:'na',label:'Sodium',t:'n',unit:'mmol/L'},{k:'k',label:'Potassium',t:'n',unit:'mmol/L'},{k:'cl',label:'Chloride',t:'n',unit:'mmol/L'},{k:'alb',label:'Albumin',t:'n',unit:'g/dL'},{k:'lac',label:'Lactate',t:'n',unit:'mmol/L'},{k:'glu',label:'Glucose',t:'n',unit:'mg/dL'},{k:'bun',label:'BUN (optional, for total osmolality)',t:'n',unit:'mg/dL'},{k:'osm',label:'Measured osmolality (optional, for osmolal gap)',t:'n',unit:'mOsm/kg'},{k:'etoh',label:'Ethanol (optional, for osmolal gap)',t:'n',unit:'mg/dL'},{k:'svo2',label:'Mixed venous SaO2 (SvO2)',t:'n',unit:'%'},{k:'pvo2',label:'Mixed venous PO2 (PvO2, optional)',t:'n',unit:'mmHg'},{k:'co',label:'Cardiac output',t:'n',unit:'L/min'},{k:'map_aw',label:'Mean airway pressure (ventilated patients)',t:'n',unit:'cmH2O'},
     {k:'chr',label:'Respiratory disorder is known to be chronic (days to weeks)',t:'c'}],
   calc:function(v){
     if(!ok(v.ph,v.pco2)) return null;
@@ -677,6 +677,7 @@ add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:
     inv('glu','Glucose','mg/dL',function(x){return x>=0;},'0 or more');
     inv('bun','BUN','mg/dL',function(x){return x>=0;},'0 or more');
     inv('osm','Measured osmolality','mOsm/kg',function(x){return x>0;},'above 0');
+    inv('etoh','Ethanol','mg/dL',function(x){return x>=0;},'0 or more');
     inv('svo2','SvO2','%',function(x){return x>=0&&x<=100;},'0 to 100');
     inv('pvo2','PvO2','mmHg',function(x){return x>0&&(!pbEntered||x<=v.pb);},'above 0'+(pbEntered?', up to the barometric pressure ('+v.pb+' mmHg)':''));
     inv('co','Cardiac output','L/min',function(x){return x>0;},'above 0');
@@ -744,8 +745,8 @@ add({id:'abg', title:'Arterial Blood Gas Interpreter', cat:'Critical care', fav:
     /* osmolal gap */
     if(ok(v.osm)){
       if(ok(v.na,v.glu,v.bun)){
-        var oc=2*v.na+v.glu/18+v.bun/2.8, og=v.osm-oc;
-        card('Osmolal gap: '+r0(og)+' mOsm/kg'+(og>10?' (raised)':' (usual)'),og>10?'red':'green',['Formula: calculated osmolality = 2 x Na + glucose / 18 + BUN / 2.8. Osmolal gap = measured - calculated.','Your values: 2 x '+v.na+' + '+v.glu+' / 18 + '+v.bun+' / 2.8 = '+r0(oc)+'. Gap = '+v.osm+' - '+r0(oc)+' = '+r0(og)+'.','Gap usually 10 mOsm/kg or less (depends on the laboratory). Account for ethanol if present.']);
+        var et=ok(v.etoh), oc=2*v.na+v.glu/18+v.bun/2.8+(et?v.etoh/4.6:0), og=v.osm-oc;
+        card('Osmolal gap: '+r0(og)+' mOsm/kg'+(og>10?' (raised)':' (usual)'),og>10?'red':'green',['Formula: calculated osmolality = 2 x Na + glucose / 18 + BUN / 2.8'+(et?' + ethanol / 4.6':'')+'. Osmolal gap = measured - calculated.','Your values: 2 x '+v.na+' + '+v.glu+' / 18 + '+v.bun+' / 2.8'+(et?' + '+v.etoh+' / 4.6':'')+' = '+r0(oc)+'. Gap = '+v.osm+' - '+r0(oc)+' = '+r0(og)+'.','Gap usually 10 mOsm/kg or less (depends on the laboratory). '+(et?'Ethanol is included in the calculated value.':'Account for ethanol if present: enter the ethanol level.')]);
       } else card('Osmolal gap: add sodium, glucose and BUN','grey',['The osmolal gap needs the measured osmolality together with sodium, glucose and BUN.']);
     }
     /* compensation */
