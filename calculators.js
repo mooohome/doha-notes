@@ -14,7 +14,7 @@ function score(o){
     if(it.opts) return {k:'f'+i, label:it.label, t:'s', opts:it.opts.map(function(p){ return [p[0], String(p[1])]; })};
     return {k:'f'+i, label:it.label, t:'c', pts:it.pts};
   });
-  add({id:o.id, title:o.title, cat:o.cat, desc:o.desc, fav:o.fav, fields:fields, note:o.note,
+  add({id:o.id, title:o.title, cat:o.cat, desc:o.desc, fav:o.fav, fields:fields, note:o.note, sources:o.sources, under:o.under,
     calc:function(v){
       var s = 0;
       o.items.forEach(function(it, i){
@@ -166,11 +166,27 @@ add({id:'crcl', title:'Creatinine Clearance (Cockcroft-Gault)', cat:'Anesthesia'
     return {main:'CrCl: '+r0(c)+' mL/min', lines:['Formula: (140 - age) x weight / (72 x creatinine), x 0.85 in women'], note:'Overestimates in obesity and in unstable creatinine. Use ideal or adjusted weight in obese patients.'}; }});
 
 /* ---------- CRITICAL CARE ---------- */
-add({id:'pf', title:'PaO2/FiO2 Ratio and ARDS Severity', cat:'Critical care', desc:'Oxygenation index and Berlin definition severity.',
-  fields:[{k:'p',label:'PaO2',t:'n',unit:'mmHg'},{k:'f',label:'FiO2 (percent, 21 to 100)',t:'n',unit:'%'}],
-  calc:function(v){ if(!ok(v.p,v.f)||v.f<=0) return null; var x=v.p/(v.f/100);
-    var s = x>300?'Above the ARDS range':x>200?'Mild ARDS range (200 to 300)':x>100?'Moderate ARDS range (100 to 200)':'Severe ARDS range (100 or less)';
-    return {main:'PaO2/FiO2: '+r0(x)+' mmHg', lines:[s], note:'The Berlin definition also needs acute onset within 1 week, bilateral opacities, not fully explained by heart failure, and PEEP of at least 5 cmH2O.'}; }});
+add({id:'pf', title:'PaO2/FiO2 Ratio and ARDS Severity', cat:'Critical care', desc:'Oxygenation ratio and severity by the 2023 global definition of ARDS. Enter PaO2, or SpO2 if there is no blood gas.',
+  fields:[{k:'m',label:'Respiratory support',t:'s',opts:[['Intubated, PEEP 5 cmH2O or more','int'],['Not intubated: HFNO 30 L/min or more, or NIV/CPAP 5 cmH2O or more','non'],['Resource-limited setting (no PEEP or minimum flow needed)','res'],['None of these (ratio only)','none']]},
+    {k:'p',label:'PaO2',t:'n',unit:'mmHg'},{k:'s',label:'SpO2 (used only without PaO2, 97% or less)',t:'n',unit:'%'},{k:'f',label:'FiO2 (percent, 21 to 100)',t:'n',unit:'%'}],
+  calc:function(v){
+    if(!ok(v.f)||v.f<21||v.f>100) return null;
+    var usePF=ok(v.p)&&v.p>0, useSF=!usePF&&ok(v.s)&&v.s>0&&v.s<=100;
+    if(!usePF&&!useSF) return null;
+    if(useSF&&v.s>97) return {main:'SpO2 above 97%', lines:['SpO2/FiO2 is not valid above 97%. Lower the FiO2 until SpO2 is 97% or less, or use a blood gas.']};
+    var x=(usePF?v.p:v.s)/(v.f/100), name=usePF?'PaO2/FiO2':'SpO2/FiO2';
+    var hypox=usePF?x<=300:x<=315;
+    var sev=usePF?(x<=100?'Severe':x<=200?'Moderate':'Mild'):(x<=148?'Severe':x<=235?'Moderate':'Mild');
+    var line;
+    if(!hypox) line='Does not meet the ARDS oxygenation criterion ('+(usePF?'PaO2/FiO2 300 or less':'SpO2/FiO2 315 or less')+').';
+    else if(v.m==='int') line=sev+' ARDS oxygenation range (intubated).';
+    else if(v.m==='non') line='Meets the oxygenation criterion for non-intubated ARDS. Severity grades apply to intubated patients.';
+    else if(v.m==='res') line=usePF?'The resource-limited definition is based on SpO2/FiO2 (315 or less).':'Meets the oxygenation criterion for ARDS in a resource-limited setting.';
+    else line='Low ratio, but ARDS needs one of the listed levels of support (except in resource-limited settings).';
+    return {main:name+': '+r0(x), lines:[line,'Intubated severity: mild PaO2/FiO2 201 to 300 (SpO2/FiO2 236 to 315), moderate 101 to 200 (149 to 235), severe 100 or less (148 or less).'],
+      note:'Also needed: a risk factor, onset or worsening within 1 week, bilateral opacities (X-ray or CT) or bilateral B lines or consolidation (ultrasound), and edema not mainly from heart failure or fluid overload. Above 1000 m altitude, multiply the ratio by barometric pressure / 760. On nasal or mask oxygen, FiO2 is about 21 + 3 x flow (L/min).'}; },
+  under:'About the old version (Berlin, 2012): it used PaO2/FiO2 only, needed a ventilator or NIV with at least 5 cmH2O of PEEP or CPAP, and used chest X-ray or CT. The 2023 global definition adds high-flow nasal oxygen, SpO2/FiO2, lung ultrasound and a resource-limited category.',
+  sources:[['Matthay 2024, global definition of ARDS','https://pmc.ncbi.nlm.nih.gov/articles/PMC10870872/']]});
 
 add({id:'sf', title:'S/F Ratio (SpO2/FiO2)', cat:'Critical care', desc:'Non-invasive estimate of oxygenation when no blood gas is available.',
   fields:[{k:'s',label:'SpO2 (use 97% or less)',t:'n',unit:'%'},{k:'f',label:'FiO2 (percent, 21 to 100)',t:'n',unit:'%'}],
@@ -179,16 +195,18 @@ add({id:'sf', title:'S/F Ratio (SpO2/FiO2)', cat:'Critical care', desc:'Non-inva
     lines.push(x<=235?'S/F of 235 or less matches a P/F of about 200 or less.':x<=315?'S/F of 315 or less matches a P/F of about 300 or less.':'Above the usual ARDS thresholds.');
     return {main:'S/F ratio: '+r0(x), lines:lines, note:'Not reliable when SpO2 is above 97%, with poor perfusion or with dark skin pigmentation.'}; }});
 
-score({id:'sofa', title:'SOFA Score', cat:'Critical care', desc:'Sequential Organ Failure Assessment: severity of organ dysfunction in ICU patients (worst values in 24 hours).', label:'SOFA score',
+score({id:'sofa', title:'SOFA-2 Score', cat:'Critical care', desc:'Sequential Organ Failure Assessment, 2025 update: organ dysfunction in adult ICU patients. Use the worst value of each system in 24 hours.', label:'SOFA-2 score',
   items:[
-    {label:'Respiration: PaO2/FiO2', opts:[['400 or more',0],['Less than 400',1],['Less than 300',2],['Less than 200 with respiratory support',3],['Less than 100 with respiratory support',4]]},
-    {label:'Coagulation: platelets (x10^3/microL)', opts:[['150 or more',0],['Less than 150',1],['Less than 100',2],['Less than 50',3],['Less than 20',4]]},
-    {label:'Liver: bilirubin (mg/dL)', opts:[['Less than 1.2',0],['1.2 to 1.9',1],['2.0 to 5.9',2],['6.0 to 11.9',3],['12.0 or more',4]]},
-    {label:'Cardiovascular', opts:[['MAP 70 mmHg or more',0],['MAP below 70',1],['Dopamine 5 or less, or any dobutamine',2],['Dopamine above 5, or epinephrine or norepinephrine 0.1 or less (mcg/kg/min)',3],['Dopamine above 15, or epinephrine or norepinephrine above 0.1',4]]},
-    {label:'Central nervous system: Glasgow Coma Scale', opts:[['15',0],['13 to 14',1],['10 to 12',2],['6 to 9',3],['Less than 6',4]]},
-    {label:'Renal: creatinine (mg/dL) or urine output', opts:[['Less than 1.2',0],['1.2 to 1.9',1],['2.0 to 3.4',2],['3.5 to 4.9, or urine below 500 mL/day',3],['5.0 or more, or urine below 200 mL/day',4]]}],
-  interpret:function(s){ var m=s<=6?'below 10%':s<=9?'about 15 to 20%':s<=12?'about 40 to 50%':s<=14?'about 50 to 60%':s===15?'above 80%':'above 90%';
-    return {lines:['Approximate ICU mortality in the original validation: '+m+'.','A rise of 2 or more points from baseline with infection suggests sepsis.'], note:'Mortality figures come from older cohorts and are only a guide.'}; }});
+    {label:'Brain: GCS (if sedated, the last GCS before sedation; if unknown, score 0)', opts:[['GCS 15 (or thumbs-up, fist or peace sign)',0],['GCS 13 to 14, or localizes pain, or on drug treatment for delirium',1],['GCS 9 to 12, or withdraws from pain',2],['GCS 6 to 8, or flexion to pain',3],['GCS 3 to 5, or extension, no response or generalized myoclonus',4]]},
+    {label:'Respiration: PaO2/FiO2 (S/F = SpO2/FiO2, only if no PaO2 and SpO2 below 98%)', opts:[['Above 300 (S/F above 300)',0],['300 or less (S/F 300 or less)',1],['225 or less (S/F 250 or less)',2],['150 or less (S/F 200 or less) with advanced ventilatory support',3],['75 or less (S/F 120 or less) with advanced ventilatory support, or ECMO',4]]},
+    {label:'Cardiovascular (infusions for at least 1 hour; NE base + epinephrine, mcg/kg/min)', opts:[['MAP 70 mmHg or more, no vasopressor or inotrope',0],['MAP below 70, no vasopressor or inotrope',1],['NE + epinephrine 0.2 or less, or any other vasopressor or inotrope alone',2],['NE + epinephrine above 0.2 to 0.4, or 0.2 or less plus another agent',3],['NE + epinephrine above 0.4, or above 0.2 to 0.4 plus another agent, or mechanical support',4]]},
+    {label:'Liver: total bilirubin (mg/dL)', opts:[['1.2 or less',0],['Above 1.2 to 3.0',1],['Above 3.0 to 6.0',2],['Above 6.0 to 12.0',3],['Above 12.0',4]]},
+    {label:'Kidney: creatinine (mg/dL), urine output (mL/kg/h) or kidney replacement therapy (RRT)', opts:[['Creatinine 1.2 or less',0],['Creatinine up to 2.0, or urine below 0.5 for 6 to 12 h',1],['Creatinine up to 3.5, or urine below 0.5 for 12 h or more',2],['Creatinine above 3.5, or urine below 0.3 for 24 h or more, or anuria for 12 h or more',3],['On RRT, or meets criteria for RRT',4]]},
+    {label:'Hemostasis: platelets (x10^3/microL)', opts:[['Above 150',0],['150 or less',1],['100 or less',2],['80 or less',3],['50 or less',4]]}],
+  interpret:function(s){ return {lines:['Total from 0 to 24. A higher score means more organ dysfunction and a higher risk of death in ICU.'],
+    note:'Missing values on day 1 are usually scored 0. Without advanced respiratory support the maximum respiratory score is 2, unless it is unavailable or ruled out by a treatment limit. ECMO for breathing scores 4 in respiration; ECMO for the circulation scores in both. Dopamine as the only vasopressor: 20 or less = 2, above 20 to 40 = 3, above 40 = 4 (mcg/kg/min). If vasoactive drugs are unavailable or limited, score MAP alone: 60 to 69 = 1, 50 to 59 = 2, 40 to 49 = 3, below 40 = 4. RRT criteria without RRT: creatinine above 1.2 or urine below 0.3 for over 6 h, plus potassium 6.0 or more, or pH 7.20 or less with bicarbonate 12 or less.'}; },
+  under:'About the old version (SOFA, 1996): SOFA-2 (2025) replaces it here. The old score used PaO2/FiO2 cut-offs of 400, 300, 200 and 100, dopamine and dobutamine doses for the circulation, and different kidney, liver and platelet cut-offs. Do not compare totals from the two versions. The Sepsis-3 rule (a rise of 2 or more points) was defined with the old SOFA.',
+  sources:[['Ranzani 2025, SOFA-2 (JAMA)','https://pmc.ncbi.nlm.nih.gov/articles/PMC12573119/']]});
 
 score({id:'qsofa', title:'qSOFA', cat:'Critical care', desc:'Quick bedside screen for patients with suspected infection who may have sepsis.', label:'qSOFA score',
   items:[
@@ -252,9 +270,11 @@ add({id:'opioid-conv', title:'Opioid Conversion (morphine equivalents)', cat:'Pa
     {k:'to',label:'New opioid',t:'s',opts:[['Morphine oral','mo'],['Morphine IV','mi'],['Oxycodone oral','oxy'],['Hydromorphone oral','hmo'],['Hydromorphone IV','hmi'],['Hydrocodone oral','hc'],['Tapentadol oral','tap']]},
     {k:'red',label:'Reduction for incomplete cross-tolerance',t:'s',opts:[['None (0%)','0'],['25%','25'],['33%','33'],['50%','50']]}],
   calc:function(v){
-    var F={mo:1,mi:3,oxy:1.5,hmo:4,hmi:20,hc:1,cod:0.15,tra:0.2,tap:0.4,fi:0.3,fp:2.4}; if(!ok(v.dose)||!F[v.from]||!F[v.to]) return null;
+    var F={mo:1,mi:3,oxy:1.5,hmo:5,hmi:20,hc:1,cod:0.15,tra:0.2,tap:0.4,fi:0.3,fp:2.4}; if(!ok(v.dose)||!F[v.from]||!F[v.to]) return null;
     var mme=v.dose*F[v.from], full=mme/F[v.to], red=full*(1-(+v.red)/100);
-    return {main:'About '+r0(mme)+' mg oral morphine equivalents per day', lines:['Equivalent daily dose of the new opioid: '+r1(full)+' mg','After the reduction: '+r1(red)+' mg per day (divide into doses by the usual interval)'], note:'Equianalgesic tables differ between sources and are only approximate. Reduce the new dose by 25 to 50% for incomplete cross-tolerance, more in older or frail patients. Methadone is not included because its conversion is not linear. Monitor closely for sedation and respiratory depression.'}; }});
+    return {main:'About '+r0(mme)+' mg oral morphine equivalents per day', lines:['Equivalent daily dose of the new opioid: '+r1(full)+' mg','After the reduction: '+r1(red)+' mg per day (divide into doses by the usual interval)'], note:'Equianalgesic tables differ between sources and are only approximate. Reduce the new dose by 25 to 50% for incomplete cross-tolerance, more in older or frail patients. Methadone is not included because its conversion is not linear. Monitor closely for sedation and respiratory depression.'}; },
+  under:'Changed: oral hydromorphone now uses a factor of 5 (CDC 2022). The old version used 4. CDC warns that these factors compare daily doses and should not by themselves set the dose when switching opioids.',
+  sources:[['CDC 2022 opioid guideline, MME table (oral opioids and fentanyl patch)','https://www.cdc.gov/mmwr/volumes/71/rr/rr7103a1.htm']]});
 
 score({id:'cpot', title:'Critical-Care Pain Observation Tool (CPOT)', cat:'Pain', desc:'Pain score for ICU patients who cannot report pain.', label:'CPOT score',
   items:[
@@ -1344,7 +1364,8 @@ function html(id){
     else h += '<label class="cchk"><input type="checkbox" data-k="'+f.k+'"><span>'+esc(f.label)+(f.pts?' <b>(+'+f.pts+')</b>':'')+'</span></label>';
   });
   var sources=c.sources ? '<p class="cwarn">Sources: '+c.sources.map(function(a){return '<a href="'+esc(a[1])+'" target="_blank" rel="noopener">'+esc(a[0])+'</a>';}).join(' · ')+'</p>' : '';
-  return h + '<div class="cres" aria-live="polite"></div>'+sources+'<p class="cwarn">For education and quick reference. Check the result against your own judgment and local protocols before using it in patient care.</p></div>';
+  var under=c.under ? '<div class="cnote">'+esc(c.under)+'</div>' : '';
+  return h + '<div class="cres" aria-live="polite"></div>'+under+sources+'<p class="cwarn">For education and quick reference. Check the result against your own judgment and local protocols before using it in patient care.</p></div>';
 }
 function bind(root){
   var box = root.querySelector('.calc'); if(!box) return; var c = get(box.getAttribute('data-calc'));
