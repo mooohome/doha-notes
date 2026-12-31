@@ -3755,12 +3755,14 @@ function usersHtml(list){
 list.sort(function(x,y){return (y.createdAt||0)-(x.createdAt||0)});
 var h='<div class="ucount"><b>'+list.length+'</b> registered '+(list.length===1?'profile':'profiles')+'</div>';
 if(!list.length) return h;
+h+='<div id="umall" style="margin:0 0 10px"><button type="button" class="ucbtn" id="umallbtn">Message all users</button></div>';
 h+='<input class="in" id="usearch" type="search" placeholder="Search by name, ID or email" aria-label="Search by name, ID or email" autocomplete="off" autocapitalize="off" spellcheck="false" style="margin:0 0 6px"><div class="umail" id="usearchn" aria-live="polite" style="margin:0 0 8px;min-height:20px"></div>';
+h+='<label class="umail" for="usort" style="display:block;margin:0 0 4px">Sort by</label><select class="in" id="usort" style="margin:0 0 10px"><option value="name">Alphabetical</option><option value="date">Registration date</option><option value="seen">Last seen</option></select>';
 h+='<div class="ulist">';
 list.forEach(function(u){
 var nm=((u.firstName||'')+' '+(u.familyName||'')).trim()||'(no name)';
 var d=u.createdAt?new Date(u.createdAt).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'';
-h+='<div class="urow" data-q="'+esc([(u.firstName||'')+' '+(u.familyName||''),u.pid||'',u.email||''].join('|').toLowerCase())+'"><div class="uname">'+esc(nm)+'</div><div class="umail">'+esc(u.email||'')+'</div><div class="umail upid">ID '+esc(u.pid||'')+'</div><div class="udate">'+esc(d)+'</div>'+((u.uid&&u.uid!==ADMIN_UID)?'<div class="upres" data-pres="'+esc(u.uid)+'"></div>':'')+((u.uid&&u.uid!==ADMIN_UID)?controlsRow(u.uid,(u.control&&u.control.state)||'active',esc):'')+'</div>';
+h+='<div class="urow" data-name="'+esc(((u.firstName||'')+' '+(u.familyName||'')).trim().replace(/\s+/g,' ').toLowerCase())+'" data-made="'+(Number(u.createdAt)||0)+'" data-q="'+esc([(u.firstName||'')+' '+(u.familyName||''),u.pid||'',u.email||''].join('|').toLowerCase())+'"><div class="uname">'+esc(nm)+'</div><div class="umail">'+esc(u.email||'')+'</div><div class="umail upid">ID '+esc(u.pid||'')+'</div><div class="udate">'+esc(d)+'</div>'+((u.uid&&u.uid!==ADMIN_UID)?'<div class="upres" data-pres="'+esc(u.uid)+'"></div>':'')+((u.uid&&u.uid!==ADMIN_UID)?controlsRow(u.uid,(u.control&&u.control.state)||'active',esc).replace('<button type="button" class="ucbtn ucdel"','<button type="button" class="ucbtn" data-umsg="'+esc(u.uid)+'">Message</button><button type="button" class="ucbtn ucdel"'):'')+'</div>';
 });
 return h+'</div>';
 }
@@ -3789,6 +3791,63 @@ async function deleteAccount(uid){
 }
 var DELETE_URL='https://doha-invite-check.hagaregez.workers.dev/delete-login';
 var FORGET_URL='https://doha-live-test-backend.hagaregez.workers.dev/forget';
+/* admin messages from this page: each one is stored like a reply, so it shows in the user's Messages */
+function userMsgBox(label){
+var box=document.createElement('div'); box.className='umbox'; box.style.marginTop='8px';
+box.innerHTML='<textarea class="in" rows="3" maxlength="500" style="width:100%;box-sizing:border-box" aria-label="'+label+'" placeholder="'+label+'"></textarea><div class="ucrow"><button type="button" class="ucbtn" data-um="send">Send</button><button type="button" class="ucbtn" data-um="cancel">Cancel</button></div><div class="amsg" role="status"></div>';
+return box;
+}
+function sendUserMsg(uid, text){ return addDoc(collection(db,'messages',uid,'replies'), {text:text.slice(0,500), at:serverTimestamp(), read:false}); }
+function bindUserMessages(){
+var list=$('ivbody').querySelector('.ulist'), all=$('umall');
+if(list) list.addEventListener('click', async function(e){
+var open=e.target.closest('[data-umsg]');
+if(open){ var row=open.closest('.urow'); if(!row.querySelector('.umbox')){ var nb=userMsgBox('Message to this user'); nb.dataset.to=open.dataset.umsg; row.appendChild(nb); nb.querySelector('textarea').focus(); } return; }
+var b=e.target.closest('[data-um]'); if(!b) return;
+var box=b.closest('.umbox'); if(b.dataset.um==='cancel'){ box.remove(); return; }
+var ta=box.querySelector('textarea'), note=box.querySelector('.amsg'), text=ta.value.trim();
+if(!text){ note.textContent='Write a message first.'; return; }
+b.disabled=true; note.textContent='Sending...';
+try{ await sendUserMsg(box.dataset.to, text); ta.value=''; note.textContent='Message sent.'; }
+catch(err){ note.textContent='Could not send: '+(err.code||'')+' '+err.message; }
+b.disabled=false;
+});
+if(all) all.addEventListener('click', async function(e){
+if(e.target.id==='umallbtn'){ if(!all.querySelector('.umbox')) all.appendChild(userMsgBox('Message to all users')); return; }
+var b=e.target.closest('[data-um]'); if(!b) return;
+var box=b.closest('.umbox'); if(b.dataset.um==='cancel'){ box.remove(); return; }
+var ta=box.querySelector('textarea'), note=box.querySelector('.amsg'), text=ta.value.trim();
+var ids=Array.from($('ivbody').querySelectorAll('[data-umsg]')).map(function(x){ return x.dataset.umsg; });
+if(!text){ note.textContent='Write a message first.'; return; }
+if(!window.confirm('Send this message to all '+ids.length+' users?\n\nIt cannot be recalled.')) return;
+box.querySelectorAll('button').forEach(function(x){ x.disabled=true; }); ta.readOnly=true;
+var sent=0, failed=0, why='';
+for(var i=0;i<ids.length;i+=20){
+await Promise.all(ids.slice(i,i+20).map(function(id){ return sendUserMsg(id,text).then(function(){ sent++; }, function(err){ failed++; why=err.code||err.message; }); }));
+note.textContent='Sending... '+(sent+failed)+' of '+ids.length;
+if(failed&&!sent) break;
+}
+note.textContent='Sent to '+sent+' of '+ids.length+' users.'+(failed?' Failed: '+failed+' ('+why+').':'');
+box.querySelector('[data-um=cancel]').disabled=false; box.querySelector('[data-um=cancel]').textContent='Close';
+});
+}
+/* admin sort of the loaded list; the choice is kept when the list reloads */
+var USORT='date';
+function sortUsers(){
+var list=$('ivbody').querySelector('.ulist'); if(!list) return;
+var rows=Array.from(list.children), sorted=rows.slice().sort(function(a,b){
+var made=Number(b.dataset.made)-Number(a.dataset.made);
+if(USORT==='name'){ var x=a.dataset.name, y=b.dataset.name; return (!x)-(!y) || x.localeCompare(y) || made; }
+if(USORT==='seen') return (Number(b.dataset.seen)||0)-(Number(a.dataset.seen)||0) || made;
+return made;
+});
+if(sorted.some(function(r,i){ return r!==rows[i]; })) sorted.forEach(function(r){ list.appendChild(r); });
+}
+function bindUserSort(){
+var pick=$('usort'); if(!pick) return;
+pick.value=USORT; sortUsers();
+pick.addEventListener('change',function(){ USORT=pick.value; sortUsers(); });
+}
 /* admin search over the loaded list: any part of the name, ID or email */
 function bindUserSearch(){
 var box=$('usearch'); if(!box) return;
@@ -3813,6 +3872,8 @@ var list=[]; r[0].forEach(function(d){list.push(Object.assign({},d.data(),{uid:d
 if(!r[1]) list.forEach(function(u){delete u.uid});
 $('ivbody').innerHTML='<style>'+CONTROLS_CSS+PRESENCE_CSS+'</style>'+usersHtml(list);
 bindUserSearch();
+bindUserSort();
+bindUserMessages();
 presencePaint();
 }).catch(function(){ $('ivbody').innerHTML='<div class="err">Could not load the profiles.</div>'; });
 }
@@ -3839,6 +3900,9 @@ h+='<button class="mdel" data-mid="'+esc(r.id)+'">Delete</button><button class="
 h+='<div class="repbox" id="repbox-'+esc(r.id)+'" style="display:none;margin-top:8px"><textarea class="in" rows="3" maxlength="500" style="width:100%;box-sizing:border-box" placeholder="Your reply. Only this sender can read it."></textarea><button class="go mrepsend" data-mid="'+esc(r.id)+'">Send reply</button><div class="amsg" id="repmsg-'+esc(r.id)+'"></div></div></div>';
 });
 $('ivbody').innerHTML=h+'</div>';
+var seen=admSeen(); rows.forEach(function(r){ if(r.at) seen[r.id]=r.at.getTime(); });
+try{ localStorage.setItem('admMsgSeen',JSON.stringify(seen)); }catch(e){}
+countAdminUnread();
 }).catch(function(){ $('ivbody').innerHTML='<div class="err">Could not load the messages.</div>'; });
 }
 /* a signed-in user's own inbox: their message and the admin's replies */
@@ -3871,6 +3935,19 @@ reps.forEach(function(x){ if(!x.read) updateDoc(doc(db,'messages',me.uid,'replie
 /* live badges on the Messages button: the admin sees the total message count,
 each sender sees their own unread reply count; hidden at zero */
 var msgBadgeCount=0, replyBadgeCount=0, msgUnsub=null, replyUnsub=null;
+/* admin badge: a message stops counting once it was opened in Messages (remembered on this device) or has a later reply */
+var admMsgs=[], admRun=0;
+function admSeen(){ try{ return JSON.parse(localStorage.getItem('admMsgSeen'))||{}; }catch(e){ return {}; } }
+async function countAdminUnread(){
+var run=++admRun, seen=admSeen();
+var open=await Promise.all(admMsgs.filter(function(m){ return m.at>(seen[m.id]||0); }).map(async function(m){
+try{ var rs=await getDocs(collection(db,'messages',m.id,'replies')), done=false;
+rs.forEach(function(d){ var at=d.data().at; if(at&&at.toMillis&&at.toMillis()>=m.at) done=true; }); return !done;
+}catch(e){ return true; }
+}));
+if(run!==admRun) return;
+msgBadgeCount=open.filter(Boolean).length; paintBadges();
+}
 function paintBadges(){
 var b=$('msgsbadge'); if(!b) return;
 var n=(me && me.uid===ADMIN_UID) ? msgBadgeCount : replyBadgeCount;
@@ -3883,7 +3960,7 @@ if(replyUnsub){ replyUnsub(); replyUnsub=null; }
 msgBadgeCount=0; replyBadgeCount=0;
 if(!me) return;
 if(me.uid===ADMIN_UID){
-msgUnsub=onSnapshot(collection(db,'messages'), function(s){ msgBadgeCount=s.size; paintBadges(); }, function(){});
+msgUnsub=onSnapshot(collection(db,'messages'), function(s){ var l=[]; s.forEach(function(d){ var at=d.data().at; l.push({id:d.id, at:at&&at.toMillis?at.toMillis():Date.now()}); }); admMsgs=l; countAdminUnread(); }, function(){});
 }else{
 replyUnsub=onSnapshot(collection(db,'messages',me.uid,'replies'), function(s){ var n=0; s.forEach(function(d){ if(d.data().read!==true) n++; }); replyBadgeCount=n; paintBadges(); }, function(){});
 }
@@ -5980,7 +6057,8 @@ function presencePaint(){
     if(document.visibilityState==='hidden') return;
     getDocsFromServer(collection(db,PRESENCE)).then(function(q){
       var m={}; q.forEach(function(d){m[d.id]=d.data()});
-      cells.forEach(function(c){ var t=presenceText(m[c.dataset.pres]); c.textContent=t.text; c.className='upres'+(t.live?' live':''); });
+      cells.forEach(function(c){ var t=presenceText(m[c.dataset.pres]); c.textContent=t.text; c.className='upres'+(t.live?' live':''); var p=m[c.dataset.pres], row=c.closest('.urow'); if(row) row.dataset.seen=p&&p.lastSeen&&p.lastSeen.toMillis?p.lastSeen.toMillis():0; });
+      if(!$('ivbody').querySelector('.umbox,.ucask')) sortUsers();
     }).catch(function(){ cells.forEach(function(c){c.textContent='Status unavailable'}); });
   };
   load(); presTimer=setInterval(load,60000);
