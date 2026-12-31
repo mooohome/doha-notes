@@ -1115,6 +1115,7 @@ function html(id){
   var c = get(id); if(!c) return '';
   var h = '<div class="calc" data-calc="'+esc(id)+'"><p class="calcdesc">'+esc(c.desc)+'</p>';
   if(c.top) h += '<div class="cnote">'+esc(c.top)+'</div>';
+  if(id==='abg') h += '<button type="button" class="go abgpick">Read from a report photo</button><input type="file" accept="image/*" class="abgfile" style="display:none"><div class="abgphoto" aria-live="polite"></div>';
   c.fields.forEach(function(f){
     if(f.t==='n'){
       var fieldId = id==='abg' ? 'calc-abg-'+esc(f.k) : '';
@@ -1138,11 +1139,22 @@ function bind(root){
     });
     var r = null; try{ r = c.calc(v); }catch(e){ r = null; }
     var out = box.querySelector('.cres');
+    if(box.dataset.pending){ out.innerHTML = '<div class="cempty">Check the values read from the photo, then confirm to see the result.</div>'; return; }
     if(!r){ out.innerHTML = '<div class="cempty">Enter the values above to see the result.</div>'; return; }
     if(r.cards){ out.innerHTML = r.cards.map(function(cd){ return '<details class="rcard rc-'+cd.tone+'"><summary>'+esc(cd.title)+'</summary><div class="rcd">'+cd.details.map(function(x){ return '<p>'+esc(x)+'</p>'; }).join('')+'</div></details>'; }).join('')+(r.note?'<div class="cnote">'+esc(r.note)+'</div>':''); return; }
     out.innerHTML = '<div class="cmain">'+esc(r.main)+'</div>' + (r.lines||[]).map(function(l){ return '<div class="cline">'+esc(l)+'</div>'; }).join('') + (r.note||c.note ? '<div class="cnote">'+esc(r.note||c.note)+'</div>' : '');
   }
   box.addEventListener('input', run); box.addEventListener('change', run); run();
+  var pick = box.querySelector('.abgpick'), file = box.querySelector('.abgfile');
+  if(pick){
+    pick.addEventListener('click', function(){ file.click(); });
+    file.addEventListener('change', function(){
+      var f = file.files && file.files[0]; if(!f) return; file.value = '';
+      var fail = function(){ box.querySelector('.abgphoto').innerHTML = '<div class="cnote">The photo reader could not load. Type the values instead.</div>'; };
+      if(window.ABGPhoto){ window.ABGPhoto.start(box, f); return; }
+      var s = document.createElement('script'); s.src = 'ocr/abg-photo.js?v=1'; s.onload = function(){ window.ABGPhoto.start(box, f); }; s.onerror = fail; document.head.appendChild(s);
+    });
+  }
 }
 (function(){ if(document.getElementById('rcard-css')) return; var st=document.createElement('style'); st.id='rcard-css'; st.textContent='.rcard{border-radius:12px;margin:8px 0;overflow:hidden;color:#111;background:#eceff4}.rcard summary{padding:14px 16px;font-weight:600;cursor:pointer;list-style:none;text-align:center}.rcard summary::-webkit-details-marker{display:none}.rc-red{background:#ff6b6b}.rc-green{background:#7ed36f}.rc-amber{background:#ffc857}.rc-grey{background:#e6e8ee}.rcd{background:rgba(255,255,255,.88);padding:6px 16px 12px;font-size:14px;line-height:1.45;text-align:left;color:#1a1a1a}.rcd p{margin:8px 0;overflow-wrap:anywhere}'; document.head.appendChild(st); })();
 window.CALCS = {list:C, html:html, bind:bind, get:get};
