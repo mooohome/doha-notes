@@ -5684,7 +5684,7 @@ function editItem(s, it){
 if(!me || me.uid!==ADMIN_UID) return;
 var isMcq=!!(it.options&&it.options.length);
 var isFile=!!it._file;
-var h='<label>Title</label><input class="in" id="e-title" value="'+esc(vt(s,it))+'">';
+var h='<label>Title</label><input class="in" id="e-title" value="'+esc(s.id==='picquiz'?String(it.title||''):vt(s,it))+'">';
 if(isMcq){
 h+='<label>Question</label><textarea class="in" id="e-body" rows="3">'+esc(it.body||'')+'</textarea>';
 h+='<label>Answer options (one per line)</label><textarea class="in" id="e-opts" rows="5">'+esc((it.options||[]).join('\n'))+'</textarea>';
