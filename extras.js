@@ -54,6 +54,7 @@ const CSS = `.xw{max-width:760px;margin:0 auto}.xc{background:var(--card);border
 .xin{width:100%;border:1px solid var(--line);border-radius:10px;padding:9px 11px;font:inherit;font-size:16px;background:var(--card);color:var(--ink)}
 .xsw{width:44px;height:26px;border-radius:99px;border:0;padding:0;background:#c9d6de;position:relative;flex:none;cursor:pointer}.xsw:after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;left:3px}.xsw[aria-checked=true]{background:var(--teal)}.xsw[aria-checked=true]:after{left:21px}
 .x-rep{margin:10px 0 0}.x-rep textarea{margin-top:8px}
+#x-qotd .xk,#x-paper .xk{display:block;background:var(--teal);color:#fff;font-size:18px;font-weight:800;letter-spacing:.04em;padding:11px 14px;border-radius:10px;margin:0 0 12px}
 html.night{filter:invert(.92) hue-rotate(180deg);background:#fff}
 html.night header,html.night .authbrand,html.night img,html.night video,html.night iframe,html.night canvas,html.night .foot::after,html.night .xch{filter:invert(1) hue-rotate(180deg)}
 html.night header :is(img,video,canvas,iframe),html.night .authbrand img,html.night .xch img{filter:none}
@@ -77,6 +78,11 @@ export function makeExtras(site) {
       x.o.map((o, i) => '<label class="xo ' + (done ? (i === x.a ? 'ok' : i === pick ? 'no' : '') : '') + '"><input type="radio" name="x-q" value="' + i + '"' + (pick === i ? ' checked' : '') + (done ? ' disabled' : '') + '> <b>' + 'ABCD'[i] + '.</b> ' + esc(o) + '</label>').join('') +
       (done ? '<p style="margin:8px 0 4px"><b>' + (pick === x.a ? 'Correct.' : 'Not correct. The answer is ' + 'ABCD'[x.a] + '.') + '</b> ' + esc(x.e) + '</p><a class="xs" href="' + x.src[1] + '" target="_blank" rel="noopener noreferrer">Source: ' + esc(x.src[0]) + '</a><div class="x-rep">' + repButton + '</div>'
         : '<button type="button" class="xb" data-x="submit"' + (pick === null ? ' disabled' : '') + '>Submit</button>') + '</div></div>';
+  }
+  /* Owner rule (Jan 1 2027): the latest paper he sends is the paper of the day. */
+  const PAPER = ['Patient\u2013ventilator asynchronies beyond the waveform', 'https://doi.org/10.1097/MCC.0000000000001446'];
+  function paperHtml() {
+    return '<div class="xw" id="x-paper"><div class="xc" style="margin-top:12px"><div class="xk">Paper of the day</div><p style="margin:6px 0 8px"><b>' + esc(PAPER[0]) + '</b></p><a class="xs" href="' + PAPER[1] + '" target="_blank" rel="noopener noreferrer">Open the paper</a></div></div>';
   }
   const newsHtml = () => '<div class="xw"><div class="xc" style="margin-top:14px"><h3>What\'s new</h3>' + NEWS.map(r => '<div class="xr"><span><span class="xtag">' + esc(r[0]) + '</span><br>' + esc(r[1]) + '</span><span class="xm" style="white-space:nowrap">' + r[2] + '</span></div>').join('') + '</div></div>';
   function installHtml() {
@@ -230,5 +236,5 @@ export function makeExtras(site) {
     body.innerHTML = h + '</div>';
   });
 
-  return { homeTop: qotdHtml, homeBottom: () => newsHtml() + installHtml(), answered, openMistakes, openProgress, openCrisis, openGuides, reportSlot, adminReports, displayInto };
+  return { homeTop: () => qotdHtml() + paperHtml(), homeBottom: () => newsHtml() + installHtml(), answered, openMistakes, openProgress, openCrisis, openGuides, reportSlot, adminReports, displayInto };
 }
