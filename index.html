@@ -659,6 +659,7 @@ import {makeVIP,vipReviewHtml} from './vip.js?v=8';
 import {makeVipJournals,journalStore} from './vip-journals.js?v=7';
 import {JOURNAL_GROUPS,journalGroups,withJournalList,journalBoxes} from './journals-list.js?v=1';
 import {makeAdminMfa} from './admin-mfa.js?v=2';
+import {makeExtras} from './extras.js?v=1';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
 import { initializeAppCheck, getToken as getAppCheckToken, ReCaptchaEnterpriseProvider } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app-check.js';
 import { initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, deleteUser, signOut, sendPasswordResetEmail, reauthenticateWithCredential, updatePassword, EmailAuthProvider, sendEmailVerification, multiFactor, getMultiFactorResolver, TotpMultiFactorGenerator } from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
@@ -988,6 +989,7 @@ var it=box._it; if(!it) return;
 if(e.target.closest('.qsub')){
 var ch=box.querySelector('input:checked'); if(!ch) return;
 var pick=+ch.value, a=+it.answer, good=pick===a, h='';
+if(!box._vip && !box._pictureQuiz) EX.answered([[mfSingleQuestion(it),good]]);
 h+='<div class="qverdict '+(good?'ok':'no')+'">'+(good?'Correct.':'Not correct. The correct answer is '+L[a]+'.')+'</div>';
 if(box._vip){h+=vipReviewHtml(it,esc);}else{
  h+='<div class="qex ok"><b>Correct answer: '+L[a]+'.</b> '+inline(it.options[a])+'</div>';
@@ -998,6 +1000,7 @@ if(box._vip){h+=vipReviewHtml(it,esc);}else{
 h+=quizTeachingHtml(it.teaching,it.title);
 h+=moreLink(it.more);
 var res=box.querySelector('.qres'); res.innerHTML=h; res.style.display='block';
+if(!box._vip) EX.reportSlot(res,{stem:it.body?(it.title+'\n'+it.body):it.title,options:it.options});
 var solutionFigure=solutionKey ? res.querySelector('.pq-solution-figure') : null;
 if(solutionFigure){
 var solutionImage=solutionFigure.querySelector('img.ph');
@@ -1022,6 +1025,7 @@ var q=d.questions[+card.getAttribute('data-q')];
 if(e.target.closest('.qsub')){
 var ch=card.querySelector('input:checked'); if(!ch) return;
 var pick=+ch.value, a=q.answer, good=pick===a, h='';
+EX.answered([[q,good]]);
 h+='<div class="qverdict '+(good?'ok':'no')+'">'+(good?'Correct.':'Not correct. The best answer is '+L[a]+'.')+'</div>';
 q.options.forEach(function(o,i){
 var t=i===a?q.why:(q.wrong[String(i)]||'');
@@ -1029,6 +1033,7 @@ h+='<div class="qex'+(i===a?' ok':'')+'"><b>'+L[i]+(i===a?' (correct answer)':''
 });
 h+=quizTeachingHtml(q.teaching,q.stem)+moreLink(q.more)+qimgHtml(q.answerImage)+qcreditHtml(q.imageCaption,q.imageCredit);
 var res=card.querySelector('.qres'); res.innerHTML=h; res.style.display='block';
+EX.reportSlot(res,q);
 if(q.answerImage) resolveMediaIn(res);
 [].forEach.call(card.querySelectorAll('.qopt'),function(o){var i=+o.getAttribute('data-i');o.classList.remove('ok','no','sel');if(i===a)o.classList.add('ok');else if(i===pick)o.classList.add('no');o.querySelector('input').disabled=true});
 e.target.closest('.qsub').disabled=true; e.target.closest('.qsub').textContent='Submitted';
@@ -1198,6 +1203,21 @@ const mf = makeFavorites({
   write: (uid, key, add) => setDoc(doc(db,'profiles',uid), {bookmarks:{[FAVORITES_PROFILE_KEY]: (add ? arrayUnion : arrayRemove)(key)}}, {merge:true}),
   onChange: () => { mfPaintEntry(); mfPaintList(); },
   say: text => { const notice = $('mf-live'); if(notice) notice.textContent = text; }
+});
+const EX = makeExtras({
+  uid: () => me && me.uid === auth.currentUser?.uid ? me.uid : null,
+  idOf: q => favoriteQuestionId(q),
+  load: async uid => (await getDocFromServer(doc(db,'myStats',uid))).data()?.a || {},
+  save: (uid, a) => setDoc(doc(db,'myStats',uid), {a}, {merge:true}),
+  bank: () => mfEntries(),
+  inExam: q => mfCurrentExamQuestion(q),
+  quizset: it => quizset(it),
+  media: el => resolveMediaIn(el),
+  title: () => $('ivtitle').textContent,
+  calculators: () => { closeItem(); const s=(DATA.sections||[]).find(x=>x.title==='Calculators'); if(s) document.querySelector('#nav button[data-s="'+s.id+'"]')?.click(); },
+  report: async r => { var cnm=''; try{ var cus=await getDoc(doc(db,'users',me.uid)); if(cus.exists()) cnm=((cus.data().firstName||'')+' '+(cus.data().familyName||'')).trim(); }catch(fe){}
+    await addDoc(collection(db,'questionReports'), {uid:me.uid, name:cnm||'(no name)', email:me.email||'', ...r, at:serverTimestamp()}); },
+  open: title => { clearInterval(mfClock); $('ivback').onclick=null; $('ivtitle').textContent=title; $('ivbody').style.maxWidth=''; $('itemview').style.display='block'; $('itemview').scrollTop=0; return $('ivbody'); }
 });
 function mfAllowed(){return Boolean(me && me.uid===auth.currentUser?.uid && TIER==='full');}
 function mfRootRow(){
@@ -2329,11 +2349,12 @@ EO.timer=setInterval(questionTick,120);questionTick();
 return;
 }
 var score=EO.qs.reduce(function(n,q,i){return n+(EO.picks[i]===q.answer?1:0);},0);
+if(!EO.vip && !EO.recorded){ EO.recorded=1; EX.answered(EO.qs.map(function(q,i){return [q,EO.picks[i]===q.answer,EO.picks[i]];}).filter(function(x){return x[2]!=null;})); }
 var h='<div class="eo-card"><div class="eo-tag">TRIAL COMPLETE</div><h3 tabindex="-1">'+score+' of '+EO.qs.length+' correct</h3><p>Review your answers below. This trial does not save a score.</p><button type="button" class="eo-primary" id="eo-redo">Back to Online Exam</button></div>'+eoReviewJumpHtml(EO.qs.length);
 var bankByKey=new Map();
 mcqPool().forEach(function(q){if(q.k)bankByKey.set(q.k,bankByKey.has(q.k)?null:q);});
 EO.qs.forEach(function(q,i){h+=eoReviewItem(q,i,EO.picks[i],bankByKey.get(q.k));});
-root.innerHTML=h;mfMountExamReview(root,EO.qs);eoWireReviewJumps(root);root.querySelector('h3').focus({preventScroll:true});$('eo-redo').addEventListener('click',function(){eoReset();render();});
+root.innerHTML=h;mfMountExamReview(root,EO.qs);root.querySelectorAll('details.eo-review').forEach(function(d,i){EX.reportSlot(d,EO.qs[i]);});eoWireReviewJumps(root);root.querySelector('h3').focus({preventScroll:true});$('eo-redo').addEventListener('click',function(){eoReset();render();});
 }
 
 /* Hourly exam-start notice: circular last-10-second countdown for full-access visitors away from the exam page. Go now opens the lobby; Later hides it for that sitting; otherwise it disappears at zero. */
@@ -2605,7 +2626,7 @@ paintUpdatedDate();
 var nav = '<button data-s="home" class="'+(view==='home'?'on':'')+'">Home</button>';
 nav += '<button data-s="all" class="'+(view==='list'&&sec==='all'?'on':'')+'">All</button>';
 sectionMenuOrder(DATA.sections||[]).forEach(function(s){if(s.id!=='tutorial') nav += '<button data-s="'+esc(s.id)+'" class="'+(view==='list'&&sec===s.id?'on':'')+'">'+esc(s.title)+'</button>'});
-if(me) nav += '<button id="profbtn">Profile</button>';
+if(me) nav += '<button id="profbtn">Profile</button><button id="mistbtn">My Mistakes</button><button id="progbtn">My Progress</button><button id="crisisbtn">Crisis cards</button><button id="guidebtn">Guideline updates</button>';
 if(me && me.uid === ADMIN_UID) nav += '<button id="addbtn">+ Add</button>';
 if(me && me.uid === ADMIN_UID) nav += '<button id="usersbtn">Users</button>';
 if(me) nav += '<button id="msgsbtn">Messages<span class="badge" id="msgsbadge" style="display:none"></span></button>';
@@ -2638,7 +2659,7 @@ if(rx){
 if(topicIndexHere()){ $('main').replaceChildren(); renderTopicIndex(); return; }
 if(view==='about' && !t){ $('main').innerHTML='<section class="info-panel" aria-labelledby="about-heading"><h2 id="about-heading" hidden>About</h2><p><span class="about-wordmark" aria-hidden="true">Doha’s</span>Doha’s anesthesiology is a professional educational platform for anesthesia, critical care, and pain medicine. It is made for everyone interested in these fields: residents, fellows, specialists, consultants and anyone eager to learn. You are welcome to use and share the content, with credit to this website.</p><p class="info-note">Third-party material, including Library books, remains subject to its own copyright and license terms.</p>'+(me&&me.uid!==ADMIN_UID?'<p>If you have any queries, please <button type="button" id="ct-open" class="about-contact">contact the admin</button></p>':'')+'<img src="/about-words.webp?v=2" width="1080" height="989" loading="lazy" decoding="async" alt="Nine words around three triangles: Experience, Pain Management, Reaction, Knowledge, Personality, Skills, Critical Care, Attitude, Anesthesia" style="display:block;width:calc(100% + 2*clamp(20px,5vw,36px));max-width:none;height:auto;margin:20px calc(-1*clamp(20px,5vw,36px)) 0;border-radius:12px;clear:both"></section>'; renderTopicIndex(); return; }
 if(view==='home' && !t){
-$('main').innerHTML = homeTiles()+visitTotalCard();
+$('main').innerHTML = (me?EX.homeTop():'')+homeTiles()+(me?EX.homeBottom():'')+visitTotalCard();
 eoPaintManage();
 renderTopicIndex();
 return;
@@ -3781,11 +3802,12 @@ async function deleteAccount(uid){
   var wipe=async function(q){ var snap=await getDocsFromServer(q); for(var d of snap.docs||[]) await deleteDoc(d.ref); };
   await wipe(collection(db,'quizzes',uid,'runs')); await wipe(collection(db,'quizzes',uid,'drafts'));
   await wipe(collection(db,'messages',uid,'replies'));
+  await wipe(query(collection(db,'questionReports'),where('uid','==',uid)));
   await wipe(query(collection(db,INVITES),where('fromUid','==',uid)));
   if(email) await wipe(query(collection(db,INVITES),where('toEmail','==',email)));
   if(pid) await wipe(query(collection(db,INVITES),where('toId','==',pid)));
   await wipe(query(collection(db,LINKS),where('fromUid','==',uid)));
-  for(var c of ['messages','profiles','members','regionAttestations',PRESENCE]) await deleteDoc(doc(db,c,uid));
+  for(var c of ['messages','profiles','members','regionAttestations','myStats',PRESENCE]) await deleteDoc(doc(db,c,uid));
   var h={'content-type':'application/json',authorization:'Bearer '+await auth.currentUser.getIdToken()};
   if(siteAppCheck) try{ h['x-firebase-appcheck']=(await getAppCheckToken(siteAppCheck)).token; }catch(e){}
   var f=await fetch(FORGET_URL,{method:'POST',headers:h,body:JSON.stringify({uid:uid})});
@@ -3906,6 +3928,7 @@ h+='<button class="mdel" data-mid="'+esc(r.id)+'">Delete</button><button class="
 h+='<div class="repbox" id="repbox-'+esc(r.id)+'" style="display:none;margin-top:8px"><textarea class="in" rows="3" maxlength="500" style="width:100%;box-sizing:border-box" placeholder="Your reply. Only this sender can read it."></textarea><button class="go mrepsend" data-mid="'+esc(r.id)+'">Send reply</button><div class="amsg" id="repmsg-'+esc(r.id)+'"></div></div></div>';
 });
 $('ivbody').innerHTML=h+'</div>';
+if(reportRows.length){ EX.adminReports($('ivbody'), reportRows, {reply:sendUserMsg, remove:function(id){return deleteDoc(doc(db,'questionReports',id));}}); try{localStorage.setItem('x-rep-seen',String(Math.max.apply(null,reportRows.map(function(r){return r.ms;}))));}catch(e){} reportCount=0; paintBadges(); }
 var seen=admSeen(); rows.forEach(function(r){ if(r.at) seen[r.id]=r.at.getTime(); });
 try{ localStorage.setItem('admMsgSeen',JSON.stringify(seen)); }catch(e){}
 countAdminUnread();
@@ -3940,7 +3963,7 @@ reps.forEach(function(x){ if(!x.read) updateDoc(doc(db,'messages',me.uid,'replie
 }
 /* live badges on the Messages button: the admin sees the total message count,
 each sender sees their own unread reply count; hidden at zero */
-var msgBadgeCount=0, replyBadgeCount=0, msgUnsub=null, replyUnsub=null;
+var msgBadgeCount=0, replyBadgeCount=0, msgUnsub=null, replyUnsub=null, reportRows=[], reportCount=0, reportUnsub=null;
 /* admin badge: a message stops counting once it was opened in Messages (remembered on this device) or has a later reply */
 var admMsgs=[], admRun=0;
 function admSeen(){ try{ return JSON.parse(localStorage.getItem('admMsgSeen'))||{}; }catch(e){ return {}; } }
@@ -3956,7 +3979,7 @@ msgBadgeCount=open.filter(Boolean).length; paintBadges();
 }
 function paintBadges(){
 var b=$('msgsbadge'); if(!b) return;
-var n=(me && me.uid===ADMIN_UID) ? msgBadgeCount : replyBadgeCount;
+var n=(me && me.uid===ADMIN_UID) ? msgBadgeCount+reportCount : replyBadgeCount;
 b.textContent=n;
 b.style.display=n>0?'inline-block':'none';
 }
@@ -3964,7 +3987,9 @@ function watchMessages(){
 if(msgUnsub){ msgUnsub(); msgUnsub=null; }
 if(replyUnsub){ replyUnsub(); replyUnsub=null; }
 msgBadgeCount=0; replyBadgeCount=0;
+if(reportUnsub){ reportUnsub(); reportUnsub=null; } reportRows=[]; reportCount=0;
 if(!me) return;
+if(me.uid===ADMIN_UID){ reportUnsub=onSnapshot(collection(db,'questionReports'), function(s){ var l=[]; s.forEach(function(d){ var x=d.data(), at=x.at&&x.at.toDate?x.at.toDate():new Date(); l.push({id:d.id,uid:x.uid||'',name:x.name||'',text:x.text||'',stem:x.stem||'',options:x.options||[],ms:at.getTime(),when:at.toLocaleString()}); }); l.sort(function(a,b){return b.ms-a.ms;}); reportRows=l; var seen=0; try{seen=+localStorage.getItem('x-rep-seen')||0;}catch(e){} reportCount=l.filter(function(r){return r.ms>seen;}).length; paintBadges(); }, function(){}); }
 if(me.uid===ADMIN_UID){
 msgUnsub=onSnapshot(collection(db,'messages'), function(s){ var l=[]; s.forEach(function(d){ var at=d.data().at; l.push({id:d.id, at:at&&at.toMillis?at.toMillis():Date.now()}); }); admMsgs=l; countAdminUnread(); }, function(){});
 }else{
@@ -4002,6 +4027,7 @@ $('ivbody').innerHTML='<div style="padding:16px">'+
 '<div class="amsg" id="pc-msg"></div>'+
 '<div id="mfa-setup"></div>'+
 '</div>';
+EX.displayInto($('ivbody').firstElementChild);
 $('itemview').style.display='block'; $('itemview').scrollTop=0;
 if(me.uid===ADMIN_UID) MFA.mountSetup($('mfa-setup'));
 myProfileId().then(function(id){ var el=$('ppid'); if(!el)return; el.textContent=id; $('ppid-copy').onclick=function(){ var b=this; navigator.clipboard.writeText(id).then(function(){b.textContent='Copied';},function(){window.prompt('Your Profile ID',id);}); }; }).catch(function(){ var el=$('ppid'); if(el) el.textContent='Not available. Please try again.'; });
@@ -5101,6 +5127,7 @@ if(QZ.timer){ clearInterval(QZ.timer); QZ.timer=null; }
 var score=0; QZ.qs.forEach(function(q,i){ if(QZ.picks[i]===q.answer) score++; });
 var d=new Date();
 var vip=QZ.vip;if(vip&&!vipQuizAllowed(vip.uid)){closeItem();return;}
+if(!vip) EX.answered(QZ.qs.map(function(q,i){return [q,QZ.picks[i]===q.answer,QZ.picks[i]];}).filter(function(x){return x[2]!=null;}));
 var title=(!vip&&QZ.title)||(vip?'VIP Quiz ':'Quiz ')+d.toLocaleDateString('en-US',{month:'short',day:'numeric'})+', '+d.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'});
 var rec={at:null, title:title, subs:QZ.subs, count:QZ.qs.length, timed:QZ.timed, mode:QZ.mode, score:score, total:QZ.qs.length, secs:Math.round((Date.now()-QZ.t0)/1000),
 keys:QZ.qs.map(function(q){return q.k;}), picks:QZ.picks,
@@ -6040,6 +6067,10 @@ if(b.id==='ct-nav'){ openContact(); return; }
 if(b.hasAttribute('data-s')){topicSelected=''; topicCurrentPage=1;summaryByCategory=false;}
 if(b.getAttribute('data-s')==='about'){ view='about'; sec='about'; term=''; sub=''; $('q').value=''; render(); window.scrollTo(0,0); return; }
 if(b.id==='profbtn'){ openProfile(); return; }
+if(b.id==='mistbtn'){ EX.openMistakes(); return; }
+if(b.id==='progbtn'){ EX.openProgress(); return; }
+if(b.id==='crisisbtn'){ EX.openCrisis(); return; }
+if(b.id==='guidebtn'){ EX.openGuides(); return; }
 if(b.id==='usersbtn'){ openUsers(); return; }
 if(b.id==='msgsbtn'){ if(me && me.uid===ADMIN_UID){ openMessages(); } else { openInbox(); } return; }
 if(b.id==='addbtn'){ var a=$('admin'); a.style.display = a.style.display==='block'?'none':'block'; setupAdmin(); return; }
