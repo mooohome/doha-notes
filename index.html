@@ -57,6 +57,8 @@ unicode-range: U+44, U+61, U+68, U+6f, U+73, U+2019;
 #ct-open.about-contact:focus-visible{outline:2px solid #126657;outline-offset:3px;}
 nav button.on{background:var(--teal);border-color:var(--teal);color:#fff}
 nav button[data-s="full-section-fb95a206-d2b2-48b5-9c6c-104ccba170ba"]:not(.on){border:3px dashed #19883e;border-radius:13px;padding:4px 12px}
+/* Owner order: these four stay the last Home tiles. */
+.home .tile[data-sec="youtube"]{order:1}.home .tile[data-sec="links"]{order:2}.home .tile[data-sec="arabic"]{order:3}.home .tile[data-sec="tutorial"]{order:4}
 .home .tile[data-sec="full-section-fb95a206-d2b2-48b5-9c6c-104ccba170ba"]{border:3px dashed #19883e;padding:8px}
 main{padding:12px 16px calc(40px + env(safe-area-inset-bottom));max-width:760px;margin:0 auto}
 h2{font-size:15px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:22px 0 8px}
