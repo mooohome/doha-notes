@@ -2626,7 +2626,7 @@ paintUpdatedDate();
 var nav = '<button data-s="home" class="'+(view==='home'?'on':'')+'">Home</button>';
 nav += '<button data-s="all" class="'+(view==='list'&&sec==='all'?'on':'')+'">All</button>';
 sectionMenuOrder(DATA.sections||[]).forEach(function(s){if(s.id!=='tutorial') nav += '<button data-s="'+esc(s.id)+'" class="'+(view==='list'&&sec===s.id?'on':'')+'">'+esc(s.title)+'</button>'});
-if(me) nav += '<button id="profbtn">Profile</button><button id="mistbtn">My Mistakes</button><button id="progbtn">My Progress</button><button id="crisisbtn">Crisis cards</button><button id="guidebtn">Guideline updates</button>';
+if(me) nav += '<button id="mistbtn">My Mistakes</button><button id="progbtn">My Progress</button><button id="crisisbtn">Crisis cards</button><button id="guidebtn">Guideline updates</button><button id="profbtn">Profile</button>';
 if(me && me.uid === ADMIN_UID) nav += '<button id="addbtn">+ Add</button>';
 if(me && me.uid === ADMIN_UID) nav += '<button id="usersbtn">Users</button>';
 if(me) nav += '<button id="msgsbtn">Messages<span class="badge" id="msgsbadge" style="display:none"></span></button>';
