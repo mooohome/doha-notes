@@ -81,9 +81,13 @@ export function makeExtras(site) {
         : '<button type="button" class="xb" data-x="submit"' + (pick === null ? ' disabled' : '') + '>Submit</button>') + shareRow('Question of the day: ' + x.q, 'https://doha-anesthesia.com/') + '</div></div>';
   }
   /* Owner rule (Jan 1 2027): the latest paper he sends is the paper of the day. */
-  const PAPER = ['Patient\u2013ventilator asynchronies beyond the waveform', 'https://doi.org/10.1097/MCC.0000000000001446'];
+  const PAPERS = [
+    ['2027-01-01', 'Patient\u2013ventilator asynchronies beyond the waveform', 'https://doi.org/10.1097/MCC.0000000000001446'],
+    ['2027-01-02', 'Glucagon-like peptide-1 receptor agonists and anaesthesia: translating emerging evidence into practical peri-operative care', 'https://doi.org/10.1111/anae.70512']
+  ];
   function paperHtml() {
-    return '<div class="xw" id="x-paper"><div class="xc" style="margin-top:12px"><div class="xk">Paper of the day</div><p style="margin:6px 0 8px"><b>' + esc(PAPER[0]) + '</b></p><a class="xs" href="' + PAPER[1] + '" target="_blank" rel="noopener noreferrer">Open the paper</a>' + shareRow('Paper of the day: ' + PAPER[0], 'https://doha-anesthesia.com/paper-2027-01-01.html') + '</div></div>';
+    const [day, title, link] = PAPERS.filter(x => x[0] <= today()).pop() || PAPERS[0];
+    return '<div class="xw" id="x-paper"><div class="xc" style="margin-top:12px"><div class="xk">Paper of the day</div><p style="margin:6px 0 8px"><b>' + esc(title) + '</b></p><a class="xs" href="' + link + '" target="_blank" rel="noopener noreferrer">Open the paper</a>' + shareRow('Paper of the day: ' + title, 'https://doha-anesthesia.com/paper-' + day + '.html') + '</div></div>';
   }
   /* ---------- share (all signed-in members) ---------- */
   const ua = navigator.userAgent, android = /Android/i.test(ua), apple = /iPhone|iPad|iPod|Macintosh/.test(ua);
