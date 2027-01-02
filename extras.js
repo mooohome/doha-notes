@@ -83,7 +83,7 @@ export function makeExtras(site) {
   /* Owner rule (Jan 1 2027): the latest paper he sends is the paper of the day. */
   const PAPER = ['Patient\u2013ventilator asynchronies beyond the waveform', 'https://doi.org/10.1097/MCC.0000000000001446'];
   function paperHtml() {
-    return '<div class="xw" id="x-paper"><div class="xc" style="margin-top:12px"><div class="xk">Paper of the day</div><p style="margin:6px 0 8px"><b>' + esc(PAPER[0]) + '</b></p><a class="xs" href="' + PAPER[1] + '" target="_blank" rel="noopener noreferrer">Open the paper</a>' + shareRow('Paper of the day: ' + PAPER[0], 'https://doha-anesthesia.com/') + '</div></div>';
+    return '<div class="xw" id="x-paper"><div class="xc" style="margin-top:12px"><div class="xk">Paper of the day</div><p style="margin:6px 0 8px"><b>' + esc(PAPER[0]) + '</b></p><a class="xs" href="' + PAPER[1] + '" target="_blank" rel="noopener noreferrer">Open the paper</a>' + shareRow('Paper of the day: ' + PAPER[0], 'https://doha-anesthesia.com/paper-2027-01-01.html') + '</div></div>';
   }
   /* ---------- share (all signed-in members) ---------- */
   const ua = navigator.userAgent, android = /Android/i.test(ua), apple = /iPhone|iPad|iPod|Macintosh/.test(ua);
