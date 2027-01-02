@@ -86,8 +86,13 @@ export function makeExtras(site) {
     ['2027-01-02', 'Glucagon-like peptide-1 receptor agonists and anaesthesia: translating emerging evidence into practical peri-operative care', 'https://doi.org/10.1111/anae.70512'],
     ['2027-01-03', 'Pro-Con Debate: Anesthesiologists Should Be Responsible for Treating Preoperative Anemia', 'https://doi.org/10.1213/ANE.0000000000006854']
   ];
+  /* Owner rule: the paper changes at 12:00 PM New York time, for every viewer. */
+  function paperDay() {
+    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+    return new Date(Date.UTC(+p.year, p.month - 1, +p.day - (+p.hour < 12 ? 1 : 0))).toISOString().slice(0, 10);
+  }
   function paperHtml() {
-    const [day, title, link] = PAPERS.filter(x => x[0] <= today()).pop() || PAPERS[0];
+    const [day, title, link] = PAPERS.filter(x => x[0] <= paperDay()).pop() || PAPERS[0];
     return '<div class="xw" id="x-paper"><div class="xc" style="margin-top:12px"><div class="xk">Paper of the day</div><p style="margin:6px 0 8px"><b>' + esc(title) + '</b></p><a class="xs" href="' + link + '" target="_blank" rel="noopener noreferrer">Open the paper</a>' + shareRow('Paper of the day: ' + title, 'https://doha-anesthesia.com/paper-' + day + '.html') + '</div></div>';
   }
   /* ---------- share (all signed-in members) ---------- */
