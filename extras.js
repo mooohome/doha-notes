@@ -55,6 +55,7 @@ const CSS = `.xw{max-width:760px;margin:0 auto}.xc{background:var(--card);border
 .xsw{width:44px;height:26px;border-radius:99px;border:0;padding:0;background:#c9d6de;position:relative;flex:none;cursor:pointer}.xsw:after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;left:3px}.xsw[aria-checked=true]{background:var(--teal)}.xsw[aria-checked=true]:after{left:21px}
 .x-rep{margin:10px 0 0}.x-rep textarea{margin-top:8px}
 #x-qotd .xk,#x-paper .xk{display:block;background:var(--teal);color:#fff;font-size:18px;font-weight:800;letter-spacing:.04em;padding:11px 14px;border-radius:10px;margin:0 0 12px}
+.x-share{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.x-share span{font-size:13px;font-weight:700;color:var(--mut);margin-right:2px}.x-share a{border:1px solid var(--teal);color:var(--teal);border-radius:99px;padding:7px 14px;font-size:14px;font-weight:600;text-decoration:none}
 html.night{filter:invert(.92) hue-rotate(180deg);background:#fff}
 html.night header,html.night .authbrand,html.night img,html.night video,html.night iframe,html.night canvas,html.night .foot::after,html.night .xch{filter:invert(1) hue-rotate(180deg)}
 html.night header :is(img,video,canvas,iframe),html.night .authbrand img,html.night .xch img{filter:none}
@@ -77,12 +78,20 @@ export function makeExtras(site) {
     return '<div class="xw" id="x-qotd"><div class="xc"><div class="xk">Question of the day</div><p style="margin:6px 0 4px"><b>' + esc(x.q) + '</b></p>' +
       x.o.map((o, i) => '<label class="xo ' + (done ? (i === x.a ? 'ok' : i === pick ? 'no' : '') : '') + '"><input type="radio" name="x-q" value="' + i + '"' + (pick === i ? ' checked' : '') + (done ? ' disabled' : '') + '> <b>' + 'ABCD'[i] + '.</b> ' + esc(o) + '</label>').join('') +
       (done ? '<p style="margin:8px 0 4px"><b>' + (pick === x.a ? 'Correct.' : 'Not correct. The answer is ' + 'ABCD'[x.a] + '.') + '</b> ' + esc(x.e) + '</p><a class="xs" href="' + x.src[1] + '" target="_blank" rel="noopener noreferrer">Source: ' + esc(x.src[0]) + '</a><div class="x-rep">' + repButton + '</div>'
-        : '<button type="button" class="xb" data-x="submit"' + (pick === null ? ' disabled' : '') + '>Submit</button>') + '</div></div>';
+        : '<button type="button" class="xb" data-x="submit"' + (pick === null ? ' disabled' : '') + '>Submit</button>') + shareRow('Question of the day: ' + x.q, 'https://doha-anesthesia.com/') + '</div></div>';
   }
   /* Owner rule (Jan 1 2027): the latest paper he sends is the paper of the day. */
   const PAPER = ['Patient\u2013ventilator asynchronies beyond the waveform', 'https://doi.org/10.1097/MCC.0000000000001446'];
   function paperHtml() {
-    return '<div class="xw" id="x-paper"><div class="xc" style="margin-top:12px"><div class="xk">Paper of the day</div><p style="margin:6px 0 8px"><b>' + esc(PAPER[0]) + '</b></p><a class="xs" href="' + PAPER[1] + '" target="_blank" rel="noopener noreferrer">Open the paper</a></div></div>';
+    return '<div class="xw" id="x-paper"><div class="xc" style="margin-top:12px"><div class="xk">Paper of the day</div><p style="margin:6px 0 8px"><b>' + esc(PAPER[0]) + '</b></p><a class="xs" href="' + PAPER[1] + '" target="_blank" rel="noopener noreferrer">Open the paper</a>' + shareRow('Paper of the day: ' + PAPER[0], 'https://doha-anesthesia.com/') + '</div></div>';
+  }
+  /* ---------- share (owner only) ---------- */
+  const OWNER = 'r2a6UAgZWhgIAfMVHbhaUHpFvwJ2';
+  function shareRow(text, url) {
+    if (site.uid() !== OWNER) return '';
+    const t = encodeURIComponent(text.length > 220 ? text.slice(0, 217) + '...' : text), u = encodeURIComponent(url);
+    return '<div class="x-share"><span>Share</span>' + [['X', 'https://twitter.com/intent/tweet?text=' + t + '&url=' + u], ['LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url=' + u], ['Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + u]]
+      .map(s => '<a href="' + s[1] + '" target="_blank" rel="noopener noreferrer">' + s[0] + '</a>').join('') + '</div>';
   }
   const newsHtml = () => '<div class="xw"><div class="xc" style="margin-top:14px"><h3>What\'s new</h3>' + NEWS.map(r => '<div class="xr"><span><span class="xtag">' + esc(r[0]) + '</span><br>' + esc(r[1]) + '</span><span class="xm" style="white-space:nowrap">' + r[2] + '</span></div>').join('') + '</div></div>';
   function installHtml() {
