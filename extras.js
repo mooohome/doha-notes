@@ -85,13 +85,12 @@ export function makeExtras(site) {
   function paperHtml() {
     return '<div class="xw" id="x-paper"><div class="xc" style="margin-top:12px"><div class="xk">Paper of the day</div><p style="margin:6px 0 8px"><b>' + esc(PAPER[0]) + '</b></p><a class="xs" href="' + PAPER[1] + '" target="_blank" rel="noopener noreferrer">Open the paper</a>' + shareRow('Paper of the day: ' + PAPER[0], 'https://doha-anesthesia.com/') + '</div></div>';
   }
-  /* ---------- share (owner only) ---------- */
-  const OWNER = 'r2a6UAgZWhgIAfMVHbhaUHpFvwJ2';
+  /* ---------- share (all signed-in members) ---------- */
   function shareRow(text, url) {
-    if (site.uid() !== OWNER) return '';
-    const t = encodeURIComponent(text.length > 220 ? text.slice(0, 217) + '...' : text), u = encodeURIComponent(url);
-    return '<div class="x-share"><span>Share</span>' + [['X', 'https://twitter.com/intent/tweet?text=' + t + '&url=' + u], ['LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url=' + u], ['Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + u]]
-      .map(s => '<a href="' + s[1] + '" target="_blank" rel="noopener noreferrer">' + s[0] + '</a>').join('') + '</div>';
+    const short = text.length > 220 ? text.slice(0, 217) + '...' : text, e = encodeURIComponent, u = e(url);
+    const subject = text.length > 120 ? text.slice(0, 117) + '...' : text;
+    return '<div class="x-share"><span>Share</span>' + [['WhatsApp', 'https://wa.me/?text=' + e(text + '\n' + url)], ['X', 'https://twitter.com/intent/tweet?text=' + e(short) + '&url=' + u], ['LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url=' + u], ['Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + u], ['Email', 'mailto:?subject=' + e(subject) + '&body=' + e(text + '\n\n' + url)]]
+      .map(s => '<a href="' + s[1] + '"' + (s[0] === 'Email' ? '' : ' target="_blank" rel="noopener noreferrer"') + '>' + s[0] + '</a>').join('') + '</div>';
   }
   const newsHtml = () => '<div class="xw"><div class="xc" style="margin-top:14px"><h3>What\'s new</h3>' + NEWS.map(r => '<div class="xr"><span><span class="xtag">' + esc(r[0]) + '</span><br>' + esc(r[1]) + '</span><span class="xm" style="white-space:nowrap">' + r[2] + '</span></div>').join('') + '</div></div>';
   function installHtml() {
