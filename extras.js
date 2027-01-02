@@ -83,7 +83,8 @@ export function makeExtras(site) {
   /* Owner rule (Jan 1 2027): the latest paper he sends is the paper of the day. */
   const PAPERS = [
     ['2027-01-01', 'Patient\u2013ventilator asynchronies beyond the waveform', 'https://doi.org/10.1097/MCC.0000000000001446'],
-    ['2027-01-02', 'Glucagon-like peptide-1 receptor agonists and anaesthesia: translating emerging evidence into practical peri-operative care', 'https://doi.org/10.1111/anae.70512']
+    ['2027-01-02', 'Glucagon-like peptide-1 receptor agonists and anaesthesia: translating emerging evidence into practical peri-operative care', 'https://doi.org/10.1111/anae.70512'],
+    ['2027-01-03', 'Pro-Con Debate: Anesthesiologists Should Be Responsible for Treating Preoperative Anemia', 'https://doi.org/10.1213/ANE.0000000000006854']
   ];
   function paperHtml() {
     const [day, title, link] = PAPERS.filter(x => x[0] <= today()).pop() || PAPERS[0];
