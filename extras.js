@@ -55,7 +55,7 @@ const CSS = `.xw{max-width:760px;margin:0 auto}.xc{background:var(--card);border
 .xsw{width:44px;height:26px;border-radius:99px;border:0;padding:0;background:#c9d6de;position:relative;flex:none;cursor:pointer}.xsw:after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;left:3px}.xsw[aria-checked=true]{background:var(--teal)}.xsw[aria-checked=true]:after{left:21px}
 .x-rep{margin:10px 0 0}.x-rep textarea{margin-top:8px}
 #x-qotd .xk,#x-paper .xk{display:block;background:var(--teal);color:#fff;font-size:18px;font-weight:800;letter-spacing:.04em;padding:11px 14px;border-radius:10px;margin:0 0 12px}
-.x-share{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.x-share span{font-size:13px;font-weight:700;color:var(--mut);margin-right:2px}.x-share a{border:1px solid var(--teal);color:var(--teal);border-radius:99px;padding:7px 14px;font-size:14px;font-weight:600;text-decoration:none}
+.x-share{position:relative;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}.x-share .xb{margin:0}.x-list{position:absolute;left:0;bottom:calc(100% - 6px);width:min(310px,100%);box-sizing:border-box;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px rgba(15,42,61,.24);z-index:5}.x-list[hidden]{display:none}.x-list>*{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;box-sizing:border-box;background:none;border:1px solid var(--line);border-radius:10px;padding:4px;margin:0;font:inherit;font-size:13px;line-height:1.2;font-weight:600;color:var(--teal);text-decoration:none;cursor:pointer}
 html.night{filter:invert(.92) hue-rotate(180deg);background:#fff}
 html.night header,html.night .authbrand,html.night img,html.night video,html.night iframe,html.night canvas,html.night .foot::after,html.night .xch{filter:invert(1) hue-rotate(180deg)}
 html.night header :is(img,video,canvas,iframe),html.night .authbrand img,html.night .xch img{filter:none}
@@ -86,11 +86,30 @@ export function makeExtras(site) {
     return '<div class="xw" id="x-paper"><div class="xc" style="margin-top:12px"><div class="xk">Paper of the day</div><p style="margin:6px 0 8px"><b>' + esc(PAPER[0]) + '</b></p><a class="xs" href="' + PAPER[1] + '" target="_blank" rel="noopener noreferrer">Open the paper</a>' + shareRow('Paper of the day: ' + PAPER[0], 'https://doha-anesthesia.com/') + '</div></div>';
   }
   /* ---------- share (all signed-in members) ---------- */
+  const ua = navigator.userAgent, android = /Android/i.test(ua), apple = /iPhone|iPad|iPod|Macintosh/.test(ua);
+  const phoneSheet = () => !!navigator.share && matchMedia('(pointer: coarse)').matches;
   function shareRow(text, url) {
-    const short = text.length > 220 ? text.slice(0, 217) + '...' : text, e = encodeURIComponent, u = e(url);
+    const short = text.length > 220 ? text.slice(0, 217) + '...' : text, e = encodeURIComponent, u = e(url), all = e(text + '\n' + url);
     const subject = text.length > 120 ? text.slice(0, 117) + '...' : text;
-    return '<div class="x-share"><span>Share</span>' + [['WhatsApp', 'https://wa.me/?text=' + e(text + '\n' + url)], ['X', 'https://twitter.com/intent/tweet?text=' + e(short) + '&url=' + u], ['LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url=' + u], ['Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + u], ['Email', 'mailto:?subject=' + e(subject) + '&body=' + e(text + '\n\n' + url)]]
-      .map(s => '<a href="' + s[1] + '"' + (s[0] === 'Email' ? '' : ' target="_blank" rel="noopener noreferrer"') + '>' + s[0] + '</a>').join('') + '</div>';
+    const link = (name, href, blank) => '<a href="' + href + '"' + (blank ? ' target="_blank" rel="noopener noreferrer"' : '') + '>' + name + '</a>';
+    const app = (name, kind) => '<button type="button" data-x="shareapp" data-app="' + kind + '" data-text="' + esc(text) + '" data-url="' + esc(url) + '">' + name + '</button>';
+    return '<div class="x-share"><button type="button" class="xb" data-x="share" aria-expanded="false">Share</button><div class="x-list" hidden>' +
+      link('X', 'https://twitter.com/intent/tweet?text=' + e(short) + '&url=' + u, true) +
+      link('Facebook', 'https://www.facebook.com/sharer/sharer.php?u=' + u, true) +
+      link('LinkedIn', 'https://www.linkedin.com/sharing/share-offsite/?url=' + u, true) +
+      link('Email', 'mailto:?subject=' + e(subject) + '&body=' + e(text + '\n\n' + url)) +
+      link('WhatsApp', 'https://wa.me/?text=' + all, true) +
+      (android ? link('WhatsApp Business', 'intent://send?text=' + all + '#Intent;scheme=whatsapp;package=com.whatsapp.w4b;end') : app('WhatsApp Business', 'wab')) +
+      link('iMessage', (apple ? 'sms:&body=' : 'sms:?body=') + all) +
+      app('Messenger', 'msgr') +
+      link('Telegram', 'https://t.me/share/url?url=' + u + '&text=' + e(short), true) + '</div></div>';
+  }
+  function shareApp(b) {
+    const { app, text, url } = b.dataset;
+    if (phoneSheet()) { navigator.share({ text, url }).catch(() => {}); return; }
+    if (app === 'wab') { window.open('https://wa.me/?text=' + encodeURIComponent(text + '\n' + url), '_blank', 'noopener'); return; }
+    navigator.clipboard?.writeText(url).then(() => { b.textContent = 'Messenger (link copied, paste it)'; }).catch(() => {});
+    window.open('https://www.messenger.com/', '_blank', 'noopener');
   }
   const newsHtml = () => '<div class="xw"><div class="xc" style="margin-top:14px"><h3>What\'s new</h3>' + NEWS.map(r => '<div class="xr"><span><span class="xtag">' + esc(r[0]) + '</span><br>' + esc(r[1]) + '</span><span class="xm" style="white-space:nowrap">' + r[2] + '</span></div>').join('') + '</div></div>';
   function installHtml() {
@@ -105,9 +124,13 @@ export function makeExtras(site) {
     picked = +e.target.value; const b = document.querySelector('#x-qotd [data-x="submit"]'); if (b) b.disabled = false;
   });
   document.addEventListener('click', e => {
+    const open = e.target.closest('[data-x="share"]')?.nextElementSibling;
+    document.querySelectorAll('.x-list:not([hidden])').forEach(l => { if (l !== open) { l.hidden = true; l.previousElementSibling.setAttribute('aria-expanded', 'false'); } });
     const a = e.target.closest('[data-x]'); if (!a) return;
     if (a.dataset.x === 'later') { store.set('x-install-no', '1'); document.getElementById('x-install')?.remove(); }
     if (a.dataset.x === 'submit' && picked !== null) { const x = current(); store.set(qKey(x), String(picked)); picked = null; document.getElementById('x-qotd').outerHTML = qotdHtml(); }
+    if (a.dataset.x === 'share') { const l = a.nextElementSibling; l.hidden = !l.hidden; a.setAttribute('aria-expanded', !l.hidden); }
+    if (a.dataset.x === 'shareapp') shareApp(a);
     if (a.dataset.x === 'practice') void practice();
     if (a.dataset.x === 'card') openCard(a.dataset.id);
     if (a.dataset.x === 'crisis') openCrisis();
